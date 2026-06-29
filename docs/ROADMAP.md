@@ -140,26 +140,26 @@ These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
 Detect when exfiltrated credentials are used on real external systems. See [honeytoken-types-adr.md](design/honeytoken-types-adr.md).
 
-Type 1 (v0.2.0) detects access *inside* decoys. Type 2 closes the loop: when an attacker exfiltrates a credential from a decoy and uses it on a *real* system, CI/CDecoy should know about it. [Thinkst Canary](https://canary.tools/) and the open-source [Canarytokens](https://canarytokens.org/) project are the proven, battle-tested standard for this — CI/CDecoy should integrate with them rather than reinvent token monitoring.
+Type 1 (v0.2.0) detects access *inside* decoys. Type 2 closes the loop: when an attacker exfiltrates a credential from a decoy and uses it on a *real* system, CI/CDecoy should know about it. [Thinkst Canary](https://canary.tools/) and the open-source [Canarytokens](https://canarytokens.org/) project are the proven, battle-tested standard for this, CI/CDecoy should integrate with them rather than reinvent token monitoring.
 
 #### Thinkst Canarytokens Integration
 
 Thinkst's Canarytokens (both the hosted service at canarytokens.org and self-hosted deployments) support 15+ token types that CI/CDecoy can leverage. The integration model: CI/CDecoy creates tokens via the Canarytokens API at deploy time, plants them inside decoys, and receives webhook callbacks when tokens are triggered externally.
 
-- [ ] **Canarytokens factory client** — Python client for the Canarytokens API (`/api/v1/canarytoken/create`). Supports both the free hosted service (canarytokens.org) and self-hosted instances. Authenticates via auth token. Creates tokens programmatically and stores the resulting canarytoken ID in the HoneyToken CR status for lifecycle tracking.
+- [ ] **Canarytokens factory client:** Python client for the Canarytokens API (`/api/v1/canarytoken/create`). Supports both the free hosted service (canarytokens.org) and self-hosted instances. Authenticates via auth token. Creates tokens programmatically and stores the resulting canarytoken ID in the HoneyToken CR status for lifecycle tracking.
 - [ ] **Supported Canarytoken types:**
-  - **AWS keys** — Canarytokens generates a real-looking `AKIA...` key pair that triggers on any AWS API call. Planted in `.aws/credentials` inside decoys. The gold standard for cloud credential honeytokens.
-  - **DNS tokens** — unique FQDN that alerts on DNS resolution. Embedded in config files, `/etc/hosts` references, or `.ssh/config` hostnames. Detects when attackers resolve internal hostnames from external networks.
-  - **Web bug / HTTP token** — unique URL that alerts on HTTP GET. Embedded in `.env` files as webhook URLs, README links, or API endpoint references.
-  - **Cloned website token** — alerts when a web page is loaded from an unexpected domain. Useful for detecting decoy dashboard cloning.
-  - **MS Word/Excel document** — Office documents with embedded canary that trigger on open. Planted in decoy filesystems as "confidential" reports or financial data.
-  - **PDF token** — PDF documents that phone home on open. Planted as invoices, contracts, or compliance documents.
-  - **Kubeconfig token** — canary kubeconfig file that triggers when `kubectl` attempts to use it. Planted in `~/.kube/config` inside decoys.
-  - **WireGuard token** — VPN config that triggers on connection attempt.
-  - **Custom exe/binary** — Windows executable that triggers on run.
-  - **MySQL dump token** — SQL dump file with embedded trigger.
-  - **Slack API token** — fake Slack token that triggers on API call attempt.
-- [ ] **Webhook receiver** — `POST /api/webhook/canarytoken` endpoint on the CTI pipeline. Validates incoming Thinkst webhooks via HMAC-SHA256 signature or shared secret. Parses the Canarytokens payload (source IP, user-agent, token memo, geographic info) and emits a `honeytoken.external_trigger` event to NATS with critical severity.
+  - **AWS keys:** Canarytokens generates a real-looking `AKIA...` key pair that triggers on any AWS API call. Planted in `.aws/credentials` inside decoys. The gold standard for cloud credential honeytokens.
+  - **DNS tokens:** unique FQDN that alerts on DNS resolution. Embedded in config files, `/etc/hosts` references, or `.ssh/config` hostnames. Detects when attackers resolve internal hostnames from external networks.
+  - **Web bug / HTTP token:** unique URL that alerts on HTTP GET. Embedded in `.env` files as webhook URLs, README links, or API endpoint references.
+  - **Cloned website token:** alerts when a web page is loaded from an unexpected domain. Useful for detecting decoy dashboard cloning.
+  - **MS Word/Excel document:** Office documents with embedded canary that trigger on open. Planted in decoy filesystems as "confidential" reports or financial data.
+  - **PDF token:** PDF documents that phone home on open. Planted as invoices, contracts, or compliance documents.
+  - **Kubeconfig token:** canary kubeconfig file that triggers when `kubectl` attempts to use it. Planted in `~/.kube/config` inside decoys.
+  - **WireGuard token** VPN config that triggers on connection attempt.
+  - **Custom exe/binary** Windows executable that triggers on run.
+  - **MySQL dump token** SQL dump file with embedded trigger.
+  - **Slack API token** fake Slack token that triggers on API call attempt.
+- [ ] **Webhook receiver** `POST /api/webhook/canarytoken` endpoint on the CTI pipeline. Validates incoming Thinkst webhooks via HMAC-SHA256 signature or shared secret. Parses the Canarytokens payload (source IP, user-agent, token memo, geographic info) and emits a `honeytoken.external_trigger` event to NATS with critical severity.
 - [ ] **Token-to-session correlation** — when a Canarytoken fires, the webhook payload includes the token memo (which CI/CDecoy sets to `{decoy_name}:{session_id}:{path}` at creation time). The correlation engine resolves this back to the original decoy, session, and attacker IP that accessed the file. This closes the attribution loop: "attacker 203.0.113.42 stole `.aws/credentials` from ssh-prod-01 at 14:32, then used those credentials from 198.51.100.7 at 15:17."
 - [ ] **Auto-provisioning at deploy time** — when the operator reconciles a Decoy CR with `spec.filesystem.honeytokens[].externalMonitor: canarytokens`, it calls the factory client to create the token, injects the returned content (real-looking credential) into the honeytoken manifest, and stores the canarytoken ID in the HoneyToken CR status for later cleanup/rotation.
 - [ ] **Token lifecycle management** — delete Canarytokens when the parent Decoy CR is deleted (finalizer). Rotate tokens on schedule or post-trigger. Track token state (active/triggered/expired/rotated) in HoneyToken CR status.
