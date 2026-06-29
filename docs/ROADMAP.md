@@ -140,15 +140,43 @@ These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
 Detect when exfiltrated credentials are used on real external systems. See [honeytoken-types-adr.md](design/honeytoken-types-adr.md).
 
-- [ ] **`externalMonitor` CRD field** — add to `HoneyToken` CRD spec for configuring external monitoring providers.
-- [ ] **Webhook receiver** — `/api/webhook/canarytoken` on CTI pipeline with HMAC-SHA256 validation.
-- [ ] **Self-hosted Canarytokens integration** — factory API client for token creation, webhook delivery to CI/CDecoy.
-- [ ] **AWS CloudTrail integration** — EventBridge rule template for zero-permission IAM canary credentials.
-- [ ] **GCP Audit Log integration** — service account key honeytokens with Cloud Logging alerts.
-- [ ] **DNS callback tokens** — embed unique FQDNs in config files, detect DNS resolution from external networks.
-- [ ] **Per-session unique tokens** — template engine for `{{session_id}}`, `{{timestamp}}`, `{{client_ip}}` placeholders in token content.
-- [ ] **Token rotation** — automatic credential rotation on schedule or post-trigger.
-- [ ] **Correlation engine** — match external trigger to original placement, session, and attacker.
+Type 1 (v0.2.0) detects access *inside* decoys. Type 2 closes the loop: when an attacker exfiltrates a credential from a decoy and uses it on a *real* system, CI/CDecoy should know about it. [Thinkst Canary](https://canary.tools/) and the open-source [Canarytokens](https://canarytokens.org/) project are the proven, battle-tested standard for this — CI/CDecoy should integrate with them rather than reinvent token monitoring.
+
+#### Thinkst Canarytokens Integration
+
+Thinkst's Canarytokens (both the hosted service at canarytokens.org and self-hosted deployments) support 15+ token types that CI/CDecoy can leverage. The integration model: CI/CDecoy creates tokens via the Canarytokens API at deploy time, plants them inside decoys, and receives webhook callbacks when tokens are triggered externally.
+
+- [ ] **Canarytokens factory client** — Python client for the Canarytokens API (`/api/v1/canarytoken/create`). Supports both the free hosted service (canarytokens.org) and self-hosted instances. Authenticates via auth token. Creates tokens programmatically and stores the resulting canarytoken ID in the HoneyToken CR status for lifecycle tracking.
+- [ ] **Supported Canarytoken types:**
+  - **AWS keys** — Canarytokens generates a real-looking `AKIA...` key pair that triggers on any AWS API call. Planted in `.aws/credentials` inside decoys. The gold standard for cloud credential honeytokens.
+  - **DNS tokens** — unique FQDN that alerts on DNS resolution. Embedded in config files, `/etc/hosts` references, or `.ssh/config` hostnames. Detects when attackers resolve internal hostnames from external networks.
+  - **Web bug / HTTP token** — unique URL that alerts on HTTP GET. Embedded in `.env` files as webhook URLs, README links, or API endpoint references.
+  - **Cloned website token** — alerts when a web page is loaded from an unexpected domain. Useful for detecting decoy dashboard cloning.
+  - **MS Word/Excel document** — Office documents with embedded canary that trigger on open. Planted in decoy filesystems as "confidential" reports or financial data.
+  - **PDF token** — PDF documents that phone home on open. Planted as invoices, contracts, or compliance documents.
+  - **Kubeconfig token** — canary kubeconfig file that triggers when `kubectl` attempts to use it. Planted in `~/.kube/config` inside decoys.
+  - **WireGuard token** — VPN config that triggers on connection attempt.
+  - **Custom exe/binary** — Windows executable that triggers on run.
+  - **MySQL dump token** — SQL dump file with embedded trigger.
+  - **Slack API token** — fake Slack token that triggers on API call attempt.
+- [ ] **Webhook receiver** — `POST /api/webhook/canarytoken` endpoint on the CTI pipeline. Validates incoming Thinkst webhooks via HMAC-SHA256 signature or shared secret. Parses the Canarytokens payload (source IP, user-agent, token memo, geographic info) and emits a `honeytoken.external_trigger` event to NATS with critical severity.
+- [ ] **Token-to-session correlation** — when a Canarytoken fires, the webhook payload includes the token memo (which CI/CDecoy sets to `{decoy_name}:{session_id}:{path}` at creation time). The correlation engine resolves this back to the original decoy, session, and attacker IP that accessed the file. This closes the attribution loop: "attacker 203.0.113.42 stole `.aws/credentials` from ssh-prod-01 at 14:32, then used those credentials from 198.51.100.7 at 15:17."
+- [ ] **Auto-provisioning at deploy time** — when the operator reconciles a Decoy CR with `spec.filesystem.honeytokens[].externalMonitor: canarytokens`, it calls the factory client to create the token, injects the returned content (real-looking credential) into the honeytoken manifest, and stores the canarytoken ID in the HoneyToken CR status for later cleanup/rotation.
+- [ ] **Token lifecycle management** — delete Canarytokens when the parent Decoy CR is deleted (finalizer). Rotate tokens on schedule or post-trigger. Track token state (active/triggered/expired/rotated) in HoneyToken CR status.
+- [ ] **Dashboard integration** — Type 2 trigger events appear on the Honeytokens page alongside Type 1 events, with a distinct badge ("EXTERNAL TRIGGER" vs "FILE ACCESS"). External triggers show the source IP that *used* the credential (not the attacker who *stole* it), plus the correlation chain linking back to the original theft.
+
+#### Cloud Provider Integrations
+
+- [ ] **`externalMonitor` CRD field** — add to `HoneyToken` CRD spec for configuring external monitoring providers. Supports `provider: canarytokens | aws-cloudtrail | gcp-audit-log | azure-sentinel`. Provider-specific config (API endpoint, auth token, region) in a referenced Secret.
+- [ ] **AWS CloudTrail integration** — EventBridge rule template for zero-permission IAM canary credentials. When an attacker uses exfiltrated AWS keys, CloudTrail logs the API call, EventBridge matches the canary access key ID, and a Lambda/SNS notification hits CI/CDecoy's webhook receiver. Terraform module provided.
+- [ ] **GCP Audit Log integration** — service account key honeytokens with Cloud Logging sink → Pub/Sub → CI/CDecoy webhook. Triggers when the attacker uses the stolen service account key on any GCP API.
+- [ ] **Azure Sentinel integration** — Azure AD application credential honeytokens. Azure Monitor alert rule → Logic App → CI/CDecoy webhook when the credential is used.
+
+#### Token Engine
+
+- [ ] **Per-session unique tokens** — template engine for `{{session_id}}`, `{{timestamp}}`, `{{client_ip}}`, `{{decoy_name}}` placeholders in token content. Each attacker session gets a unique credential, enabling precise attribution when the credential appears externally.
+- [ ] **Token rotation** — automatic credential rotation on schedule or post-trigger. Re-provisions via Canarytokens API, updates the decoy's honeytoken manifest, and rolls the deployment.
+- [ ] **Correlation engine** — match external trigger (Canarytoken webhook, CloudTrail event, GCP audit log) to original placement, session, and attacker. Persists correlation chain to TimescaleDB for timeline reconstruction.
 
 ### Dolos — Forgery Engine (Powers Tier 3)
 
