@@ -113,6 +113,7 @@ func newSessionsWatchCmd() *cobra.Command {
 			return nc.Subscribe(subject, func(subj string, data []byte) {
 				var event map[string]interface{}
 				if err := json.Unmarshal(data, &event); err != nil {
+					printer.Ln("  %s skipping malformed event: %v", printer.Yellow("warn:"), err)
 					return
 				}
 
@@ -134,7 +135,10 @@ func newSessionsWatchCmd() *cobra.Command {
 
 				case "command.exec":
 					raw, _ := event["raw_data"].(map[string]interface{})
-					command, _ := raw["command"].(string)
+					command := ""
+					if raw != nil {
+						command, _ = raw["command"].(string)
+					}
 					mitre := ""
 					if techs, ok := event["mitre_techniques"].([]interface{}); ok && len(techs) > 0 {
 						if t, ok := techs[0].(map[string]interface{}); ok {

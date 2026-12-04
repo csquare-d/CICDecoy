@@ -21,26 +21,41 @@ import (
 type Publisher struct {
 	nc     *nats.Conn
 	js     nats.JetStreamContext
+	cfg    Config
 	logger *slog.Logger
 
 	// Metrics
-	published int64
-	errors    int64
+	published   int64
+	errors      int64
+	deadLetters int64
 }
 
 type Config struct {
-	NATSUrl  string `yaml:"nats_url" env:"NATS_URL"`
-	Stream   string `yaml:"stream" env:"NATS_STREAM"`   // "DECOY_EVENTS"
+	NATSUrl        string `yaml:"nats_url" env:"NATS_URL"`
+	Stream         string `yaml:"stream" env:"NATS_STREAM"`   // "DECOY_EVENTS"
+	MaxRetries     int    `yaml:"max_retries" env:"NATS_MAX_RETRIES"`         // default 3
+	DeadLetterSubj string `yaml:"dead_letter_subject" env:"NATS_DEAD_LETTER"` // default "cicdecoy.deadletter"
 }
 
 func DefaultConfig() Config {
 	return Config{
-		NATSUrl: "nats://nats.cicdecoy.svc.cluster.local:4222",
-		Stream:  "DECOY_EVENTS",
+		NATSUrl:        "nats://nats.cicdecoy.svc.cluster.local:4222",
+		Stream:         "DECOY_EVENTS",
+		MaxRetries:     3,
+		DeadLetterSubj: "cicdecoy.deadletter",
 	}
 }
 
+// retryBackoffs defines the exponential backoff durations for publish retries.
+var retryBackoffs = []time.Duration{100 * time.Millisecond, 500 * time.Millisecond, 2 * time.Second}
+
 func New(cfg Config, logger *slog.Logger) (*Publisher, error) {
+	if cfg.MaxRetries <= 0 {
+		cfg.MaxRetries = 3
+	}
+	if cfg.DeadLetterSubj == "" {
+		cfg.DeadLetterSubj = "cicdecoy.deadletter"
+	}
 	nc, err := nats.Connect(cfg.NATSUrl,
 		nats.RetryOnFailedConnect(true),
 		nats.MaxReconnects(-1), // reconnect forever
@@ -65,6 +80,7 @@ func New(cfg Config, logger *slog.Logger) (*Publisher, error) {
 	return &Publisher{
 		nc:     nc,
 		js:     js,
+		cfg:    cfg,
 		logger: logger,
 	}, nil
 }
@@ -91,15 +107,42 @@ func (p *Publisher) Run(ctx context.Context, events <-chan schema.Event) error {
 			}
 
 			if err := p.publish(event); err != nil {
-				// Retry once before dropping
-				time.Sleep(100 * time.Millisecond)
-				if retryErr := p.publish(event); retryErr != nil {
+				published := false
+				for attempt := 0; attempt < p.cfg.MaxRetries; attempt++ {
+					backoff := 100 * time.Millisecond
+					if attempt < len(retryBackoffs) {
+						backoff = retryBackoffs[attempt]
+					}
+					time.Sleep(backoff)
+					if retryErr := p.publish(event); retryErr == nil {
+						published = true
+						break
+					}
+				}
+				if !published {
 					p.errors++
-					p.logger.Error("publish failed after retry",
-						"event_id", event.EventID,
-						"subject", event.NATSSubject(),
-						"error", retryErr,
-					)
+					// Publish to dead-letter subject so events aren't permanently lost
+					payload, marshalErr := event.JSON()
+					if marshalErr == nil {
+						if dlErr := p.nc.Publish(p.cfg.DeadLetterSubj, payload); dlErr != nil {
+							p.logger.Error("dead-letter publish failed",
+								"event_id", event.EventID,
+								"error", dlErr,
+							)
+						} else {
+							p.deadLetters++
+							p.logger.Warn("event sent to dead-letter after retries exhausted",
+								"event_id", event.EventID,
+								"subject", event.NATSSubject(),
+								"dead_letter_subject", p.cfg.DeadLetterSubj,
+							)
+						}
+					} else {
+						p.logger.Error("failed to marshal event for dead-letter",
+							"event_id", event.EventID,
+							"error", marshalErr,
+						)
+					}
 					continue
 				}
 			}

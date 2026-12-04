@@ -44,6 +44,8 @@ from metrics import (
     AUTH_ATTEMPTS,
     COMMANDS_PROCESSED,
     CREDENTIALS_CAPTURED,
+    EVENTS_DROPPED,
+    HONEYTOKENS_ACCESSED,
     SESSION_DURATION,
     SESSIONS_TOTAL,
 )
@@ -278,6 +280,15 @@ def _compile_filter_patterns(raw_patterns: list[str]) -> list[re.Pattern]:
 # ─────────────────────────────────────────────────────────
 
 
+_SENSITIVE_KEYS = {"password", "password_hash", "password_sha256", "token", "secret", "key_data", "private_key"}
+
+
+def _safe_log_data(data: dict) -> str:
+    """Filter sensitive keys before logging event data."""
+    filtered = {k: ("[REDACTED]" if k in _SENSITIVE_KEYS else v) for k, v in data.items()}
+    return json.dumps(filtered, default=str)
+
+
 class EventEmitter:
     """Publishes structured events to NATS."""
 
@@ -315,6 +326,7 @@ class EventEmitter:
             },
             "session_id": session_id,
             "event_type": event_type,
+            "protocol": "ssh",
             "data": data,
         }
 
@@ -329,8 +341,14 @@ class EventEmitter:
                 )
             except Exception as e:
                 logger.warning(f"NATS publish failed: {e}")
+                # Re-raise for honeytoken events so callers can avoid
+                # marking the alert as "already triggered" on failure.
+                if "honeytoken" in event_type:
+                    raise
+        elif "honeytoken" in event_type:
+            raise RuntimeError("NATS not connected — honeytoken alert not delivered")
 
-        logger.info(f"EVENT {event_type} session={session_id[:8]} {json.dumps(data, default=str)}")
+        logger.info(f"EVENT {event_type} session={session_id[:8]} {_safe_log_data(data)}")
 
     async def close(self):
         if self.nc and self._connected:
@@ -351,7 +369,8 @@ def _track_emit(task: asyncio.Task) -> bool:
     Returns False (and drops the event) if the queue is already at capacity.
     """
     if len(_pending_emits) > _MAX_PENDING_EMITS:
-        logger.warning("Telemetry queue overflow (%d pending), dropping event", len(_pending_emits))
+        logger.error("Telemetry queue overflow (%d pending), dropping event", len(_pending_emits))
+        EVENTS_DROPPED.inc()
         task.cancel()
         return False
     _pending_emits.add(task)
@@ -402,6 +421,7 @@ class DecoySSHServer(asyncssh.SSHServer):
 
             def _on_file_read(path: str):
                 if honeytoken_registry.is_honeytoken(path):
+                    HONEYTOKENS_ACCESSED.labels(access_vector="shell").inc()
                     task = asyncio.ensure_future(
                         honeytoken_registry.on_access(
                             path=path,
@@ -417,6 +437,7 @@ class DecoySSHServer(asyncssh.SSHServer):
 
             def _on_file_delete(path: str):
                 if honeytoken_registry.is_honeytoken(path):
+                    HONEYTOKENS_ACCESSED.labels(access_vector="delete").inc()
                     task = asyncio.ensure_future(
                         honeytoken_registry.on_deleted(
                             path=path,
@@ -448,7 +469,7 @@ class DecoySSHServer(asyncssh.SSHServer):
             if _active_connections >= MAX_CONNECTIONS:
                 _active_connections -= 1  # Don't count rejected connection
                 logger.warning(
-                    f"Connection limit reached ({MAX_CONNECTIONS}), " f"rejecting {self._client_ip}:{self._client_port}"
+                    f"Connection limit reached ({MAX_CONNECTIONS}), rejecting {self._client_ip}:{self._client_port}"
                 )
                 conn.close()
                 return
@@ -586,6 +607,7 @@ class DecoySSHServer(asyncssh.SSHServer):
                 self._conn_id,
                 {
                     "client_ip": self._client_ip,
+                    "username": self._authenticated_user or "unknown",
                     "dest": f"{dest_host}:{dest_port}",
                     "direction": "direct",
                 },
@@ -606,6 +628,7 @@ class DecoySSHServer(asyncssh.SSHServer):
                 self._conn_id,
                 {
                     "client_ip": self._client_ip,
+                    "username": self._authenticated_user or "unknown",
                     "dest": f"{dest_host}:{dest_port}",
                     "direction": "reverse",
                 },
@@ -700,20 +723,23 @@ class DecoySSHSession:
         )
         ACTIVE_SESSIONS.inc()
 
-        # ── Last-login line + MOTD (matches real Ubuntu sshd behaviour) ──
-        last_login_time = datetime.now().strftime("%a %b %d %H:%M:%S %Y")
-        last_login_ip = f"192.168.{random.randint(1, 254)}.{random.randint(1, 254)}"
-        process.stdout.write(f"Last login: {last_login_time} from {last_login_ip}\r\n")
-        motd = self._fs.read_file("/etc/motd")
-        if motd:
-            for line in motd.splitlines():
-                process.stdout.write(line + "\r\n")
-        # ─────────────────────────────────────────────────────────────────
-
-        prompt = self._render_prompt()
-        process.stdout.write(prompt)
+        # Track whether session.end was already emitted (e.g. by user_exit
+        # or Ctrl+D) so the finally block doesn't emit a duplicate.
+        session_ended = False
 
         try:
+            # ── Last-login line + MOTD (matches real Ubuntu sshd behaviour) ──
+            last_login_time = datetime.now().strftime("%a %b %d %H:%M:%S %Y")
+            last_login_ip = f"192.168.{random.randint(1, 254)}.{random.randint(1, 254)}"
+            process.stdout.write(f"Last login: {last_login_time} from {last_login_ip}\r\n")
+            motd = self._fs.read_file("/etc/motd")
+            if motd:
+                for line in motd.splitlines():
+                    process.stdout.write(line + "\r\n")
+            # ─────────────────────────────────────────────────────────────────
+
+            prompt = self._render_prompt()
+            process.stdout.write(prompt)
             line_buffer = ""
             last_activity = time.time()
 
@@ -770,6 +796,7 @@ class DecoySSHSession:
                             continue
 
                         if command in ("exit", "logout", "quit"):
+                            session_ended = True
                             await self._emitter.emit(
                                 "session.end",
                                 self._session_id,
@@ -814,6 +841,16 @@ class DecoySSHSession:
 
                     elif ch == "\x04":  # Ctrl+D
                         if not line_buffer:
+                            session_ended = True
+                            await self._emitter.emit(
+                                "session.end",
+                                self._session_id,
+                                {
+                                    "reason": "user_exit",
+                                    "command_count": self._command_count,
+                                    "duration_seconds": round(time.time() - self._start_time, 2),
+                                },
+                            )
                             process.stdout.write("logout\r\n")
                             process.exit(0)
                             return
@@ -891,34 +928,38 @@ class DecoySSHSession:
             # ── Emit filesystem delta for forensic replay ────
             delta = self._fs.get_delta()
             if delta["mutation_count"] > 0:
+                try:
+                    await self._emitter.emit(
+                        "session.fs_delta",
+                        self._session_id,
+                        {
+                            "files_created": delta["files_created"],
+                            "files_modified": delta["files_modified"],
+                            "dirs_created": delta["dirs_created"],
+                            "paths_deleted": delta["paths_deleted"],
+                            "mutation_count": delta["mutation_count"],
+                        },
+                    )
+                    logger.info(
+                        f"Session {self._session_id[:8]} filesystem delta: "
+                        f"{delta['mutation_count']} mutations, "
+                        f"{len(delta['files_created'])} files created, "
+                        f"{len(delta['paths_deleted'])} paths deleted"
+                    )
+                except Exception as e:
+                    logger.warning("Failed to emit session.fs_delta: %s", e)
+
+            if not session_ended:
                 await self._emitter.emit(
-                    "session.fs_delta",
+                    "session.end",
                     self._session_id,
                     {
-                        "files_created": delta["files_created"],
-                        "files_modified": delta["files_modified"],
-                        "dirs_created": delta["dirs_created"],
-                        "paths_deleted": delta["paths_deleted"],
-                        "mutation_count": delta["mutation_count"],
+                        "reason": "disconnect",
+                        "command_count": self._command_count,
+                        "duration_seconds": round(time.time() - self._start_time, 2),
+                        "fs_mutations": delta["mutation_count"],
                     },
                 )
-                logger.info(
-                    f"Session {self._session_id[:8]} filesystem delta: "
-                    f"{delta['mutation_count']} mutations, "
-                    f"{len(delta['files_created'])} files created, "
-                    f"{len(delta['paths_deleted'])} paths deleted"
-                )
-
-            await self._emitter.emit(
-                "session.end",
-                self._session_id,
-                {
-                    "reason": "disconnect",
-                    "command_count": self._command_count,
-                    "duration_seconds": round(time.time() - self._start_time, 2),
-                    "fs_mutations": delta["mutation_count"],
-                },
-            )
             # ── Metrics: session teardown ───────────────────
             ACTIVE_SESSIONS.dec()
             SESSION_DURATION.observe(time.time() - self._start_time)
@@ -940,6 +981,8 @@ class DecoySSHSession:
                 "command": command,
                 "cwd": self._state.cwd,
                 "command_index": self._command_count,
+                "username": self._username,
+                "client_ip": self._client_ip,
             },
         )
 
@@ -1143,8 +1186,11 @@ class DecoySSHSession:
         elif cwd.startswith(home + "/"):
             cwd = "~" + cwd[len(home) :]
 
-        user = self._state.username
-        host = self._config.hostname
+        def _strip_ansi(text: str) -> str:
+            return re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", text)
+
+        user = _strip_ansi(self._state.username)
+        host = _strip_ansi(self._config.hostname)
         suffix = "#" if self._state.uid == 0 else "$"
 
         if self._state.uid == 0:
@@ -1333,7 +1379,7 @@ class DecoySFTPServer(asyncssh.SFTPServer):
         return data[offset : offset + size]
 
     def write(self, file_obj: "_DecoySFTPHandle", offset: int, data: bytes) -> int:
-        if offset > _SFTP_MAX_FILE_SIZE:
+        if offset >= _SFTP_MAX_FILE_SIZE:
             raise asyncssh.SFTPFailure("Offset too large")
         file_obj.write_buf.append((offset, data))
         file_obj.total_written += len(data)
@@ -1620,7 +1666,10 @@ async def _scp_receive(process, fs, emitter, session_id, target_path, client_ip)
                     )
                     if not chunk:
                         break
-                    data += chunk.encode("utf-8", errors="surrogateescape") if isinstance(chunk, str) else chunk
+                    if isinstance(chunk, bytes):
+                        data += chunk
+                    else:
+                        data += chunk.encode("utf-8", errors="replace")
                     remaining -= len(chunk)
 
                 # Read trailing NUL byte
@@ -1784,87 +1833,95 @@ def create_process_factory(config, emitter, router, filesystem):
         owner = conn.get_owner()
         session_fs = owner._fs
 
-        # ── SCP interception ────────────────────────────────
-        # When the client runs "scp file user@host:path", the SSH
-        # client opens an exec channel with the command "scp -t path"
-        # (or "scp -f path" for downloads).  Detect this and route
-        # to the SCP protocol handler instead of the shell.
         command = process.command
         registry = getattr(owner, "_honeytoken_registry", None)
-        if command and re.match(r"^\s*scp\s+", command):
-            await _handle_scp(
-                process,
-                command.strip(),
-                config,
-                emitter,
-                session_fs,
-                username,
-                client_ip,
-                honeytoken_registry=registry,
-            )
-            return
-
-        # ── Direct exec (non-interactive) ─────────────────
-        # When the client runs `conn.run('whoami')` or
-        # `ssh user@host 'cmd1; cmd2'`, asyncssh sets process.command.
-        # Execute each command through the router and return output
-        # without entering the interactive shell loop.
-        if command:
-            session = DecoySSHSession(
-                config,
-                emitter,
-                router,
-                session_fs,
-                username,
-                client_ip,
-                client_port,
-                honeytoken_registry=registry,
-            )
-            # Split on ';' to handle compound commands like "whoami; uname -a; exit"
-            cmds = [c.strip() for c in command.split(";") if c.strip()]
-            for cmd in cmds:
-                if cmd in ("exit", "logout", "quit"):
-                    break
-                try:
-                    response = await session._handle_command(cmd)
-                    if response:
-                        for line in response.split("\n"):
-                            process.stdout.write(line + "\r\n")
-                except Exception as cmd_err:
-                    logger.error("Exec command error: %s", cmd_err, exc_info=True)
-            if registry:
-                registry.clear_session(session._session_id)
-            process.exit(0)
-            return
-
-        global _active_sessions
-        with _connections_lock:
-            if _active_sessions >= MAX_CONCURRENT_SESSIONS:
-                logger.warning(
-                    "Session limit reached (%d), rejecting %s:%d",
-                    MAX_CONCURRENT_SESSIONS,
-                    client_ip,
-                    client_port,
-                )
-                process.exit(1)
-                return
-            _active_sessions += 1
 
         try:
-            session = DecoySSHSession(
-                config,
-                emitter,
-                router,
-                session_fs,
-                username,
-                client_ip,
-                client_port,
-                honeytoken_registry=registry,
-            )
-            await session._run(process)
-        finally:
+            # ── SCP interception ────────────────────────────────
+            # When the client runs "scp file user@host:path", the SSH
+            # client opens an exec channel with the command "scp -t path"
+            # (or "scp -f path" for downloads).  Detect this and route
+            # to the SCP protocol handler instead of the shell.
+            if command and re.match(r"^\s*scp\s+", command):
+                await _handle_scp(
+                    process,
+                    command.strip(),
+                    config,
+                    emitter,
+                    session_fs,
+                    username,
+                    client_ip,
+                    honeytoken_registry=registry,
+                )
+                return
+
+            # ── Direct exec (non-interactive) ─────────────────
+            # When the client runs `conn.run('whoami')` or
+            # `ssh user@host 'cmd1; cmd2'`, asyncssh sets process.command.
+            # Execute each command through the router and return output
+            # without entering the interactive shell loop.
+            if command:
+                session = DecoySSHSession(
+                    config,
+                    emitter,
+                    router,
+                    session_fs,
+                    username,
+                    client_ip,
+                    client_port,
+                    honeytoken_registry=registry,
+                )
+                # Split on ';' to handle compound commands like "whoami; uname -a; exit"
+                cmds = [c.strip() for c in command.split(";") if c.strip()]
+                for cmd in cmds:
+                    if cmd in ("exit", "logout", "quit"):
+                        break
+                    try:
+                        response = await session._handle_command(cmd)
+                        if response:
+                            for line in response.split("\n"):
+                                process.stdout.write(line + "\r\n")
+                    except Exception as cmd_err:
+                        logger.error("Exec command error: %s", cmd_err, exc_info=True)
+                if registry:
+                    registry.clear_session(session._session_id)
+                process.exit(0)
+                return
+
+            global _active_sessions
             with _connections_lock:
-                _active_sessions -= 1
+                if _active_sessions >= MAX_CONCURRENT_SESSIONS:
+                    logger.warning(
+                        "Session limit reached (%d), rejecting %s:%d",
+                        MAX_CONCURRENT_SESSIONS,
+                        client_ip,
+                        client_port,
+                    )
+                    process.exit(1)
+                    return
+                _active_sessions += 1
+
+            try:
+                session = DecoySSHSession(
+                    config,
+                    emitter,
+                    router,
+                    session_fs,
+                    username,
+                    client_ip,
+                    client_port,
+                    honeytoken_registry=registry,
+                )
+                await session._run(process)
+            finally:
+                with _connections_lock:
+                    _active_sessions -= 1
+        finally:
+            # Decrement per-connection channel count so the connection
+            # can accept new channels after existing ones close.
+            # Covers ALL paths: SCP, direct exec, and interactive shell.
+            if hasattr(owner, "_channel_count"):
+                owner._channel_count = max(0, owner._channel_count - 1)
 
     return handle_client
 
@@ -1975,7 +2032,7 @@ async def main():
     from asyncssh.mac import get_mac_algs
 
     def _filter_algs(configured, available_fn):
-        available = {a.decode() if isinstance(a, bytes) else a for a in available_fn()}
+        available = {a.decode("utf-8", errors="replace") if isinstance(a, bytes) else a for a in available_fn()}
         return [a for a in configured if a in available]
 
     algo_kwargs: dict = {}

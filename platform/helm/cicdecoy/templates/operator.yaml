@@ -86,12 +86,12 @@ spec:
               containerPort: {{ .Values.operator.metricsPort | default 8080 | int }}
           livenessProbe:
             exec:
-              command: ["python", "-c", "import os, signal; os.kill(1, 0)"]
+              command: ["sh", "-c", "pgrep -f kopf || exit 1"]
             initialDelaySeconds: 10
             periodSeconds: 30
           readinessProbe:
             exec:
-              command: ["python", "-c", "import os, signal; os.kill(1, 0)"]
+              command: ["sh", "-c", "pgrep -f kopf || exit 1"]
             initialDelaySeconds: 5
             periodSeconds: 10
           resources: {{- toYaml .Values.operator.resources | nindent 12 }}
@@ -109,3 +109,20 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cicdecoy.fullname" . }}-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cicdecoy.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+spec:
+  selector:
+    {{- include "cicdecoy.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+  ports:
+    - name: metrics
+      port: {{ .Values.operator.metricsPort | default 8080 | int }}
+      targetPort: metrics

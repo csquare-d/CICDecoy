@@ -41,7 +41,7 @@ type Config struct {
 	Format string // "json" | "cef" | "leef" | "ecs"
 
 	// SIEM target
-	SIEMType string // "syslog" | "splunk_hec" | "elastic" | "webhook"
+	SIEMType string // "syslog" | "splunk_hec" | "elastic" | "webhook" | "sentinel" | "datadog"
 
 	// Syslog settings
 	SyslogEndpoint string // "host:port"
@@ -55,15 +55,31 @@ type Config struct {
 	SplunkSource   string
 
 	// Elasticsearch settings
-	ElasticEndpoint string // "https://elastic:9200"
-	ElasticIndex    string
-	ElasticUsername string
-	ElasticPassword string
-	ElasticAPIKey   string
+	ElasticEndpoint       string // "https://elastic:9200"
+	ElasticIndex          string
+	ElasticUsername        string
+	ElasticPassword        string
+	ElasticAPIKey          string
+	ElasticDataStream      bool
+	ElasticDataStreamName  string
+	ElasticILMPolicy       string
+	ElasticSetupILM        bool
 
 	// Webhook settings
 	WebhookURL     string
 	WebhookHeaders map[string]string
+
+	// Sentinel settings
+	SentinelWorkspaceID string
+	SentinelSharedKey   string
+	SentinelLogType     string
+
+	// Datadog settings
+	DatadogAPIKey  string
+	DatadogSite    string
+	DatadogSource  string
+	DatadogService string
+	DatadogTags    string
 
 	// TLS
 	TLSSkipVerify bool
@@ -116,6 +132,14 @@ func main() {
 		logger.Error("Elasticsearch requires ELASTIC_API_KEY or ELASTIC_PASSWORD when SIEM_TYPE=elastic")
 		os.Exit(1)
 	}
+	if cfg.SIEMType == "datadog" && cfg.DatadogAPIKey == "" {
+		logger.Error("SIEM_DATADOG_API_KEY is required when SIEM_TYPE=datadog")
+		os.Exit(1)
+	}
+	if cfg.SIEMType == "sentinel" && (cfg.SentinelWorkspaceID == "" || cfg.SentinelSharedKey == "") {
+		logger.Error("SIEM_SENTINEL_WORKSPACE_ID and SIEM_SENTINEL_SHARED_KEY are required when SIEM_TYPE=sentinel")
+		os.Exit(1)
+	}
 	if cfg.TLSSkipVerify {
 		logger.Warn("WARNING: TLS_SKIP_VERIFY=true — certificate validation disabled.")
 		logger.Warn("WARNING: This is insecure and should ONLY be used for development.")
@@ -161,12 +185,16 @@ func main() {
 
 	case "elastic":
 		sink, err = output.NewElasticsearch(output.ElasticConfig{
-			Endpoint:      cfg.ElasticEndpoint,
-			Index:         cfg.ElasticIndex,
-			Username:      cfg.ElasticUsername,
-			Password:      cfg.ElasticPassword,
-			APIKey:        cfg.ElasticAPIKey,
-			TLSSkipVerify: cfg.TLSSkipVerify,
+			Endpoint:       cfg.ElasticEndpoint,
+			Index:          cfg.ElasticIndex,
+			Username:       cfg.ElasticUsername,
+			Password:       cfg.ElasticPassword,
+			APIKey:         cfg.ElasticAPIKey,
+			TLSSkipVerify:  cfg.TLSSkipVerify,
+			DataStream:     cfg.ElasticDataStream,
+			DataStreamName: cfg.ElasticDataStreamName,
+			ILMPolicy:      cfg.ElasticILMPolicy,
+			SetupILM:       cfg.ElasticSetupILM,
 		}, logger)
 
 	case "webhook":
@@ -174,6 +202,22 @@ func main() {
 			URL:           cfg.WebhookURL,
 			Headers:       cfg.WebhookHeaders,
 			TLSSkipVerify: cfg.TLSSkipVerify,
+		}, logger)
+
+	case "sentinel":
+		sink, err = output.NewSentinelSink(output.SentinelConfig{
+			WorkspaceID: cfg.SentinelWorkspaceID,
+			SharedKey:   cfg.SentinelSharedKey,
+			LogType:     cfg.SentinelLogType,
+		}, logger)
+
+	case "datadog":
+		sink, err = output.NewDatadogSink(output.DatadogConfig{
+			APIKey:  cfg.DatadogAPIKey,
+			Site:    cfg.DatadogSite,
+			Source:  cfg.DatadogSource,
+			Service: cfg.DatadogService,
+			Tags:    cfg.DatadogTags,
 		}, logger)
 
 	default:
@@ -187,6 +231,23 @@ func main() {
 	}
 	defer sink.Close()
 
+	// ── Build the event filter ───────────────────────
+	filter := NewEventFilter(FilterConfig{
+		MinSeverity:   envOr("SIEM_FILTER_MIN_SEVERITY", "info"),
+		IncludeTypes:  splitCSV(os.Getenv("SIEM_FILTER_INCLUDE_TYPES")),
+		ExcludeTypes:  splitCSV(os.Getenv("SIEM_FILTER_EXCLUDE_TYPES")),
+		IncludeDecoys: splitCSV(os.Getenv("SIEM_FILTER_INCLUDE_DECOYS")),
+		ExcludeDecoys: splitCSV(os.Getenv("SIEM_FILTER_EXCLUDE_DECOYS")),
+	})
+
+	logger.Info("event filter configured",
+		"min_severity", filter.MinSeverity,
+		"include_types", filter.IncludeTypes,
+		"exclude_types", filter.ExcludeTypes,
+		"include_decoys", filter.IncludeDecoys,
+		"exclude_decoys", filter.ExcludeDecoys,
+	)
+
 	// ── Build and run the consumer ────────────────────
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -196,12 +257,14 @@ func main() {
 		Streams:       cfg.Streams,
 		BatchSize:     cfg.BatchSize,
 		FlushInterval: cfg.FlushInterval,
+		Filter:        filter,
 		RetryPolicy: RetryPolicy{
 			MaxRetries:  cfg.MaxRetries,
 			BaseBackoff: cfg.RetryBaseBackoff,
 			MaxBackoff:  cfg.RetryMaxBackoff,
 			Jitter:      true,
 		},
+		SinkName:        cfg.SIEMType,
 		CBFailThreshold: cfg.CBFailThreshold,
 		CBSuccThreshold: cfg.CBSuccThreshold,
 		CBOpenTimeout:   cfg.CBOpenTimeout,
@@ -252,12 +315,24 @@ func loadConfig() Config {
 		SplunkToken:     envOr("SPLUNK_HEC_TOKEN", ""),
 		SplunkIndex:     envOr("SPLUNK_INDEX", "cicdecoy"),
 		SplunkSource:    envOr("SPLUNK_SOURCE", "cicdecoy-forwarder"),
-		ElasticEndpoint: envOr("ELASTIC_ENDPOINT", ""),
-		ElasticIndex:    envOr("ELASTIC_INDEX", "cicdecoy-raw"),
-		ElasticUsername: envOr("ELASTIC_USERNAME", ""),
-		ElasticPassword: envOr("ELASTIC_PASSWORD", ""),
-		ElasticAPIKey:   envOr("ELASTIC_API_KEY", ""),
-		WebhookURL:      envOr("WEBHOOK_URL", ""),
+		ElasticEndpoint:       envOr("ELASTIC_ENDPOINT", ""),
+		ElasticIndex:          envOr("ELASTIC_INDEX", "cicdecoy-raw"),
+		ElasticUsername:       envOr("ELASTIC_USERNAME", ""),
+		ElasticPassword:       envOr("ELASTIC_PASSWORD", ""),
+		ElasticAPIKey:         envOr("ELASTIC_API_KEY", ""),
+		ElasticDataStream:     envOr("SIEM_ELASTIC_DATA_STREAM", "false") == "true",
+		ElasticDataStreamName: envOr("SIEM_ELASTIC_DATA_STREAM_NAME", "logs-cicdecoy-default"),
+		ElasticILMPolicy:      envOr("SIEM_ELASTIC_ILM_POLICY", "cicdecoy-ilm"),
+		ElasticSetupILM:       envOr("SIEM_ELASTIC_SETUP_ILM", "false") == "true",
+		WebhookURL:          envOr("WEBHOOK_URL", ""),
+		SentinelWorkspaceID: envOr("SIEM_SENTINEL_WORKSPACE_ID", ""),
+		SentinelSharedKey:   envOr("SIEM_SENTINEL_SHARED_KEY", ""),
+		SentinelLogType:     envOr("SIEM_SENTINEL_LOG_TYPE", "CICDecoy"),
+		DatadogAPIKey:       envOr("SIEM_DATADOG_API_KEY", ""),
+		DatadogSite:         envOr("SIEM_DATADOG_SITE", "us1"),
+		DatadogSource:       envOr("SIEM_DATADOG_SOURCE", "cicdecoy"),
+		DatadogService:      envOr("SIEM_DATADOG_SERVICE", "cicdecoy"),
+		DatadogTags:         envOr("SIEM_DATADOG_TAGS", "env:production"),
 		TLSSkipVerify:   envOr("TLS_SKIP_VERIFY", "false") == "true",
 		BatchSize:        envInt("BATCH_SIZE", 100),
 		FlushInterval:    envDuration("FLUSH_INTERVAL", 5*time.Second),
@@ -339,6 +414,25 @@ func envDuration(key string, fallback time.Duration) time.Duration {
 		return fallback
 	}
 	return d
+}
+
+// splitCSV splits a comma-separated string into trimmed, non-empty tokens.
+func splitCSV(s string) []string {
+	if s == "" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	result := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			result = append(result, p)
+		}
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
 }
 
 func parseLogLevel(s string) slog.Level {

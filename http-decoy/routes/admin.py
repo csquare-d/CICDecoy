@@ -39,7 +39,7 @@ async def _handle_get(request: Request, template: str, portal: str, context: dic
         )
 
     csrf_token = secrets.token_hex(32)
-    request.app.state.sessions.store_csrf_token(session_id, csrf_token)
+    await request.app.state.sessions.store_csrf_token(session_id, csrf_token)
     ctx = {"error_message": "", "csrf_token": csrf_token, **(context or {})}
     response = templates.TemplateResponse(request, template, ctx)
     request.app.state.sessions.set_cookie(response, session_id)
@@ -64,7 +64,14 @@ async def _handle_post(
     session_id, session_data = await request.app.state.sessions.get_or_create_session(request)
 
     # Validate CSRF token
-    if not request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+    if not await request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+        await request.app.state.emitter.emit(
+            event_type="csrf.validation_failed",
+            session_id=session_id,
+            source_ip=get_source_ip(request),
+            data={"path": str(request.url.path), "portal": portal},
+            severity="medium",
+        )
         response = RedirectResponse(url=f"{redirect_path}?error=csrf", status_code=303)
         request.app.state.sessions.set_cookie(response, session_id)
         return response
@@ -170,7 +177,14 @@ async def phpmyadmin_login_submit(
     session_id, _ = await request.app.state.sessions.get_or_create_session(request)
 
     # Validate CSRF token
-    if not request.app.state.sessions.validate_csrf_token(session_id, csrf):
+    if not await request.app.state.sessions.validate_csrf_token(session_id, csrf):
+        await request.app.state.emitter.emit(
+            event_type="csrf.validation_failed",
+            session_id=session_id,
+            source_ip=get_source_ip(request),
+            data={"path": str(request.url.path), "portal": "phpmyadmin"},
+            severity="medium",
+        )
         response = RedirectResponse(url=f"{request.url.path}?error=csrf", status_code=303)
         request.app.state.sessions.set_cookie(response, session_id)
         return response

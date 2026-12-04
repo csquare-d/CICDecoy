@@ -8,10 +8,17 @@ Shared fixtures for all test modules. Sets up:
 - Sample event factories
 """
 
+# Python 3.10 lacks datetime.UTC (added in 3.11).  Polyfill it before any
+# source module is imported so `from datetime import UTC` succeeds everywhere.
+import datetime as _dt_mod
+
+if not hasattr(_dt_mod, "UTC"):
+    _dt_mod.UTC = _dt_mod.UTC  # polyfill for Python 3.10
+
 import json
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -30,6 +37,7 @@ for subdir in ["dashboard", "ssh-decoy", "cti", "inference", "platform/operator"
 
 # ── Event factories ─────────────────────────────────
 
+
 def make_nats_event(
     event_type="command",
     severity="medium",
@@ -46,7 +54,7 @@ def make_nats_event(
     session_id = session_id or f"sess-{uuid.uuid4().hex[:12]}"
     return {
         "event_id": f"evt-{uuid.uuid4().hex[:12]}",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(_dt_mod.UTC).isoformat(),
         "decoy_name": decoy_name,
         "decoy_tier": decoy_tier,
         "session_id": session_id,
@@ -86,7 +94,7 @@ def make_session_row(
         "decoy_name": "ssh-decoy-01",
         "decoy_tier": 2,
         "source_ip": source_ip,
-        "start_time": datetime.now(timezone.utc),
+        "start_time": datetime.now(_dt_mod.UTC),
         "end_time": None,
         "duration_seconds": 120.0,
         "auth_username": "admin",
@@ -102,11 +110,12 @@ def make_session_row(
         "kill_chain_detected": kill_chain,
         "geo": json.dumps({"country": "CN"}),
         "honeytokens_accessed": json.dumps([]),
-        "updated_at": datetime.now(timezone.utc),
+        "updated_at": datetime.now(_dt_mod.UTC),
     }
 
 
 # ── Mock asyncpg ────────────────────────────────────
+
 
 class MockAsyncpgPool:
     """Minimal mock for asyncpg.Pool that supports `async with pool.acquire()`."""
@@ -116,6 +125,12 @@ class MockAsyncpgPool:
 
     def acquire(self, *, timeout=None):
         return _AcquireContext(self.conn)
+
+    def get_size(self):
+        return 25
+
+    def get_idle_size(self):
+        return 20
 
     async def close(self):
         pass
@@ -149,6 +164,7 @@ class _AcquireContext:
 
 
 # ── Dashboard app fixture ───────────────────────────
+
 
 @pytest.fixture
 def mock_db_pool():

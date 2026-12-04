@@ -15,7 +15,7 @@ import time
 from contextlib import asynccontextmanager
 from html import escape as html_escape
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from honeytoken_registry import HoneytokenRegistry
 from http_enrichment import HttpRequestClassifier
@@ -155,6 +155,19 @@ async def decoy_middleware(request: Request, call_next):
 
     # Reject rate-limited sessions with nginx-style 429
     if session_data.get("_rate_limited"):
+        source_ip = session_data.get("source_ip", "unknown")
+        emitter: EventEmitter = request.app.state.emitter
+        await emitter.emit(
+            "http.rate_limited",
+            session_id,
+            source_ip,
+            {
+                "method": request.method,
+                "path": request.url.path,
+                "user_agent": session_data.get("user_agent", ""),
+            },
+            severity="low",
+        )
         response = HTMLResponse(
             content=(
                 "<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n"
@@ -243,20 +256,28 @@ async def decoy_middleware(request: Request, call_next):
 
     # Track request metrics AFTER response (so we have status_code)
     path_group = normalize_path_group(request.url.path)
+    status_group = f"{response.status_code // 100}xx"
     HTTP_REQUESTS.labels(
         method=request.method,
         path_group=path_group,
-        status_code=str(response.status_code),
+        status_code=status_group,
     ).inc()
     REQUEST_LATENCY.labels(method=request.method).observe(time.monotonic() - start)
 
     # Set Server header to look like nginx
     response.headers["Server"] = config.server_header
-    # Standard security headers
+    # Standard security headers — real web servers include these;
+    # missing them is a fingerprinting tell for honeypot detection.
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+    )
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    # X-Powered-By spoofing — configurable via HTTP_POWERED_BY env var
+    if config.powered_by:
+        response.headers["X-Powered-By"] = config.powered_by
 
     # Set session cookie
     sessions.set_cookie(response, session_id)
@@ -266,7 +287,11 @@ async def decoy_middleware(request: Request, call_next):
 
 @app.middleware("http")
 async def limit_request_size(request: Request, call_next):
-    """Reject requests with bodies larger than MAX_REQUEST_BODY."""
+    """Reject requests with bodies larger than MAX_REQUEST_BODY.
+
+    Checks Content-Length when present *and* enforces the limit on the
+    actual body for chunked transfers that omit the header.
+    """
     content_length = request.headers.get("content-length")
     if content_length:
         try:
@@ -275,6 +300,31 @@ async def limit_request_size(request: Request, call_next):
             return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
         if cl < 0 or cl > MAX_REQUEST_BODY:
             return JSONResponse(status_code=413, content={"detail": "Request too large"})
+    elif request.method in ("POST", "PUT", "PATCH"):
+        # No Content-Length header (chunked transfer) — read body with limit
+        body = await request.body()
+        if len(body) > MAX_REQUEST_BODY:
+            return JSONResponse(status_code=413, content={"detail": "Request too large"})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def cors_preflight(request: Request, call_next):
+    """Handle CORS preflight (OPTIONS) requests like a real web server.
+
+    Registered last so it runs first (outermost middleware). Real servers
+    respond to OPTIONS before hitting app logic; missing this is a tell.
+    """
+    if request.method == "OPTIONS":
+        return Response(
+            status_code=204,
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+                "Access-Control-Max-Age": "86400",
+            },
+        )
     return await call_next(request)
 
 

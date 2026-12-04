@@ -25,8 +25,9 @@ type Consumer struct {
 	sink   output.Sink
 	logger *slog.Logger
 
-	retry RetryPolicy
-	cb    *CircuitBreaker
+	filter *EventFilter
+	retry  RetryPolicy
+	cb     *CircuitBreaker
 
 	// Dead-letter
 	dlqSubject string // NATS subject for dead-letter messages (e.g., "cicdecoy.siem.dlq")
@@ -35,6 +36,7 @@ type Consumer struct {
 	mu           sync.Mutex
 	received     int64
 	forwarded    int64
+	filtered     int64
 	errors       int64
 	nakd         int64
 	retried      int64
@@ -50,10 +52,12 @@ type ConsumerConfig struct {
 	MaxWorkers    int // Maximum concurrent stream consumer goroutines (default 20)
 
 	RetryPolicy     RetryPolicy
+	SinkName        string        // sink name for circuit breaker Prometheus label (e.g. "splunk_hec")
 	CBFailThreshold int           // circuit breaker failure threshold (default 5)
 	CBSuccThreshold int           // circuit breaker success threshold (default 2)
 	CBOpenTimeout   time.Duration // circuit breaker open timeout (default 30s)
 	DLQSubject      string        // dead-letter subject (default "cicdecoy.siem.dlq")
+	Filter          *EventFilter  // optional event filter; nil means forward everything
 }
 
 func NewConsumer(cfg ConsumerConfig, fmtr formatter.Formatter, sink output.Sink, logger *slog.Logger) (*Consumer, error) {
@@ -91,8 +95,9 @@ func NewConsumer(cfg ConsumerConfig, fmtr formatter.Formatter, sink output.Sink,
 		fmtr:       fmtr,
 		sink:       sink,
 		logger:     logger,
+		filter:     cfg.Filter,
 		retry:      cfg.RetryPolicy,
-		cb:         NewCircuitBreaker(cfg.CBFailThreshold, cfg.CBSuccThreshold, cfg.CBOpenTimeout, logger),
+		cb:         NewCircuitBreakerForSink(sinkName(cfg.SinkName), cfg.CBFailThreshold, cfg.CBSuccThreshold, cfg.CBOpenTimeout, logger),
 		dlqSubject: dlqSubject,
 	}, nil
 }
@@ -222,21 +227,11 @@ type pendingMsg struct {
 // dead-letter queue support. ACKs successful messages, NAKs failures
 // so JetStream redelivers them (unless sent to the DLQ).
 func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pendingMsg) {
-	// ── Step 1: Circuit breaker gate ─────────────────
-	if !c.cb.Allow() {
-		log.Warn("circuit breaker open, NAKing batch", "batch_size", len(batch))
-		for _, pm := range batch {
-			pm.natsMsg.Nak()
-		}
-		c.mu.Lock()
-		c.nakd += int64(len(batch))
-		c.circuitOpen++
-		c.mu.Unlock()
-		return
-	}
-
-	// ── Format records ───────────────────────────────
-	// Build a parallel slice so we can correlate records back to pendingMsgs.
+	// ── Step 1: Filter and format ────────────────────
+	// Filtering is a pure local operation and must happen BEFORE the
+	// circuit breaker gate. This ensures filtered messages are ACK'd
+	// immediately even when the circuit is open, avoiding unnecessary
+	// NAK/redelivery churn on messages that would be dropped anyway.
 	type indexedRecord struct {
 		record output.Record
 		pm     pendingMsg
@@ -258,6 +253,21 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 			}
 		}
 
+		// ── Filter check: drop events that don't pass the filter ──
+		if c.filter != nil && !c.filter.Allow(event) {
+			pm.natsMsg.Ack() // ACK so JetStream doesn't redeliver
+			c.mu.Lock()
+			c.filtered++
+			c.mu.Unlock()
+			log.Debug("event filtered",
+				"subject", pm.subject,
+				"event_type", event["event_type"],
+				"severity", event["severity"],
+				"decoy_name", event["decoy_name"],
+			)
+			continue
+		}
+
 		event["_nats_subject"] = pm.subject
 
 		out, err := c.fmtr.Format(pm.subject, event)
@@ -266,7 +276,13 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 				"subject", pm.subject,
 				"error", err,
 			)
-			raw, _ := json.Marshal(event)
+			raw, marshalErr := json.Marshal(event)
+			if marshalErr != nil {
+				log.Warn("failed to marshal event fallback",
+					"subject", pm.subject,
+					"error", marshalErr,
+				)
+			}
 			out = raw
 		}
 
@@ -279,6 +295,24 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 		})
 	}
 
+	// If everything was filtered, nothing to send.
+	if len(formatted) == 0 {
+		return
+	}
+
+	// ── Step 2: Circuit breaker gate ─────────────────
+	if !c.cb.Allow() {
+		log.Warn("circuit breaker open, NAKing batch", "batch_size", len(formatted))
+		for _, ir := range formatted {
+			ir.pm.natsMsg.Nak()
+		}
+		c.mu.Lock()
+		c.nakd += int64(len(formatted))
+		c.circuitOpen++
+		c.mu.Unlock()
+		return
+	}
+
 	// Helper: extract []output.Record from []indexedRecord
 	toRecords := func(items []indexedRecord) []output.Record {
 		recs := make([]output.Record, len(items))
@@ -288,7 +322,7 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 		return recs
 	}
 
-	// ── Step 2: First send attempt ───────────────────
+	// ── Step 3: First send attempt ───────────────────
 	results := c.sink.Send(toRecords(formatted))
 
 	var succeeded []indexedRecord
@@ -309,7 +343,7 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 		ir.record.NATSMsg.Ack()
 	}
 
-	// ── Step 3: Retry loop ───────────────────────────
+	// ── Step 4: Retry loop ───────────────────────────
 	if len(failed) > 0 && c.retry.MaxRetries > 0 {
 		for attempt := 1; attempt <= c.retry.MaxRetries; attempt++ {
 			delay := c.retry.Backoff(attempt)
@@ -320,8 +354,10 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 			)
 
 			// Sleep respecting context cancellation
+			timer := time.NewTimer(delay)
 			select {
 			case <-ctx.Done():
+				timer.Stop()
 				log.Warn("context cancelled during retry backoff, NAKing remaining")
 				for _, ir := range failed {
 					ir.record.NATSMsg.Nak()
@@ -330,7 +366,7 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 				c.nakd += int64(len(failed))
 				c.mu.Unlock()
 				return
-			case <-time.After(delay):
+			case <-timer.C:
 			}
 
 			retryResults := c.sink.Send(toRecords(failed))
@@ -362,7 +398,7 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 		}
 	}
 
-	// ── Step 4: Dead-letter or NAK exhausted failures ─
+	// ── Step 5: Dead-letter or NAK exhausted failures ─
 	if len(failed) > 0 {
 		for i, ir := range failed {
 			errMsg := "unknown"
@@ -379,7 +415,18 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 					"_timestamp":        time.Now().UTC().Format(time.RFC3339),
 					"_data":             string(ir.pm.data),
 				}
-				dlqBytes, _ := json.Marshal(dlqMsg)
+				dlqBytes, marshalErr := json.Marshal(dlqMsg)
+				if marshalErr != nil {
+					log.Error("failed to marshal DLQ message",
+						"subject", ir.pm.subject,
+						"error", marshalErr,
+					)
+					ir.record.NATSMsg.Nak()
+					c.mu.Lock()
+					c.nakd++
+					c.mu.Unlock()
+					continue
+				}
 
 				if pubErr := c.nc.Publish(c.dlqSubject, dlqBytes); pubErr != nil {
 					log.Error("failed to publish to DLQ, NAKing instead",
@@ -415,14 +462,14 @@ func (c *Consumer) flushBatch(ctx context.Context, log *slog.Logger, batch []pen
 		}
 	}
 
-	// ── Step 5: Circuit breaker feedback ─────────────
+	// ── Step 6: Circuit breaker feedback ─────────────
 	if len(failed) > 0 {
 		c.cb.RecordFailure()
 	} else {
 		c.cb.RecordSuccess()
 	}
 
-	// ── Step 6: Update aggregate metrics ─────────────
+	// ── Step 7: Update aggregate metrics ─────────────
 	totalAcked := len(succeeded) // first-attempt successes
 	totalNakd := 0
 	// retried and deadLettered already updated above
@@ -462,13 +509,14 @@ func (c *Consumer) reportMetrics(ctx context.Context) {
 			c.logger.Info("forwarder metrics",
 				"received", c.received,
 				"forwarded", c.forwarded,
+				"filtered", c.filtered,
 				"errors", c.errors,
 				"nakd", c.nakd,
 				"retried", c.retried,
 				"dead_lettered", c.deadLettered,
 				"circuit_open", c.circuitOpen,
 				"circuit_state", c.cb.State().String(),
-				"pending", c.received-c.forwarded-c.errors,
+				"pending", c.received-c.forwarded-c.filtered-c.errors,
 			)
 			c.mu.Unlock()
 		}
@@ -479,4 +527,12 @@ func (c *Consumer) Close() {
 	if c.nc != nil {
 		c.nc.Drain()
 	}
+}
+
+// sinkName returns the given name or "default" if empty.
+func sinkName(name string) string {
+	if name == "" {
+		return "default"
+	}
+	return name
 }

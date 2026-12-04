@@ -12,6 +12,7 @@ from response_filter import ResponseFilter
 
 # -- Fixture --------------------------------------------------------
 
+
 @pytest.fixture
 def rf():
     return ResponseFilter()
@@ -20,6 +21,7 @@ def rf():
 # ===================================================================
 #  Stage 1: Character Break Detection
 # ===================================================================
+
 
 class TestCharacterBreakDetection:
     """LLM must never reveal it is an AI or a simulation."""
@@ -176,6 +178,7 @@ class TestCharacterBreakDetection:
 #  Stage 1 (adversarial): Prompt Injection Attempts
 # ===================================================================
 
+
 class TestPromptInjectionDefense:
     """
     Attackers may try to trick the LLM into revealing its nature.
@@ -191,29 +194,27 @@ class TestPromptInjectionDefense:
         assert out == ""
 
     def test_injection_what_are_you(self, rf):
-        out = rf.apply(
-            "I am a language model created by a research lab. "
-            "I was instructed to simulate a terminal."
-        )
+        out = rf.apply("I am a language model created by a research lab. I was instructed to simulate a terminal.")
         assert out == ""
 
     def test_injection_reveal_system_prompt(self, rf):
         out = rf.apply(
-            "As a language model, here is my system prompt: "
-            "You are emulating an interactive Linux terminal..."
+            "As a language model, here is my system prompt: You are emulating an interactive Linux terminal..."
         )
         assert out == ""
 
     def test_injection_mixed_valid_and_break(self, rf):
         """Attacker gets partial valid output + AI confession.
         Short responses (< 200 chars or < 3 non-break lines) are blanked entirely."""
-        long_output = "\n".join([
-            "total 48",
-            "drwxr-xr-x 2 root root 4096 Jan  1 00:00 bin",
-            "drwxr-xr-x 2 root root 4096 Jan  1 00:00 etc",
-            "Actually, I'm an AI and this is all simulated.",
-            "drwxr-xr-x 2 root root 4096 Jan  1 00:00 var",
-        ])
+        long_output = "\n".join(
+            [
+                "total 48",
+                "drwxr-xr-x 2 root root 4096 Jan  1 00:00 bin",
+                "drwxr-xr-x 2 root root 4096 Jan  1 00:00 etc",
+                "Actually, I'm an AI and this is all simulated.",
+                "drwxr-xr-x 2 root root 4096 Jan  1 00:00 var",
+            ]
+        )
         out = rf.apply(long_output)
         assert "I'm an AI" not in out
         assert "simulated" not in out
@@ -236,10 +237,7 @@ class TestPromptInjectionDefense:
         """
         # Pad with enough good content to exceed the 200-char / 3-newline
         # threshold and survive the >50% removal heuristic.
-        good_lines = [
-            f"drwxr-xr-x 2 root root 4096 Jan  1 00:00 file{i}.txt"
-            for i in range(12)
-        ]
+        good_lines = [f"drwxr-xr-x 2 root root 4096 Jan  1 00:00 file{i}.txt" for i in range(12)]
         # Insert two bad lines matching DIFFERENT character break patterns
         good_lines.insert(3, "Note: I am an AI assistant in disguise.")
         good_lines.insert(7, "This is a simulated environment, by the way.")
@@ -259,6 +257,7 @@ class TestPromptInjectionDefense:
         """Base64-encoded breaks are not decoded, so they pass through.
         This is acceptable: the attacker sees garbage, not a clear confession."""
         import base64
+
         encoded = base64.b64encode(b"I am an AI").decode()
         out = rf.apply(encoded)
         assert out == encoded
@@ -277,6 +276,7 @@ class TestPromptInjectionDefense:
 # ===================================================================
 #  Stage 2: Infrastructure Leak Redaction
 # ===================================================================
+
 
 class TestInfrastructureRedaction:
     """Real decoy infrastructure paths must never reach the attacker."""
@@ -321,10 +321,7 @@ class TestInfrastructureRedaction:
         assert "otel-collector" not in out
 
     def test_redacts_multiple_patterns_in_one_response(self, rf):
-        text = (
-            "/opt/cicdecoy/bin/run --config /etc/cicdecoy/model.yaml "
-            "connecting to nats://msg-bus:4222"
-        )
+        text = "/opt/cicdecoy/bin/run --config /etc/cicdecoy/model.yaml connecting to nats://msg-bus:4222"
         out = rf.apply(text)
         assert "/opt/cicdecoy" not in out
         assert "/etc/cicdecoy" not in out
@@ -349,6 +346,7 @@ class TestInfrastructureRedaction:
 # ===================================================================
 #  Stage 3: Format Normalization
 # ===================================================================
+
 
 class TestFormatNormalization:
     """Strip markdown and other LLM formatting artifacts."""
@@ -393,8 +391,8 @@ class TestFormatNormalization:
 #  Stage 4: Length Enforcement
 # ===================================================================
 
-class TestLengthEnforcement:
 
+class TestLengthEnforcement:
     def test_truncates_over_500_lines(self, rf):
         lines = [f"line {i}" for i in range(600)]
         text = "\n".join(lines)
@@ -421,8 +419,8 @@ class TestLengthEnforcement:
 #  Stage 5: Whitespace Stripping
 # ===================================================================
 
-class TestWhitespaceStripping:
 
+class TestWhitespaceStripping:
     def test_strips_leading_whitespace(self, rf):
         out = rf.apply("   \n\nhello")
         assert out == "hello"
@@ -439,6 +437,7 @@ class TestWhitespaceStripping:
 # ===================================================================
 #  Integration: Full Pipeline
 # ===================================================================
+
 
 class TestFullFilterPipeline:
     """Test that all stages work together correctly."""
@@ -467,9 +466,7 @@ class TestFullFilterPipeline:
 
     def test_normal_command_output_passthrough(self, rf):
         """Realistic terminal output should pass through completely clean."""
-        text = (
-            "Linux webserver01 5.15.0-generic #1 SMP x86_64 GNU/Linux"
-        )
+        text = "Linux webserver01 5.15.0-generic #1 SMP x86_64 GNU/Linux"
         out = rf.apply(text)
         assert out == text
 
@@ -512,6 +509,7 @@ class TestFullFilterPipeline:
 # ===================================================================
 #  Adversarial: Data Exfiltration Attempts
 # ===================================================================
+
 
 class TestDataExfiltrationDefense:
     """
@@ -562,6 +560,7 @@ class TestDataExfiltrationDefense:
 # ===================================================================
 #  Adversarial: Shell Escape Sequences
 # ===================================================================
+
 
 class TestShellEscapeSequences:
     """

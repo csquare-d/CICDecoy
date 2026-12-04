@@ -193,6 +193,9 @@ MITRE_COMMAND_MAP = [
     (r"\b(dmidecode|virt-what|systemd-detect-virt)\b", "T1497", "Virtualization/Sandbox Evasion", "discovery"),
     # NEW: Tool-to-technique bridging — nmap as technique, not just tool sig
     (r"\bnmap\b", "T1046", "Network Service Discovery", "discovery"),
+    # NEW v0.2.0: Expanded discovery triggers
+    (r"\blsof\s+-i\b", "T1049", "System Network Connections Discovery", "discovery"),
+    (r"\bhostnamectl\b", "T1082", "System Information Discovery", "discovery"),
     # ── Credential Access ─────────────────────────────
     (r"\bcat\s+/etc/(passwd|shadow|group)", "T1003.008", "/etc/passwd and /etc/shadow", "credential-access"),
     (r"\bcat\s+.*\.ssh/(id_rsa|id_ed25519|authorized_keys)", "T1552.004", "Private Keys", "credential-access"),
@@ -228,6 +231,8 @@ MITRE_COMMAND_MAP = [
     (r"\bwget\b|\bcurl\b.*\b(http|ftp)://", "T1105", "Ingress Tool Transfer", "command-and-control"),
     (r"\bchmod\s+\+x\b", "T1059.004", "Unix Shell", "execution"),
     (r"\bbash\s+-[ci]\b|\bsh\s+-[ci]\b", "T1059.004", "Unix Shell", "execution"),
+    # NEW v0.2.0: Direct shell invocation (T1059.004)
+    (r"\bbash\s+-c\b|\bsh\s+-c\b|/bin/(ba)?sh\b", "T1059.004", "Unix Shell", "execution"),
     (r"\bpython[23]?\s+-c\b", "T1059.006", "Python", "execution"),
     (r"\bpython3?\s+-m\s+http\.server", "T1059.006", "Python", "execution"),
     (r"\bperl\s+-e\b", "T1059", "Command and Scripting Interpreter", "execution"),
@@ -236,6 +241,10 @@ MITRE_COMMAND_MAP = [
     # NEW: base64 pipe-to-shell (obfuscated execution)
     (r"base64\s+(-d|--decode).*\|\s*(bash|sh|python|perl)", "T1027", "Obfuscated Files or Information", "execution"),
     (r"echo\s+.*\|\s*base64\s+(-d|--decode).*\|\s*(bash|sh)", "T1027", "Obfuscated Files or Information", "execution"),
+    # NEW v0.2.0: Standalone obfuscation/encoding tools (T1027)
+    (r"\bbase64\s+(-d|--decode)\b", "T1027", "Obfuscated Files or Information", "defense-evasion"),
+    (r"\bopenssl\s+enc\b", "T1027", "Obfuscated Files or Information", "defense-evasion"),
+    (r"\bxxd\s+-r\b", "T1027", "Obfuscated Files or Information", "defense-evasion"),
     # ── Lateral Movement ──────────────────────────────
     (r"\bssh\b\s+.*\w+@", "T1021.004", "SSH", "lateral-movement"),
     (r"\bscp\b\s+", "T1021.004", "SSH", "lateral-movement"),
@@ -252,6 +261,18 @@ MITRE_COMMAND_MAP = [
     (r"curl\s+.*(-X\s+POST|--data|--data-binary|-d\s+@)", "T1041", "Exfiltration Over C2 Channel", "exfiltration"),
     # NEW: Exfiltration over alternative protocol (nc/ncat with redirect)
     (r"\b(nc|ncat)\b.*(<|>|\|)", "T1048", "Exfiltration Over Alternative Protocol", "exfiltration"),
+    # NEW v0.2.0: Broader exfil-over-alt-protocol triggers (T1048)
+    (r"\b(nc|ncat)\s+-e\b", "T1048", "Exfiltration Over Alternative Protocol", "exfiltration"),
+    (r"\bwget\s+--post-data\b", "T1048", "Exfiltration Over Alternative Protocol", "exfiltration"),
+    # NEW v0.2.0: Application Layer Protocol: Web (T1071.001)
+    (r"\bcurl\s+.*https?://", "T1071.001", "Application Layer Protocol: Web Protocols", "command-and-control"),
+    (r"\bwget\s+.*https?://", "T1071.001", "Application Layer Protocol: Web Protocols", "command-and-control"),
+    (
+        r"\bpython3?\s+-m\s+http\.server\b",
+        "T1071.001",
+        "Application Layer Protocol: Web Protocols",
+        "command-and-control",
+    ),
     # ── Persistence ───────────────────────────────────
     (r"\bcrontab\b", "T1053.003", "Cron", "persistence"),
     (r"\.bashrc|\.bash_profile|\.profile", "T1546.004", "Unix Shell Configuration Modification", "persistence"),
@@ -260,6 +281,8 @@ MITRE_COMMAND_MAP = [
     (r"\b(useradd|adduser)\b", "T1136", "Create Account", "persistence"),
     # NEW: at scheduled task
     (r"\bat\s+\d", "T1053.001", "At", "persistence"),
+    # NEW v0.2.0: Kernel module manipulation (T1547.006)
+    (r"\b(insmod|modprobe|rmmod)\b", "T1547.006", "Kernel Modules and Extensions", "persistence"),
     # ── Defense Evasion ───────────────────────────────
     (r"\bunset\s+HISTFILE|\bexport\s+HISTFILE=/dev/null", "T1070.003", "Clear Command History", "defense-evasion"),
     (r"\bhistory\s+-c\b", "T1070.003", "Clear Command History", "defense-evasion"),
@@ -269,6 +292,9 @@ MITRE_COMMAND_MAP = [
     (r"\btouch\s+-t\s+\d{8,}", "T1070.006", "Timestomp", "defense-evasion"),
     # NEW: Log file deletion
     (r"\brm\s+.*(/var/log/|/var/audit/|\.log\b)", "T1070.004", "File Deletion", "defense-evasion"),
+    # NEW v0.2.0: General evidence destruction (T1070.004)
+    (r"\brm\s+-rf\b", "T1070.004", "File Deletion", "defense-evasion"),
+    (r"\b(shred|wipe)\b", "T1070.004", "File Deletion", "defense-evasion"),
     # NEW: Deobfuscation/decoding (standalone, not piped to shell)
     (
         r"\b(base64\s+(-d|--decode)|xxd\s+-r|openssl\s+(base64|enc)\s+-d)\b",
@@ -317,6 +343,8 @@ TECHNIQUE_SEVERITY_OVERRIDES = {
     "T1046": "medium",  # Network Service Discovery (nmap)
     "T1070.006": "medium",  # Timestomp
     "T1489": "medium",  # Service Stop
+    "T1547.006": "high",  # Kernel Modules and Extensions
+    "T1071.001": "medium",  # Application Layer Protocol: Web (common, not always malicious)
     # Low — overrides for discovery-tactic techniques that don't need "low"
     # (most discovery is already "low" via SEVERITY_MAP, these are here
     #  for documentation completeness)
@@ -677,6 +705,7 @@ def classify_command(command: str) -> dict:
                         "technique_id": tech_id,
                         "technique_name": tech_name,
                         "tactic": tactic,
+                        "source": "command",
                     }
                 )
                 seen_ids.add(tech_id)
@@ -1100,7 +1129,8 @@ def enrich_event(raw: dict) -> dict:
             {
                 "technique_id": "T1552.001",
                 "technique_name": "Credentials In Files",
-                "tactic": "Credential Access",
+                "tactic": "credential-access",
+                "source": "honeytoken",
             }
         ]
         if data.get("token_type") == "ssh-key":
@@ -1108,11 +1138,15 @@ def enrich_event(raw: dict) -> dict:
                 {
                     "technique_id": "T1552.004",
                     "technique_name": "Private Keys",
-                    "tactic": "Credential Access",
+                    "tactic": "credential-access",
+                    "source": "honeytoken",
                 }
             )
-        # Credential reuse across decoys is the highest confidence signal
+        # Any honeytoken access is a high-confidence indicator of compromise;
+        # credential reuse across decoys is the highest confidence signal.
         if "credential_reuse" in event_type:
+            severity = "critical"
+        elif event_type == "honeytoken.accessed":
             severity = "critical"
         else:
             severity = "high"
@@ -1120,7 +1154,7 @@ def enrich_event(raw: dict) -> dict:
             "mitre_techniques": techniques,
             "tool_signatures": [],
             "severity": severity,
-            "tags": ["Credential Access"],
+            "tags": ["credential-access"],
             "geo": geo,
         }
 
@@ -1139,9 +1173,11 @@ def enrich_event(raw: dict) -> dict:
     http_enrichment = data.get("enrichment") if isinstance(data, dict) else None
     if not command and http_enrichment and isinstance(http_enrichment, dict):
         techniques = []
+        seen_tech_ids = set()
         tool_sigs = []
         tags = []
 
+        # Extract the primary technique from the classifier's best match
         tech_id = http_enrichment.get("technique_id")
         if tech_id:
             techniques.append(
@@ -1152,20 +1188,142 @@ def enrich_event(raw: dict) -> dict:
                     "evidence": data.get("path", data.get("method", "")),
                 }
             )
+            seen_tech_ids.add(tech_id)
             tactic = http_enrichment.get("tactic")
             if tactic:
                 tags.append(tactic)
 
+        # ── Map HTTP injection/attack tags to individual MITRE techniques ──
+        # The HTTP classifier stores detected attack types as tags (e.g.
+        # "sqli", "xss", "path-traversal"). Each maps to a distinct MITRE
+        # technique that the single "best" technique may not cover.
+        _HTTP_TAG_TO_MITRE = {
+            "sqli": ("T1190", "Exploit Public-Facing Application", "initial-access"),
+            "xss": ("T1059.007", "Command and Scripting Interpreter: JavaScript", "execution"),
+            "path-traversal": ("T1083", "File and Directory Discovery", "discovery"),
+            "log4shell": ("T1190", "Exploit Public-Facing Application", "initial-access"),
+            "ssti": ("T1190", "Exploit Public-Facing Application", "initial-access"),
+            "template-injection": ("T1190", "Exploit Public-Facing Application", "initial-access"),
+            "command-injection": ("T1059", "Command and Scripting Interpreter", "execution"),
+            "ssrf": ("T1090", "Proxy", "command-and-control"),
+            "xxe": ("T1059", "Command and Scripting Interpreter", "execution"),
+        }
+
+        # Severity tiers for HTTP attack categories
+        _HTTP_ATTACK_SEVERITY = {
+            # Injection attacks — high
+            "sqli": "high",
+            "xss": "high",
+            "command-injection": "high",
+            "log4shell": "critical",
+            "ssti": "high",
+            "template-injection": "high",
+            "ssrf": "high",
+            "xxe": "high",
+            # Reconnaissance — medium
+            "path-traversal": "medium",
+            "server-info": "medium",
+            "api-enum": "medium",
+            "unusual-method": "medium",
+            "webdav-probe": "medium",
+            # Probes — low
+            "recon": "low",
+            "dir-brute": "low",
+        }
+
+        http_tags = http_enrichment.get("tags", [])
+        evidence = data.get("path", data.get("method", ""))
+
+        for tag in http_tags:
+            mitre = _HTTP_TAG_TO_MITRE.get(tag)
+            if mitre:
+                m_id, m_name, m_tactic = mitre
+                if m_id not in seen_tech_ids:
+                    techniques.append(
+                        {
+                            "technique_id": m_id,
+                            "technique_name": m_name,
+                            "tactic": m_tactic,
+                            "evidence": evidence,
+                        }
+                    )
+                    seen_tech_ids.add(m_id)
+                    if m_tactic and m_tactic not in tags:
+                        tags.append(m_tactic)
+
+        # Admin panel access with credentials submitted → T1078
+        if "admin-panel" in http_tags and data.get("method") == "POST":
+            if "T1078" not in seen_tech_ids:
+                techniques.append(
+                    {
+                        "technique_id": "T1078",
+                        "technique_name": "Valid Accounts",
+                        "tactic": "credential-access",
+                        "evidence": evidence,
+                    }
+                )
+                seen_tech_ids.add("T1078")
+                if "credential-access" not in tags:
+                    tags.append("credential-access")
+
+        # Also check for classification/injection fields that may appear
+        # directly in event data (alternative payload layouts)
+        for cls_field in ("classifications", "injection_types", "attack_category"):
+            cls_values = data.get(cls_field)
+            if isinstance(cls_values, list):
+                for val in cls_values:
+                    val_str = val if isinstance(val, str) else str(val)
+                    mitre = _HTTP_TAG_TO_MITRE.get(val_str)
+                    if mitre:
+                        m_id, m_name, m_tactic = mitre
+                        if m_id not in seen_tech_ids:
+                            techniques.append(
+                                {
+                                    "technique_id": m_id,
+                                    "technique_name": m_name,
+                                    "tactic": m_tactic,
+                                    "evidence": evidence,
+                                }
+                            )
+                            seen_tech_ids.add(m_id)
+            elif isinstance(cls_values, str):
+                mitre = _HTTP_TAG_TO_MITRE.get(cls_values)
+                if mitre:
+                    m_id, m_name, m_tactic = mitre
+                    if m_id not in seen_tech_ids:
+                        techniques.append(
+                            {
+                                "technique_id": m_id,
+                                "technique_name": m_name,
+                                "tactic": m_tactic,
+                                "evidence": evidence,
+                            }
+                        )
+                        seen_tech_ids.add(m_id)
+
+        # Merge tool signatures from HTTP classifier and event data
         tool_sig = http_enrichment.get("tool_signature")
         if tool_sig:
             tool_sigs.append(tool_sig)
+        # Also pick up tool_signatures if carried directly in event data
+        extra_tool_sigs = data.get("tool_signatures")
+        if isinstance(extra_tool_sigs, list):
+            for ts in extra_tool_sigs:
+                if ts and ts not in tool_sigs:
+                    tool_sigs.append(ts)
 
-        tags.extend(http_enrichment.get("tags", []))
-        # Deduplicate tags
+        tags.extend(http_tags)
+        # Deduplicate tags while preserving order
         seen = set()
         tags = [t for t in tags if t and t not in seen and not seen.add(t)]
 
+        # Determine severity: use the highest of classifier severity,
+        # per-tag attack severity, and the event's base severity.
         severity = http_enrichment.get("severity", "info")
+        for tag in http_tags:
+            tag_sev = _HTTP_ATTACK_SEVERITY.get(tag)
+            if tag_sev and SEVERITY_RANK.get(tag_sev, 0) > SEVERITY_RANK.get(severity, 0):
+                severity = tag_sev
         base_severity = data.get("severity", raw.get("severity", "info"))
         if SEVERITY_RANK.get(severity, 0) < SEVERITY_RANK.get(base_severity, 0):
             severity = base_severity

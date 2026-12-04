@@ -115,15 +115,17 @@ class SessionAnalyzer:
         if not session_id:
             return self._empty_verdict()
 
-        if session_id in self._closed_sessions:
-            return self._empty_verdict()
-
         # Deduplicate events to guard against NATS retransmissions
         event_id = enriched_event.get("event_id") or enriched_event.get("id", "")
         if not event_id:
             event_id = hashlib.sha256(json.dumps(enriched_event, sort_keys=True, default=str).encode()).hexdigest()[:32]
 
         async with self._lock:
+            # Check closed sessions INSIDE the lock to prevent race with
+            # close_session() — otherwise a late-arriving command event
+            # can slip past and create a zombie session via _get_or_create.
+            if session_id in self._closed_sessions:
+                return self._empty_verdict()
             if event_id in self._processed_event_ids:
                 return self._empty_verdict()
             self._processed_event_ids[event_id] = time.monotonic()
@@ -133,10 +135,10 @@ class SessionAnalyzer:
                 to_remove = [k for k, ts in self._processed_event_ids.items() if ts < cutoff]
                 for k in to_remove:
                     del self._processed_event_ids[k]
-                # If still over limit after time-based eviction, trim oldest
+                # If still over limit after time-based eviction, trim oldest by timestamp
                 if len(self._processed_event_ids) > 100_000:
-                    to_remove = list(self._processed_event_ids.keys())[:50_000]
-                    for k in to_remove:
+                    sorted_entries = sorted(self._processed_event_ids.items(), key=lambda kv: kv[1])
+                    for k, _ in sorted_entries[:50_000]:
                         del self._processed_event_ids[k]
             state = self._get_or_create(session_id)
             self._update_state(state, enriched_event)

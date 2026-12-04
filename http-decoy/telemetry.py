@@ -52,8 +52,7 @@ class EventEmitter:
         self._connected = True
         logger.info("NATS reconnected — resuming event publishing")
 
-    async def emit(self, event_type: str, session_id: str, source_ip: str,
-                   data: dict, severity: str = "info") -> None:
+    async def emit(self, event_type: str, session_id: str, source_ip: str, data: dict, severity: str = "info") -> None:
         """
         Publish event to NATS.
 
@@ -71,6 +70,7 @@ class EventEmitter:
             "event_type": event_type,
             "source_ip": source_ip,
             "source_port": data.get("source_port", 0),
+            "protocol": "http",
             "severity": severity,
             "data": data,
         }

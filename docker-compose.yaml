@@ -185,6 +185,8 @@ services:
     depends_on:
       nats:
         condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # ── CTI Collector ─────────────────────────────────
@@ -236,9 +238,17 @@ services:
     command:
       - |
         echo "Pulling llama3.2:3b (~2GB, runs on CPU)..."
-        curl -sf http://ollama:11434/api/pull -d '{"name":"llama3.2:3b"}'
-        echo ""
-        echo "Model ready"
+        for i in 1 2 3 4 5; do
+          curl -sf http://ollama:11434/api/pull -d '{"name":"llama3.2:3b"}' && {
+            echo ""
+            echo "Model ready"
+            exit 0
+          }
+          echo "Attempt $i failed, retrying in 10s..."
+          sleep 10
+        done
+        echo "FATAL: Model pull failed after 5 attempts"
+        exit 1
     profiles: [tier3]
 
   inference:

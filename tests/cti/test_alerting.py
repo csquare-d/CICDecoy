@@ -6,7 +6,7 @@ webhook type detection, severity filtering, rate limiting, payload formatting,
 HTTP dispatch with retries, close behavior, and full maybe_send integration.
 """
 
-import asyncio
+import json
 import socket
 import time
 from collections import deque
@@ -14,19 +14,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-
 from alerting import (
+    _PD_SEVERITY,
+    _SEVERITY_COLORS,
     PAGERDUTY_EVENTS_URL,
     SEVERITY_LEVELS,
     AlertForwarder,
-    _PD_SEVERITY,
-    _SEVERITY_COLORS,
+    _validate_webhook_url,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_event(
     severity="high",
@@ -41,7 +41,7 @@ def _make_event(
 ):
     """Build a minimal event dict matching what AlertForwarder._extract expects."""
     if mitre_as_dict:
-        techniques = [{"technique_id": technique_id, "name": technique_name}]
+        techniques = [{"technique_id": technique_id, "technique_name": technique_name}]
     else:
         techniques = [f"{technique_id} {technique_name}"]
 
@@ -63,7 +63,6 @@ def _make_event(
 
 
 class TestInitialization:
-
     def test_disabled_by_default(self):
         fwd = AlertForwarder()
         assert fwd.enabled is False
@@ -125,21 +124,16 @@ class TestInitialization:
 
 
 class TestTypeDetection:
-
     def test_slack_url_detected(self):
         fwd = AlertForwarder(webhook_url="https://hooks.slack.com/services/T/B/x")
         assert fwd.webhook_type == "slack"
 
     def test_teams_url_outlook(self):
-        fwd = AlertForwarder(
-            webhook_url="https://outlook.office.com/webhook/abc123"
-        )
+        fwd = AlertForwarder(webhook_url="https://outlook.office.com/webhook/abc123")
         assert fwd.webhook_type == "teams"
 
     def test_teams_url_webhook_office(self):
-        fwd = AlertForwarder(
-            webhook_url="https://myorg.webhook.office.com/webhook/abc"
-        )
+        fwd = AlertForwarder(webhook_url="https://myorg.webhook.office.com/webhook/abc")
         assert fwd.webhook_type == "teams"
 
     def test_pagerduty_detection_via_key(self):
@@ -174,21 +168,16 @@ class TestTypeDetection:
 
 
 class TestSeverityFiltering:
-
     @pytest.mark.asyncio
     async def test_event_below_threshold_filtered(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="high"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="high")
         event = _make_event(severity="medium")
         result = await fwd.maybe_send(event)
         assert result is False
 
     @pytest.mark.asyncio
     async def test_event_at_threshold_passes(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="high"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="high")
         event = _make_event(severity="high")
         with patch.object(fwd, "_dispatch", new_callable=AsyncMock, return_value=True):
             result = await fwd.maybe_send(event)
@@ -196,9 +185,7 @@ class TestSeverityFiltering:
 
     @pytest.mark.asyncio
     async def test_event_above_threshold_passes(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="medium"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="medium")
         event = _make_event(severity="critical")
         with patch.object(fwd, "_dispatch", new_callable=AsyncMock, return_value=True):
             result = await fwd.maybe_send(event)
@@ -206,9 +193,7 @@ class TestSeverityFiltering:
 
     @pytest.mark.asyncio
     async def test_missing_severity_treated_as_info(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="low"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="low")
         event = _make_event(severity="high")
         del event["severity"]  # missing severity -> "info" (level 0)
         result = await fwd.maybe_send(event)
@@ -221,7 +206,6 @@ class TestSeverityFiltering:
 
 
 class TestRateLimiting:
-
     def test_under_limit_not_rate_limited(self):
         fwd = AlertForwarder(rate_limit=5)
         now = time.monotonic()
@@ -270,7 +254,6 @@ class TestRateLimiting:
 
 
 class TestPayloadFormatting:
-
     # -- Extract --
 
     def test_extract_with_dict_technique(self):
@@ -386,9 +369,7 @@ class TestPayloadFormatting:
             event = _make_event(severity=severity)
             payload = fwd._format_teams(event)
             expected = hex_color.lstrip("#")
-            assert payload["themeColor"] == expected, (
-                f"themeColor mismatch for {severity}"
-            )
+            assert payload["themeColor"] == expected, f"themeColor mismatch for {severity}"
 
     # -- PagerDuty --
 
@@ -410,9 +391,7 @@ class TestPayloadFormatting:
         for severity, expected_pd in _PD_SEVERITY.items():
             event = _make_event(severity=severity)
             payload = fwd._format_pagerduty(event)
-            assert payload["payload"]["severity"] == expected_pd, (
-                f"PD severity mismatch for {severity}"
-            )
+            assert payload["payload"]["severity"] == expected_pd, f"PD severity mismatch for {severity}"
 
     def test_format_pagerduty_summary_contains_decoy(self):
         fwd = AlertForwarder(pagerduty_key="pd-key")
@@ -427,7 +406,6 @@ class TestPayloadFormatting:
 
 
 class TestHTTPDispatchRetry:
-
     @pytest.mark.asyncio
     async def test_successful_post(self):
         fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
@@ -519,7 +497,6 @@ class TestHTTPDispatchRetry:
 
 
 class TestClose:
-
     @pytest.mark.asyncio
     async def test_client_closed_properly(self):
         fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
@@ -551,7 +528,6 @@ class TestClose:
 
 
 class TestMaybeSendIntegration:
-
     @pytest.mark.asyncio
     async def test_disabled_forwarder_returns_false(self):
         fwd = AlertForwarder()  # no URL or key
@@ -560,9 +536,7 @@ class TestMaybeSendIntegration:
 
     @pytest.mark.asyncio
     async def test_below_severity_returns_false(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="critical"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="critical")
         event = _make_event(severity="high")
         assert await fwd.maybe_send(event) is False
 
@@ -579,9 +553,7 @@ class TestMaybeSendIntegration:
 
     @pytest.mark.asyncio
     async def test_successful_dispatch_returns_true(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="info"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="info")
         event = _make_event(severity="high")
         with patch.object(fwd, "_dispatch", new_callable=AsyncMock, return_value=True):
             result = await fwd.maybe_send(event)
@@ -589,9 +561,7 @@ class TestMaybeSendIntegration:
 
     @pytest.mark.asyncio
     async def test_dispatch_routes_to_slack(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="info"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="info")
         event = _make_event(severity="high")
         with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post:
             result = await fwd.maybe_send(event)
@@ -616,9 +586,7 @@ class TestMaybeSendIntegration:
 
     @pytest.mark.asyncio
     async def test_dispatch_routes_to_pagerduty(self):
-        fwd = AlertForwarder(
-            pagerduty_key="pd-key-abc", min_severity="info"
-        )
+        fwd = AlertForwarder(pagerduty_key="pd-key-abc", min_severity="info")
         event = _make_event(severity="high")
         with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post:
             result = await fwd.maybe_send(event)
@@ -630,9 +598,7 @@ class TestMaybeSendIntegration:
 
     @pytest.mark.asyncio
     async def test_dispatch_lazy_inits_client(self):
-        fwd = AlertForwarder(
-            webhook_url="https://hooks.slack.com/x", min_severity="info"
-        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x", min_severity="info")
         assert fwd._client is None
         with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True):
             await fwd.maybe_send(_make_event(severity="high"))
@@ -641,15 +607,379 @@ class TestMaybeSendIntegration:
 
 
 # =========================================================================
-# 9. Webhook URL Validation (SSRF prevention)
+# 9. Alert Routing Rules
 # =========================================================================
 
 
-from alerting import _validate_webhook_url
+class TestRoutingRules:
+    def test_no_rules_returns_none(self):
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(severity="critical"))
+        assert result is None
+
+    def test_severity_match(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"severity": "critical"}, "destinations": ["pagerduty"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(severity="critical"))
+        assert result == ["pagerduty"]
+
+    def test_severity_no_match(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"severity": "critical"}, "destinations": ["pagerduty"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(severity="high"))
+        assert result is None
+
+    def test_event_type_glob_match(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"event_type": "honeytoken.*"}, "destinations": ["slack", "webhook"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        event = _make_event(severity="high")
+        event["event_type"] = "honeytoken.credential_reuse"
+        result = fwd._match_rules(event)
+        assert result == ["slack", "webhook"]
+
+    def test_decoy_name_glob_match(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"decoy_name": "dmz-*"}, "destinations": ["pagerduty"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(decoy_name="dmz-ssh-01"))
+        assert result == ["pagerduty"]
+
+    def test_decoy_name_glob_no_match(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"decoy_name": "dmz-*"}, "destinations": ["pagerduty"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(decoy_name="internal-ssh-01"))
+        assert result is None
+
+    def test_multiple_match_fields_and_logic(self, monkeypatch):
+        monkeypatch.setenv(
+            "ALERT_ROUTING_RULES",
+            '[{"match": {"severity": "critical", "decoy_name": "dmz-*"}, "destinations": ["pagerduty"]}]',
+        )
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        # Both fields match
+        result = fwd._match_rules(_make_event(severity="critical", decoy_name="dmz-ssh-01"))
+        assert result == ["pagerduty"]
+        # Only severity matches
+        result = fwd._match_rules(_make_event(severity="critical", decoy_name="internal-01"))
+        assert result is None
+
+    def test_first_matching_rule_wins(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"match": {"severity": "critical"}, "destinations": ["pagerduty"]},
+                {"match": {"severity": "critical"}, "destinations": ["slack"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        result = fwd._match_rules(_make_event(severity="critical"))
+        assert result == ["pagerduty"]
+
+    def test_invalid_json_ignored(self, monkeypatch):
+        monkeypatch.setenv("ALERT_ROUTING_RULES", "not valid json")
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        assert fwd.routing_rules == []
+
+    def test_invalid_rule_missing_match_skipped(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"destinations": ["slack"]},  # missing "match"
+                {"match": {"severity": "high"}, "destinations": ["pagerduty"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        assert len(fwd.routing_rules) == 1
+
+    def test_non_array_rules_ignored(self, monkeypatch):
+        monkeypatch.setenv("ALERT_ROUTING_RULES", '{"match": {}, "destinations": []}')
+        fwd = AlertForwarder(webhook_url="https://hooks.slack.com/x")
+        assert fwd.routing_rules == []
+
+    @pytest.mark.asyncio
+    async def test_maybe_send_routes_to_matched_destinations(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"match": {"severity": "critical"}, "destinations": ["pagerduty"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        fwd = AlertForwarder(
+            webhook_url="https://hooks.slack.com/x",
+            pagerduty_key="pd-key",
+            min_severity="info",
+        )
+        event = _make_event(severity="critical")
+        with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post:
+            result = await fwd.maybe_send(event)
+        assert result is True
+        # Should have posted to PagerDuty URL
+        url_arg = mock_post.call_args[0][0]
+        assert url_arg == PAGERDUTY_EVENTS_URL
+
+    @pytest.mark.asyncio
+    async def test_maybe_send_no_match_uses_default(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"match": {"severity": "critical"}, "destinations": ["pagerduty"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        fwd = AlertForwarder(
+            webhook_url="https://hooks.slack.com/x",
+            min_severity="info",
+        )
+        event = _make_event(severity="high")
+        with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post:
+            result = await fwd.maybe_send(event)
+        assert result is True
+        # No rule matched, so default behavior: send to webhook URL (Slack)
+        url_arg = mock_post.call_args[0][0]
+        assert url_arg == "https://hooks.slack.com/x"
+
+    @pytest.mark.asyncio
+    async def test_unconfigured_destination_skipped(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"match": {"severity": "critical"}, "destinations": ["pagerduty"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        # No pagerduty_key configured
+        fwd = AlertForwarder(
+            webhook_url="https://hooks.slack.com/x",
+            min_severity="info",
+        )
+        event = _make_event(severity="critical")
+        with patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post:
+            result = await fwd.maybe_send(event)
+        # pagerduty destination not configured, nothing sent
+        assert result is False
+        mock_post.assert_not_called()
+
+
+# =========================================================================
+# 10. Webhook URL Validation (SSRF prevention)
+# =========================================================================
+
+
+# =========================================================================
+# 10. Email Alerting
+# =========================================================================
+
+
+class TestEmailConfiguration:
+    def test_email_disabled_by_default(self):
+        fwd = AlertForwarder()
+        assert fwd.email_enabled is False
+
+    def test_email_enabled_via_env(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        fwd = AlertForwarder()
+        assert fwd.email_enabled is True
+        assert fwd.enabled is True  # email alone should enable the forwarder
+
+    def test_email_enabled_no_recipients_disables(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "")
+        fwd = AlertForwarder()
+        assert fwd.email_enabled is False
+
+    def test_email_config_defaults(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        fwd = AlertForwarder()
+        assert fwd.email_smtp_host == "smtp.gmail.com"
+        assert fwd.email_smtp_port == 587
+        assert fwd.email_smtp_tls == "starttls"
+        assert fwd.email_from == "cicdecoy-alerts@example.com"
+        assert fwd.email_subject_prefix == "[CICDecoy Alert]"
+
+    def test_email_multiple_recipients(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "a@example.com, b@example.com, c@example.com")
+        fwd = AlertForwarder()
+        assert fwd.email_to == ["a@example.com", "b@example.com", "c@example.com"]
+
+    def test_email_invalid_port_uses_default(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_PORT", "not-a-number")
+        fwd = AlertForwarder()
+        assert fwd.email_smtp_port == 587
+
+    def test_email_invalid_tls_uses_default(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_TLS", "invalid")
+        fwd = AlertForwarder()
+        assert fwd.email_smtp_tls == "starttls"
+
+
+class TestEmailFormatting:
+    def test_format_email_html_contains_fields(self):
+        fwd = AlertForwarder()
+        event = _make_event(severity="critical", command="cat /etc/shadow")
+        event["event_type"] = "ssh.command"
+        html = fwd._format_email_html(event)
+        assert "CRITICAL" in html
+        assert "ssh.command" in html
+        assert "ssh-decoy-01" in html
+        assert "198.51.100.42" in html
+        assert "T1082" in html
+        assert "cat /etc/shadow" in html
+
+    def test_format_email_html_escapes_command(self):
+        fwd = AlertForwarder()
+        event = _make_event(command='echo "<script>alert(1)</script>"')
+        html = fwd._format_email_html(event)
+        assert "<script>" not in html
+        assert "&lt;script&gt;" in html
+
+    def test_format_email_html_no_command(self):
+        fwd = AlertForwarder()
+        event = _make_event(command=None)
+        html = fwd._format_email_html(event)
+        assert "Command" not in html
+
+
+class TestEmailSend:
+    @pytest.mark.asyncio
+    async def test_send_email_starttls(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_TLS", "starttls")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_USER", "user")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_PASSWORD", "pass")
+        fwd = AlertForwarder()
+        event = _make_event(severity="high")
+
+        mock_smtp = MagicMock()
+        with patch("alerting.smtplib.SMTP", return_value=mock_smtp) as smtp_cls:
+            result = await fwd._send_email(event)
+
+        assert result is True
+        smtp_cls.assert_called_once_with("smtp.gmail.com", 587, timeout=10)
+        mock_smtp.starttls.assert_called_once()
+        mock_smtp.login.assert_called_once_with("user", "pass")
+        mock_smtp.sendmail.assert_called_once()
+        mock_smtp.quit.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_send_email_ssl(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_TLS", "ssl")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_PORT", "465")
+        fwd = AlertForwarder()
+        event = _make_event(severity="high")
+
+        mock_smtp = MagicMock()
+        with patch("alerting.smtplib.SMTP_SSL", return_value=mock_smtp) as smtp_cls:
+            result = await fwd._send_email(event)
+
+        assert result is True
+        smtp_cls.assert_called_once()
+        mock_smtp.quit.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_send_email_no_auth(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        monkeypatch.setenv("ALERT_EMAIL_SMTP_TLS", "none")
+        fwd = AlertForwarder()
+        event = _make_event(severity="high")
+
+        mock_smtp = MagicMock()
+        with patch("alerting.smtplib.SMTP", return_value=mock_smtp):
+            result = await fwd._send_email(event)
+
+        assert result is True
+        mock_smtp.login.assert_not_called()
+        mock_smtp.starttls.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_send_email_failure_non_fatal(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        fwd = AlertForwarder()
+        event = _make_event(severity="high")
+
+        with patch("alerting.smtplib.SMTP", side_effect=ConnectionRefusedError("refused")):
+            result = await fwd._send_email(event)
+
+        assert result is False  # non-fatal, no exception raised
+
+    @pytest.mark.asyncio
+    async def test_send_email_disabled_returns_false(self):
+        fwd = AlertForwarder()  # email not enabled
+        event = _make_event(severity="high")
+        result = await fwd._send_email(event)
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_dispatch_includes_email_in_default_routing(self, monkeypatch):
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        fwd = AlertForwarder(
+            webhook_url="https://hooks.slack.com/x",
+            min_severity="info",
+        )
+        event = _make_event(severity="high")
+        with (
+            patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True),
+            patch.object(fwd, "_send_email", new_callable=AsyncMock, return_value=True) as mock_email,
+        ):
+            result = await fwd.maybe_send(event)
+        assert result is True
+        mock_email.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_dispatch_routes_email_destination(self, monkeypatch):
+        rules = json.dumps(
+            [
+                {"match": {"severity": "critical"}, "destinations": ["email"]},
+            ]
+        )
+        monkeypatch.setenv("ALERT_ROUTING_RULES", rules)
+        monkeypatch.setenv("ALERT_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("ALERT_EMAIL_TO", "soc@example.com")
+        fwd = AlertForwarder(
+            webhook_url="https://hooks.slack.com/x",
+            min_severity="info",
+        )
+        event = _make_event(severity="critical")
+        with (
+            patch.object(fwd, "_post", new_callable=AsyncMock, return_value=True) as mock_post,
+            patch.object(fwd, "_send_email", new_callable=AsyncMock, return_value=True) as mock_email,
+        ):
+            result = await fwd.maybe_send(event)
+        assert result is True
+        mock_email.assert_awaited_once()
+        mock_post.assert_not_called()  # only email, not webhook
+
+
+# =========================================================================
+# 11. Webhook URL Validation (SSRF prevention)
+# =========================================================================
 
 
 class TestWebhookURLValidation:
-
     def test_valid_https_url(self):
         url = "https://hooks.slack.com/services/xxx"
         assert _validate_webhook_url(url) == url
@@ -658,9 +988,12 @@ class TestWebhookURLValidation:
         """HTTP URLs to non-private hosts should be accepted."""
         url = "http://webhook.example.com/hook"
         # Mock DNS resolution to return a public IP so it passes the resolver check
-        with patch("socket.getaddrinfo", return_value=[
-            (socket.AF_INET, socket.SOCK_STREAM, 0, "", ("93.184.216.34", 0)),
-        ]):
+        with patch(
+            "socket.getaddrinfo",
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 0, "", ("93.184.216.34", 0)),
+            ],
+        ):
             assert _validate_webhook_url(url) == url
 
     def test_rejects_loopback_127(self):

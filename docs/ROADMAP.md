@@ -1,6 +1,6 @@
 # CI/CDecoy Roadmap
 
-> Last updated: 2026-06-26 | Current version: 0.1.0
+> Last updated: 2026-08-19 | Current version: 0.2.0
 
 This document describes the planned development trajectory for CI/CDecoy. It is organized into versioned milestones with clear goals, scope, and priorities. Items marked with a checkbox indicate completion status.
 
@@ -20,10 +20,10 @@ The NATS alert stream (`cicdecoy.alert.>`) produces high-quality alerts today (k
 
 - [x] **Slack integration** — Block Kit formatted alerts to configurable Slack channels via incoming webhooks. Includes severity, source IP, decoy name, MITRE technique, and command.
 - [x] **Microsoft Teams integration** — MessageCard formatting for Teams channels.
-- [ ] **Email alerts** — SMTP-based delivery for critical/high severity events. Configurable recipients and throttling.
+- [x] **Email alerts** — SMTP-based delivery for critical/high severity events. Configurable recipients and throttling.
 - [x] **PagerDuty integration** — Events API v2 triggers for critical alerts with severity mapping.
-- [ ] **Generic webhook** — POST alert JSON to any URL, enabling custom integrations (SOAR, ticketing, Lambda/Cloud Functions).
-- [ ] **Alert routing rules** — configure which alert types go to which channels (e.g., C2 -> PagerDuty, credential stuffing -> Slack).
+- [x] **Generic webhook** — POST alert JSON to any URL, enabling custom integrations (SOAR, ticketing, Lambda/Cloud Functions).
+- [x] **Alert routing rules** — configure which alert types go to which channels (e.g., C2 -> PagerDuty, credential stuffing -> Slack).
 
 ### Honeytokens — Type 1 (Access Detection)
 
@@ -37,43 +37,43 @@ Self-contained, zero-external-dependency honeytoken system. See [honeytoken-arch
 - [x] **Cross-decoy credential correlation** — CTI pipeline detects when credentials planted as honeytokens in one decoy are used to authenticate on another decoy.
 - [x] **Dashboard honeytoken page** — trigger history, per-token drill-down with event fetching. Backend aggregation + detail endpoints, React frontend with stat cards, token table, and detail panel.
 - [x] **Environment variable honeytokens** — inject canary credentials as env vars visible to attackers who run `env` or `printenv`. Monitored via `_check_env_honeytoken_access` in SSH decoy.
-- [ ] **CLI honeytoken commands** — `cicdecoy honeytoken place`, `cicdecoy honeytoken list`, `cicdecoy honeytoken triggers`.
+- [x] **CLI honeytoken commands** — `cicdecoy honeytoken place`, `cicdecoy honeytoken list`, `cicdecoy honeytoken triggers`.
 
 ### Threat Intelligence Feeds
 
 IP reputation and known-bad indicators transform honeypot data from "someone connected" to "a known Cobalt Strike operator connected."
 
-- [ ] **GreyNoise integration** — enrich source IPs with GreyNoise RIOT/NOISE classification. Distinguish scanners from targeted attacks.
-- [ ] **abuse.ch integration** — check IPs and hashes against abuse.ch threat feeds (URLhaus, ThreatFox, Feodo Tracker).
-- [ ] **AlienVault OTX integration** — pull IOC context (related campaigns, threat actors, malware families).
-- [ ] **Shodan integration** — reverse-lookup attacker IPs for exposed services, OS fingerprints, and hosting provider.
-- [ ] **Feed caching layer** — local cache with TTL to avoid rate limits and reduce latency. Configurable per-feed.
-- [ ] **Cross-session IOC correlation** — detect the same tool, credential, or IP across multiple sessions. Surface repeat visitors and campaign patterns.
+- [x] **GreyNoise integration** — enrich source IPs with GreyNoise RIOT/NOISE classification. Distinguish scanners from targeted attacks.
+- [x] **abuse.ch integration** — check IPs and hashes against abuse.ch threat feeds (URLhaus, ThreatFox, Feodo Tracker).
+- [x] **AlienVault OTX integration** — pull IOC context (related campaigns, threat actors, malware families).
+- [x] **Shodan integration** — reverse-lookup attacker IPs for exposed services, OS fingerprints, and hosting provider.
+- [x] **Feed caching layer** — local cache with TTL to avoid rate limits and reduce latency. Configurable per-feed.
+- [x] **Cross-session IOC correlation** — detect the same tool, credential, or IP across multiple sessions. Surface repeat visitors and campaign patterns.
 
 ### SIEM Export Maturity
 
-- [ ] **Splunk HEC retry & batching** — configurable batch size, exponential backoff on 5xx failures, dead-letter queue for undeliverable events.
-- [ ] **Elastic Data Streams** — native Elasticsearch data stream support with ILM policy templates and index template management.
-- [ ] **LEEF format completion** — finish the declared-but-incomplete LEEF formatter in the SIEM forwarder.
-- [ ] **ECS format completion** — finish the declared-but-incomplete Elastic Common Schema formatter.
-- [ ] **Microsoft Sentinel** — direct integration via Azure Monitor Data Collector API.
-- [ ] **Datadog** — native Datadog log integration.
-- [ ] **Event filtering** — configurable filters so operators can forward only specific event types or severity levels.
-- [ ] **SIEM circuit breaker** — exponential backoff and circuit breaker pattern for failing SIEM endpoints.
-- [ ] **Webhook request signing** — HMAC-SHA256 signatures for webhook output sink.
+- [x] **Splunk HEC retry & batching** — configurable batch size, exponential backoff on 5xx failures, dead-letter queue for undeliverable events.
+- [x] **Elastic Data Streams** — native Elasticsearch data stream support with ILM policy templates and index template management.
+- [x] **LEEF format completion** — finish the declared-but-incomplete LEEF formatter in the SIEM forwarder.
+- [x] **ECS format completion** — finish the declared-but-incomplete Elastic Common Schema formatter.
+- [x] **Microsoft Sentinel** — direct integration via Azure Monitor Data Collector API.
+- [x] **Datadog** — native Datadog log integration.
+- [x] **Event filtering** — configurable filters so operators can forward only specific event types or severity levels.
+- [x] **SIEM circuit breaker** — exponential backoff and circuit breaker pattern for failing SIEM endpoints.
+- [x] **Webhook request signing** — HMAC-SHA256 signatures for webhook output sink.
 
 ### SSH Decoy — Fidelity Improvements (Small)
 
 These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
-- [ ] **Expand command coverage to 300+ responses** — attackers running `lsblk`, `df -h`, `free -m`, `ss -tlnp`, `journalctl`, `timedatectl`, `ip route` get empty output, which is an immediate fingerprint. (#1)
-- [ ] **Increase MITRE enrichment coverage to 85%+** — currently 77% (41/53 relevant Linux techniques). Add T1048 (Exfiltration), T1071 (Application Layer Protocol), T1027 (Obfuscated Files), T1059.004 (Unix Shell), T1547.006 (Kernel Modules). (#5)
+- [x] **Expand command coverage to 300+ responses** — attackers running `lsblk`, `df -h`, `free -m`, `ss -tlnp`, `journalctl`, `timedatectl`, `ip route` get empty output, which is an immediate fingerprint. (#1)
+- [x] **Increase MITRE enrichment coverage to 85%+** — currently 77% (41/53 relevant Linux techniques). Add T1048 (Exfiltration), T1071 (Application Layer Protocol), T1027 (Obfuscated Files), T1059.004 (Unix Shell), T1547.006 (Kernel Modules). (#5)
 - [x] **Add /dev/null, /dev/zero, /dev/urandom, /dev/random** — attackers commonly reference these; now populated in virtual filesystem.
-- [ ] **Add /proc/self directory** — with cmdline, environ, maps stubs. Every containerized attacker expects this.
-- [ ] **Add missing SSH environment variables** — SSH_CLIENT, SSH_CONNECTION, SSH_TTY, HISTFILE, HISTSIZE, EDITOR, COLUMNS, LINES.
-- [ ] **Improve sudo realism** — support `sudo -i` (interactive root shell), `sudo -u user` (user switching), and respect a simulated sudoers timeout.
+- [x] **Add /proc/self directory** — with cmdline, environ, maps stubs. Every containerized attacker expects this.
+- [x] **Add missing SSH environment variables** — SSH_CLIENT, SSH_CONNECTION, SSH_TTY, HISTFILE, HISTSIZE, EDITOR, COLUMNS, LINES.
+- [x] **Improve sudo realism** — support `sudo -i` (interactive root shell), `sudo -u user` (user switching), and respect a simulated sudoers timeout.
 - [x] **Add /etc/sudoers stub** — realistic Ubuntu sudoers with 0440 permissions.
-- [ ] **Brace expansion** — `echo {1..5}` should expand to `1 2 3 4 5`, not output the literal string.
+- [x] **Brace expansion** — `echo {1..5}` should expand to `1 2 3 4 5`, not output the literal string.
 - [x] **Glob pattern matching** — `ls *.txt` matches files in the virtual filesystem via fnmatch.
 - [x] **Add `time` command** — wraps command execution with real/user/sys timing output.
 - [x] **Add `seq` command** — sequence generation with 3 forms (end, start end, start step end), 10K safety cap.
@@ -81,18 +81,18 @@ These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
 ### HTTP Decoy — Small Improvements
 
-- [ ] **Add security headers** — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy on all responses.
-- [ ] **Add X-Powered-By spoofing** — configurable per portal (e.g., PHP/7.4.33 for WordPress, Express for Node apps).
+- [x] **Add security headers** — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy on all responses.
+- [x] **Add X-Powered-By spoofing** — configurable per portal (e.g., PHP/7.4.33 for WordPress, Express for Node apps).
 - [x] **Add 500 Internal Server Error page** — nginx-style HTML 500 page with global exception handler.
-- [ ] **CORS preflight responses** — return proper Access-Control-Allow-* headers on OPTIONS requests.
-- [ ] **Wire HTTP enrichment into pipeline** — HTTP request classifier exists but isn't integrated with the CTI pipeline event flow.
+- [x] **CORS preflight responses** — return proper Access-Control-Allow-* headers on OPTIONS requests.
+- [x] **Wire HTTP enrichment into pipeline** — HTTP request classifier exists but isn't integrated with the CTI pipeline event flow.
 
 ### Dashboard — Analyst Workflow
 
-- [ ] **Filter healthcheck noise** — Docker/Kubernetes healthcheck connections from 127.0.0.1 pollute top attacker IPs, session counts, and the live event feed. Add query-level filtering. (#11)
-- [ ] **Session triage workflow** — add triage status to sessions (new/in-progress/reviewed) so analysts can track review progress. Filter buttons on the Sessions page. (#9)
+- [x] **Filter healthcheck noise** — Docker/Kubernetes healthcheck connections from 127.0.0.1 pollute top attacker IPs, session counts, and the live event feed. Add query-level filtering. (#11)
+- [x] **Session triage workflow** — add triage status to sessions (new/in-progress/reviewed) so analysts can track review progress. Filter buttons on the Sessions page. (#9)
 - [x] **Session duration histogram** — 5 buckets with bar chart, average/median stats. Backend + frontend complete in Intelligence page. (#7)
-- [ ] **Kill chain timeline visualization** — horizontal bar chart showing attack phases in chronological order for sessions with 3+ tactics. Color-coded by tactic. (#6)
+- [x] **Kill chain timeline visualization** — horizontal bar chart showing attack phases in chronological order for sessions with 3+ tactics. Color-coded by tactic. (#6)
 - [x] **Geo visualization for source IPs** — country-frequency table with session counts, unique IPs, and average duration. Backend + frontend complete in Intelligence page. (#8)
 
 ### Testing & Quality
@@ -120,7 +120,7 @@ These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
 ### Packaging & Deployment
 
-- [ ] **Zarf package** — package CI/CDecoy as a [Zarf](https://zarf.dev) bundle for air-gapped, disconnected, intermittent, and low-bandwidth (DDIL) environments. Includes all container images, Helm charts, and CRDs in a single deployable archive. Target environments: classified networks, shipboard systems, forward-deployed infrastructure, and any Kubernetes cluster without internet access.
+- [x] **Zarf package** — package CI/CDecoy as a [Zarf](https://zarf.dev) bundle for air-gapped, disconnected, intermittent, and low-bandwidth (DDIL) environments. Includes all container images, Helm charts, and CRDs in a single deployable archive. Target environments: classified networks, shipboard systems, forward-deployed infrastructure, and any Kubernetes cluster without internet access.
 - [ ] **Multi-node cluster deployment guide** — end-to-end guide for deploying CI/CDecoy across a multi-node Kubernetes cluster as a realistic deception network:
   - **Architecture:** single control plane node running the CTI pipeline, dashboard, NATS, and TimescaleDB; worker nodes dedicated to hosting decoys across different network segments.
   - **Node placement via taints/tolerations:** taint decoy nodes (e.g., `cicdecoy.io/role=decoy:NoSchedule`) so only decoy pods schedule there. Helm values for `tolerations` and `nodeSelector`/`nodeAffinity` on decoy Deployments.

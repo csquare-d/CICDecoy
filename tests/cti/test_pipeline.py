@@ -12,7 +12,7 @@ All external dependencies (NATS, asyncpg) are mocked.
 import asyncio
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -70,7 +70,7 @@ def _minimal_event(
     """Build a minimal event payload matching what the SSH decoy publishes."""
     return {
         "event_id": f"evt-{uuid.uuid4().hex[:12]}",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "decoy_name": decoy_name,
         "decoy_tier": decoy_tier,
         "session_id": session_id or f"sess-{uuid.uuid4().hex[:12]}",
@@ -98,7 +98,6 @@ async def collector():
 
 
 class TestEventProcessing:
-
     @pytest.mark.asyncio
     async def test_valid_event_increments_count(self, collector):
         event = _minimal_event(command="whoami")
@@ -137,7 +136,7 @@ class TestEventProcessing:
         """Events with a datetime object as timestamp should work."""
         event = _minimal_event()
         # The JSON round-trip makes this a string; test the isoformat path
-        event["timestamp"] = datetime.now(timezone.utc).isoformat()
+        event["timestamp"] = datetime.now(UTC).isoformat()
         msg = _make_msg(event)
         await collector._process_message(msg)
         assert collector.event_count == 1
@@ -149,7 +148,6 @@ class TestEventProcessing:
 
 
 class TestSchemaValidation:
-
     @pytest.mark.asyncio
     async def test_malformed_json_no_crash(self, collector):
         msg = _make_msg_raw(b"not valid json{{{")
@@ -211,7 +209,6 @@ class TestSchemaValidation:
 
 
 class TestNATSMessageHandling:
-
     @pytest.mark.asyncio
     async def test_push_subscribe_callback(self, collector):
         """_on_message_push delegates to _process_message."""
@@ -229,8 +226,7 @@ class TestNATSMessageHandling:
 
         # At least one publish call for enriched event
         publish_calls = collector.nc.publish.call_args_list
-        enriched_subjects = [c.args[0] for c in publish_calls
-                             if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched_subjects = [c.args[0] for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         assert len(enriched_subjects) >= 1
         assert "cicdecoy.enriched.events.command" in enriched_subjects
 
@@ -243,8 +239,7 @@ class TestNATSMessageHandling:
 
         # No enriched publish should have happened
         publish_calls = collector.nc.publish.call_args_list
-        enriched_calls = [c for c in publish_calls
-                          if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched_calls = [c for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         assert len(enriched_calls) == 0
 
     @pytest.mark.asyncio
@@ -255,8 +250,7 @@ class TestNATSMessageHandling:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        enriched_calls = [c for c in publish_calls
-                          if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched_calls = [c for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         assert len(enriched_calls) == 0
 
     @pytest.mark.asyncio
@@ -267,16 +261,27 @@ class TestNATSMessageHandling:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        enriched_calls = [c for c in publish_calls
-                          if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched_calls = [c for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         assert len(enriched_calls) == 1
 
         payload = json.loads(enriched_calls[0].args[1].decode())
         expected_keys = {
-            "event_id", "timestamp", "decoy_name", "decoy_tier",
-            "session_id", "event_type", "source_ip", "source_port",
-            "username", "severity", "mitre_techniques", "tool_signatures",
-            "tags", "session_analysis", "data", "raw_data",
+            "event_id",
+            "timestamp",
+            "decoy_name",
+            "decoy_tier",
+            "session_id",
+            "event_type",
+            "source_ip",
+            "source_port",
+            "username",
+            "severity",
+            "mitre_techniques",
+            "tool_signatures",
+            "tags",
+            "session_analysis",
+            "data",
+            "raw_data",
         }
         assert expected_keys.issubset(set(payload.keys()))
 
@@ -287,7 +292,6 @@ class TestNATSMessageHandling:
 
 
 class TestDatabaseInsertion:
-
     @pytest.mark.asyncio
     async def test_insert_called_with_correct_arg_count(self, collector):
         """DB execute should receive 13 positional args matching the INSERT."""
@@ -304,7 +308,7 @@ class TestDatabaseInsertion:
         query = first_call.args[0]
         positional_args = first_call.args[1:]
         assert "INSERT INTO decoy_events" in query
-        assert len(positional_args) == 14
+        assert len(positional_args) == 15
 
     @pytest.mark.asyncio
     async def test_insert_fields_order(self, collector):
@@ -351,21 +355,25 @@ class TestDatabaseInsertion:
 
         args = conn.execute.call_args_list[0].args
         # args[10] = mitre_techniques, args[11] = tool_signatures,
-        # args[12] = tags, args[13] = geo, args[14] = raw_data
+        # args[12] = tags, args[13] = geo, args[14] = threat_feeds,
+        # args[15] = raw_data
         mitre_json = args[10]
         tools_json = args[11]
         tags_json = args[12]
-        raw_json = args[14]
+        feeds_json = args[14]
+        raw_json = args[15]
 
         # All should be valid JSON strings
         mitre = json.loads(mitre_json)
         tools = json.loads(tools_json)
         tags = json.loads(tags_json)
+        feeds = json.loads(feeds_json)
         raw = json.loads(raw_json)
 
         assert isinstance(mitre, list)
         assert isinstance(tools, list)
         assert isinstance(tags, list)
+        assert isinstance(feeds, list)
         assert isinstance(raw, dict)
 
     @pytest.mark.asyncio
@@ -404,16 +412,15 @@ class TestDatabaseInsertion:
 
 
 class TestSessionTracking:
-
     @pytest.mark.asyncio
     async def test_session_analyzer_ingest_called(self, collector):
         """Non-session.end events with a session_id should call analyzer.ingest."""
         event = _minimal_event(event_type="command", session_id="sess-abc")
         msg = _make_msg(event)
 
-        with patch.object(collector.session_analyzer, "ingest",
-                          new_callable=AsyncMock,
-                          return_value={"alert_triggers": []}) as mock_ingest:
+        with patch.object(
+            collector.session_analyzer, "ingest", new_callable=AsyncMock, return_value={"alert_triggers": []}
+        ) as mock_ingest:
             await collector._process_message(msg)
             mock_ingest.assert_called_once()
             call_args = mock_ingest.call_args
@@ -426,14 +433,17 @@ class TestSessionTracking:
         conn.execute = AsyncMock()
 
         # First ingest an event to create the session
-        await collector.session_analyzer.ingest("sess-end-test", {
-            "event_type": "command",
-            "mitre_techniques": [],
-            "tool_signatures": [],
-            "severity": "info",
-            "tags": [],
-            "data": {},
-        })
+        await collector.session_analyzer.ingest(
+            "sess-end-test",
+            {
+                "event_type": "command",
+                "mitre_techniques": [],
+                "tool_signatures": [],
+                "severity": "info",
+                "tags": [],
+                "data": {},
+            },
+        )
 
         event = _minimal_event(event_type="session.end", session_id="sess-end-test")
         msg = _make_msg(event)
@@ -442,8 +452,7 @@ class TestSessionTracking:
         # close_session returns a summary which triggers _write_session_summary
         # The engage_outcomes INSERT should have been called
         execute_calls = conn.execute.call_args_list
-        engage_inserts = [c for c in execute_calls
-                          if "engage_outcomes" in c.args[0]]
+        engage_inserts = [c for c in execute_calls if "engage_outcomes" in c.args[0]]
         assert len(engage_inserts) == 1
 
     @pytest.mark.asyncio
@@ -458,8 +467,7 @@ class TestSessionTracking:
         await collector._process_message(msg)
 
         execute_calls = conn.execute.call_args_list
-        engage_inserts = [c for c in execute_calls
-                          if "engage_outcomes" in c.args[0]]
+        engage_inserts = [c for c in execute_calls if "engage_outcomes" in c.args[0]]
         assert len(engage_inserts) == 1
 
     @pytest.mark.asyncio
@@ -495,12 +503,12 @@ class TestSessionTracking:
         assert conn.execute.call_count == 1
         args = conn.execute.call_args.args
         assert "engage_outcomes" in args[0]
-        assert args[1] == "sess-summary-test"       # session_id
-        assert args[2] == "unknown"                  # decoy_name (default)
-        assert args[3] == 120.5                      # duration
-        assert args[4] == 15                         # commands_captured
-        assert args[5] == 1                          # ttps_observed (len of techniques)
-        assert args[6] == "manual_operator"          # intelligence_value
+        assert args[1] == "sess-summary-test"  # session_id
+        assert args[2] == "unknown"  # decoy_name (default)
+        assert args[3] == 120.5  # duration
+        assert args[4] == 15  # commands_captured
+        assert args[5] == 1  # ttps_observed (len of techniques)
+        assert args[6] == "manual_operator"  # intelligence_value
 
 
 # ══════════════════════════════════════════════════════
@@ -509,16 +517,16 @@ class TestSessionTracking:
 
 
 class TestErrorHandling:
-
     @pytest.mark.asyncio
     async def test_db_insert_failure_increments_error(self, collector):
-        """DB insert failure should increment error_count, not crash."""
+        """DB insert failure should increment error_count and re-raise."""
         conn = collector.pool.conn
         conn.execute = AsyncMock(side_effect=Exception("connection refused"))
 
         event = _minimal_event()
         msg = _make_msg(event)
-        await collector._process_message(msg)
+        with pytest.raises(Exception, match="connection refused"):
+            await collector._process_message(msg)
 
         assert collector.error_count == 1
         assert collector.event_count == 0
@@ -590,26 +598,32 @@ class TestErrorHandling:
     async def test_alert_publish_failure_nonfatal(self, collector):
         """If publishing a session alert fails, processing continues."""
         # Set up a session that will generate alerts
-        await collector.session_analyzer.ingest("sess-alert-fail", {
-            "event_type": "command.exec",
-            "mitre_techniques": [
-                {"technique_id": "T1033", "technique_name": "x", "tactic": "discovery"},
-            ],
-            "tool_signatures": [],
-            "severity": "low",
-            "tags": [],
-            "data": {},
-        })
-        await collector.session_analyzer.ingest("sess-alert-fail", {
-            "event_type": "command.exec",
-            "mitre_techniques": [
-                {"technique_id": "T1003", "technique_name": "x", "tactic": "credential-access"},
-            ],
-            "tool_signatures": [],
-            "severity": "high",
-            "tags": [],
-            "data": {},
-        })
+        await collector.session_analyzer.ingest(
+            "sess-alert-fail",
+            {
+                "event_type": "command.exec",
+                "mitre_techniques": [
+                    {"technique_id": "T1033", "technique_name": "x", "tactic": "discovery"},
+                ],
+                "tool_signatures": [],
+                "severity": "low",
+                "tags": [],
+                "data": {},
+            },
+        )
+        await collector.session_analyzer.ingest(
+            "sess-alert-fail",
+            {
+                "event_type": "command.exec",
+                "mitre_techniques": [
+                    {"technique_id": "T1003", "technique_name": "x", "tactic": "credential-access"},
+                ],
+                "tool_signatures": [],
+                "severity": "high",
+                "tags": [],
+                "data": {},
+            },
+        )
 
         # Now send an event that triggers kill chain (3rd phase)
         # Make publish fail for alert subjects
@@ -642,7 +656,6 @@ class TestErrorHandling:
 
 
 class TestEnrichmentIntegration:
-
     @pytest.mark.asyncio
     async def test_command_enriched_with_mitre(self, collector):
         """Pipeline should enrich commands and insert MITRE techniques."""
@@ -739,7 +752,6 @@ class TestEnrichmentIntegration:
 
 
 class TestAlertGeneration:
-
     @pytest.mark.asyncio
     async def test_kill_chain_triggers_alert_publish(self, collector):
         """A kill chain detection should publish an alert to NATS."""
@@ -760,8 +772,7 @@ class TestAlertGeneration:
 
         # Check that alert was published
         publish_calls = collector.nc.publish.call_args_list
-        alert_subjects = [c.args[0] for c in publish_calls
-                          if "cicdecoy.alert.session." in c.args[0]]
+        alert_subjects = [c.args[0] for c in publish_calls if "cicdecoy.alert.session." in c.args[0]]
         assert len(alert_subjects) > 0
 
     @pytest.mark.asyncio
@@ -776,8 +787,7 @@ class TestAlertGeneration:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        alert_subjects = [c.args[0] for c in publish_calls
-                          if "cicdecoy.alert.session." in c.args[0]]
+        alert_subjects = [c.args[0] for c in publish_calls if "cicdecoy.alert.session." in c.args[0]]
         assert any("c2_framework_detected" in s for s in alert_subjects)
 
     @pytest.mark.asyncio
@@ -792,8 +802,7 @@ class TestAlertGeneration:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        alert_calls = [c for c in publish_calls
-                       if "cicdecoy.alert.session." in c.args[0]]
+        alert_calls = [c for c in publish_calls if "cicdecoy.alert.session." in c.args[0]]
         assert len(alert_calls) > 0
         payload = json.loads(alert_calls[0].args[1].decode())
         assert payload["session_id"] == sid
@@ -809,8 +818,7 @@ class TestAlertGeneration:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        alert_calls = [c for c in publish_calls
-                       if "cicdecoy.alert.session." in c.args[0]]
+        alert_calls = [c for c in publish_calls if "cicdecoy.alert.session." in c.args[0]]
         assert len(alert_calls) == 0
 
     @pytest.mark.asyncio
@@ -848,7 +856,6 @@ class TestAlertGeneration:
 
 
 class TestUsernameResolution:
-
     @pytest.mark.asyncio
     async def test_username_from_data(self, collector):
         """Username should be extracted from data.username."""
@@ -862,8 +869,7 @@ class TestUsernameResolution:
 
         # Check enriched event payload
         publish_calls = collector.nc.publish.call_args_list
-        enriched = [c for c in publish_calls
-                    if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched = [c for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         if enriched:
             payload = json.loads(enriched[0].args[1].decode())
             assert payload["username"] == "admin"
@@ -882,8 +888,7 @@ class TestUsernameResolution:
         await collector._process_message(msg)
 
         publish_calls = collector.nc.publish.call_args_list
-        enriched = [c for c in publish_calls
-                    if c.args[0].startswith("cicdecoy.enriched.events.")]
+        enriched = [c for c in publish_calls if c.args[0].startswith("cicdecoy.enriched.events.")]
         if enriched:
             payload = json.loads(enriched[0].args[1].decode())
             assert payload["username"] == "root"
@@ -895,7 +900,6 @@ class TestUsernameResolution:
 
 
 class TestIdleSessionSweep:
-
     @pytest.mark.asyncio
     async def test_sweep_writes_summaries(self, collector):
         """_sweep_idle_sessions should write summaries for evicted sessions."""
@@ -906,17 +910,19 @@ class TestIdleSessionSweep:
         collector.session_analyzer._idle_timeout = 0
 
         # Create a session
-        await collector.session_analyzer.ingest("sess-idle", {
-            "event_type": "command.exec",
-            "mitre_techniques": [],
-            "tool_signatures": [],
-            "severity": "info",
-            "tags": [],
-            "data": {},
-        })
+        await collector.session_analyzer.ingest(
+            "sess-idle",
+            {
+                "event_type": "command.exec",
+                "mitre_techniques": [],
+                "tool_signatures": [],
+                "severity": "info",
+                "tags": [],
+                "data": {},
+            },
+        )
 
-        import time
-        time.sleep(0.01)
+        await asyncio.sleep(0.05)
 
         summaries = await collector.session_analyzer.sweep_idle()
         assert len(summaries) == 1
@@ -925,8 +931,7 @@ class TestIdleSessionSweep:
             await collector._write_session_summary(summary)
 
         execute_calls = conn.execute.call_args_list
-        engage_inserts = [c for c in execute_calls
-                          if "engage_outcomes" in c.args[0]]
+        engage_inserts = [c for c in execute_calls if "engage_outcomes" in c.args[0]]
         assert len(engage_inserts) == 1
 
 
@@ -983,10 +988,12 @@ class TestExponentialBackoff:
         async def capture_sleep(delay):
             sleep_delays.append(delay)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", side_effect=capture_sleep), \
-             patch("random.uniform", return_value=0.0):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", side_effect=capture_sleep),
+            patch("random.uniform", return_value=0.0),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 
@@ -1007,10 +1014,12 @@ class TestExponentialBackoff:
         async def capture_sleep(delay):
             sleep_delays.append(delay)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", side_effect=capture_sleep), \
-             patch("random.uniform", return_value=0.0):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", side_effect=capture_sleep),
+            patch("random.uniform", return_value=0.0),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 
@@ -1047,10 +1056,12 @@ class TestExponentialBackoff:
         async def capture_sleep(delay):
             sleep_delays.append(delay)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", side_effect=capture_sleep), \
-             patch("random.uniform", return_value=0.0):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", side_effect=capture_sleep),
+            patch("random.uniform", return_value=0.0),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 
@@ -1086,10 +1097,12 @@ class TestExponentialBackoff:
         async def capture_sleep(delay):
             sleep_delays.append(delay)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", side_effect=capture_sleep), \
-             patch("random.uniform", return_value=0.0):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", side_effect=capture_sleep),
+            patch("random.uniform", return_value=0.0),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 
@@ -1109,10 +1122,12 @@ class TestExponentialBackoff:
         async def capture_sleep(delay):
             sleep_delays.append(delay)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", side_effect=capture_sleep), \
-             patch("random.uniform", return_value=jitter_value):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", side_effect=capture_sleep),
+            patch("random.uniform", return_value=jitter_value),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 
@@ -1129,10 +1144,12 @@ class TestExponentialBackoff:
         effects = [RuntimeError("boom")] * num_failures + [asyncio.CancelledError]
         mock_nc, _ = self._build_start_mocks(collector, effects)
 
-        with patch("nats.connect", AsyncMock(return_value=mock_nc)), \
-             patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)), \
-             patch("asyncio.sleep", AsyncMock()), \
-             patch("random.uniform", return_value=0.0):
+        with (
+            patch("nats.connect", AsyncMock(return_value=mock_nc)),
+            patch("asyncpg.create_pool", AsyncMock(return_value=collector.pool)),
+            patch("asyncio.sleep", AsyncMock()),
+            patch("random.uniform", return_value=0.0),
+        ):
             with pytest.raises(asyncio.CancelledError):
                 await collector.start()
 

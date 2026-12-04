@@ -22,7 +22,7 @@ router and session interact with the filesystem.
 
 import logging
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 
 from filesystem import FSNode, VirtualFilesystem, _perm_bits
 
@@ -56,7 +56,7 @@ class SessionFilesystem:
             path="/",
             is_dir=True,
             permissions="0755",
-            modified=datetime.utcnow().strftime("%b %d %H:%M"),
+            modified=datetime.now(UTC).strftime("%b %d %H:%M"),
         )
         self._tombstones: set[str] = set()  # Deleted paths
         self._mutations: list[dict] = []  # Ordered write log
@@ -117,12 +117,18 @@ class SessionFilesystem:
                 return None
             content = node.content or ""
             if self._access_callback:
-                self._access_callback(path)
+                try:
+                    self._access_callback(path)
+                except Exception:
+                    pass  # Don't let callback errors crash file reads
             return content
         # Fall through to base
         content = self._base.read_file(path)
         if content is not None and self._access_callback:
-            self._access_callback(path)
+            try:
+                self._access_callback(path)
+            except Exception:
+                pass  # Don't let callback errors crash file reads
         return content
 
     def list_directory(self, path: str, long_format: bool = False, show_hidden: bool = False) -> str:
@@ -150,6 +156,9 @@ class SessionFilesystem:
 
     def create_file(self, path: str, content: str = "", owner: str = "root", permissions: str = "0644") -> bool:
         path = _normalize(path)
+        basename = os.path.basename(path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
 
         # Enforce per-session file quota
         if self._overlay_count >= MAX_FILES_PER_SESSION:
@@ -170,7 +179,7 @@ class SessionFilesystem:
             content=content,
             owner=owner,
             permissions=permissions,
-            modified=datetime.utcnow().strftime("%b %d %H:%M"),
+            modified=datetime.now(UTC).strftime("%b %d %H:%M"),
         )
         parent.children[filename] = node
         self._overlay_count += 1
@@ -184,7 +193,7 @@ class SessionFilesystem:
                 "path": path,
                 "owner": owner,
                 "size": node.size,
-                "time": datetime.utcnow().isoformat(),
+                "time": datetime.now(UTC).isoformat(),
             }
         )
         return True
@@ -201,13 +210,13 @@ class SessionFilesystem:
         if node and not node.is_dir:
             node.content = (node.content or "") + content
             node.size = len(node.content.encode("utf-8", errors="replace"))
-            node.modified = datetime.utcnow().strftime("%b %d %H:%M")
+            node.modified = datetime.now(UTC).strftime("%b %d %H:%M")
             self._mutations.append(
                 {
                     "op": "append_file",
                     "path": path,
                     "appended_bytes": len(content),
-                    "time": datetime.utcnow().isoformat(),
+                    "time": datetime.now(UTC).isoformat(),
                 }
             )
             return True
@@ -229,6 +238,9 @@ class SessionFilesystem:
 
     def create_directory(self, path: str, owner: str = "root", parents: bool = False) -> bool:
         path = _normalize(path)
+        basename = os.path.basename(path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
 
         # Enforce per-session file quota
         if self._overlay_count >= MAX_FILES_PER_SESSION:
@@ -243,7 +255,7 @@ class SessionFilesystem:
                     "op": "create_dir",
                     "path": path,
                     "parents": True,
-                    "time": datetime.utcnow().isoformat(),
+                    "time": datetime.now(UTC).isoformat(),
                 }
             )
             return True
@@ -265,7 +277,7 @@ class SessionFilesystem:
             is_dir=True,
             owner=owner,
             permissions="0755",
-            modified=datetime.utcnow().strftime("%b %d %H:%M"),
+            modified=datetime.now(UTC).strftime("%b %d %H:%M"),
         )
         self._overlay_count += 1
         self._tombstones.discard(path)
@@ -273,7 +285,7 @@ class SessionFilesystem:
             {
                 "op": "create_dir",
                 "path": path,
-                "time": datetime.utcnow().isoformat(),
+                "time": datetime.now(UTC).isoformat(),
             }
         )
         return True
@@ -307,7 +319,7 @@ class SessionFilesystem:
                 {
                     "op": "delete_file",
                     "path": path,
-                    "time": datetime.utcnow().isoformat(),
+                    "time": datetime.now(UTC).isoformat(),
                 }
             )
             return True
@@ -342,7 +354,7 @@ class SessionFilesystem:
                 "op": "delete_dir",
                 "path": path,
                 "recursive": recursive,
-                "time": datetime.utcnow().isoformat(),
+                "time": datetime.now(UTC).isoformat(),
             }
         )
         return True
@@ -357,7 +369,7 @@ class SessionFilesystem:
                     "op": "chmod",
                     "path": path,
                     "permissions": permissions,
-                    "time": datetime.utcnow().isoformat(),
+                    "time": datetime.now(UTC).isoformat(),
                 }
             )
             return True
@@ -376,7 +388,7 @@ class SessionFilesystem:
                     "path": path,
                     "owner": owner,
                     "group": group,
-                    "time": datetime.utcnow().isoformat(),
+                    "time": datetime.now(UTC).isoformat(),
                 }
             )
             return True
@@ -520,7 +532,7 @@ class SessionFilesystem:
                         is_dir=True,
                         owner=owner,
                         permissions="0755",
-                        modified=datetime.utcnow().strftime("%b %d %H:%M"),
+                        modified=datetime.now(UTC).strftime("%b %d %H:%M"),
                     )
                 self._overlay_count += 1
             current = current.children[part]
@@ -567,6 +579,7 @@ class SessionFilesystem:
             modified=base_node.modified,
         )
         parent.children[filename] = copied
+        self._overlay_count += 1
         return copied
 
     def _merged_dir_node(self, path: str, overlay_node: FSNode | None) -> FSNode | None:
@@ -637,10 +650,11 @@ class SessionFilesystem:
             for name, child in node.children.items():
                 child_path = f"{path}/{name}" if path != "/" else f"/{name}"
                 self._tombstone_recursive(child_path, child)
-        elif self._delete_callback:
-            # Fire delete callback for non-directory files so honeytoken
-            # deletion alerts work even when the parent directory is removed
-            self._delete_callback(path)
+        else:
+            if self._delete_callback:
+                # Fire delete callback for non-directory files so honeytoken
+                # deletion alerts work even when the parent directory is removed
+                self._delete_callback(path)
 
     # ── Formatting (same as VirtualFilesystem) ───────
 
@@ -648,7 +662,7 @@ class SessionFilesystem:
     def _format_long(node: FSNode) -> str:
         perm_str = ("d" if node.is_dir else "-") + _perm_bits(node.permissions)
         links = "2" if node.is_dir else "1"
-        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} " f"{node.size:>8} {node.modified} {node.name}"
+        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {node.name}"
 
 
 def _normalize(path: str) -> str:

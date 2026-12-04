@@ -162,10 +162,9 @@ async def test_index_is_public(client):
 def test_uses_constant_time_comparison():
     """The require_api_key dependency must use secrets.compare_digest."""
     src = inspect.getsource(dashboard.require_api_key)
-    assert "compare_digest" in src, (
-        "require_api_key must use secrets.compare_digest for constant-time "
-        "comparison to prevent timing attacks"
-    )
+    assert (
+        "compare_digest" in src
+    ), "require_api_key must use secrets.compare_digest for constant-time comparison to prevent timing attacks"
     # And it must actually be imported/used from the `secrets` module.
     assert "secrets.compare_digest" in src or "compare_digest(" in src
 
@@ -262,9 +261,7 @@ class TestRateLimiterUnit:
 
         # Advance time past the 60-second window.
         fake_time[0] += 61.0
-        assert limiter.check("key-a") is True, (
-            "after window expires the counter should reset"
-        )
+        assert limiter.check("key-a") is True, "after window expires the counter should reset"
 
 
 class TestRateLimiterIntegration:
@@ -277,15 +274,11 @@ class TestRateLimiterIntegration:
         monkeypatch.setattr(dashboard._rate_limiter, "_max", 3)
 
         for _ in range(3):
-            resp = await client.get(
-                "/api/events", headers={"X-API-Key": TEST_KEY}
-            )
+            resp = await client.get("/api/events", headers={"X-API-Key": TEST_KEY})
             # 503 is expected (no DB), but NOT 429 yet.
             assert resp.status_code != 429
 
-        resp = await client.get(
-            "/api/events", headers={"X-API-Key": TEST_KEY}
-        )
+        resp = await client.get("/api/events", headers={"X-API-Key": TEST_KEY})
         assert resp.status_code == 429
         assert "rate limit" in resp.json()["detail"].lower()
 
@@ -293,13 +286,9 @@ class TestRateLimiterIntegration:
     async def test_wrong_key_not_rate_limited(self, client):
         """Failed auth (401) should not consume rate-limit tokens."""
         for _ in range(5):
-            resp = await client.get(
-                "/api/events", headers={"X-API-Key": "wrong-key"}
-            )
+            resp = await client.get("/api/events", headers={"X-API-Key": "wrong-key"})
             assert resp.status_code == 401
 
         # The valid key should still work (not exhausted by bad attempts).
-        resp = await client.get(
-            "/api/events", headers={"X-API-Key": TEST_KEY}
-        )
+        resp = await client.get("/api/events", headers={"X-API-Key": TEST_KEY})
         assert resp.status_code != 429

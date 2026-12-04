@@ -69,7 +69,7 @@ def _ssh_envelope(**overrides):
         "data": {
             "client_ip": "192.0.2.42",
             "username": "admin",
-            "password_sha256": "e3b0c44298fc1c149afbf4c8996fb924" "27ae41e4649b934ca495991b7852b855",
+            "password_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             "accepted": True,
         },
     }
@@ -161,7 +161,7 @@ class TestEventTypeSchemas(unittest.TestCase):
     def test_auth_success_has_credential_fields(self):
         data = {
             "username": "admin",
-            "password_sha256": "e3b0c44298fc1c149afbf4c8996fb924" "27ae41e4649b934ca495991b7852b855",
+            "password_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             "accepted": True,
             "client_ip": "192.0.2.42",
         }
@@ -312,7 +312,7 @@ class TestCredentialReuse(unittest.TestCase):
             "severity": "critical",
             "data": {
                 "username": "admin",
-                "password_hash": "e3b0c44298fc1c149afbf4c8996fb924" "27ae41e4649b934ca495991b7852b855",
+                "password_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             },
         }
         required_top = (

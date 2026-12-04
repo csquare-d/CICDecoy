@@ -5,6 +5,87 @@ All notable changes to the CI/CDecoy project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-08-19
+
+### Added — Alerting
+
+- Email alerts via SMTP with configurable recipients and throttling
+- Generic webhook sink — POST alert JSON to any URL
+- Alert routing rules — filter by severity, decoy name, and event type using glob patterns
+- Webhook HMAC-SHA256 request signing
+
+### Added — Threat Intelligence
+
+- GreyNoise IP reputation lookups (RIOT/NOISE classification)
+- abuse.ch feed integration (URLhaus, ThreatFox, Feodo Tracker)
+- AlienVault OTX IOC context (campaigns, threat actors, malware families)
+- Shodan reverse IP lookup (exposed services, OS, hosting provider)
+- In-memory LRU cache + TimescaleDB persistence layer with per-feed TTL
+- Cross-session IOC correlation — tracks IPs, credentials, and tools across sessions and decoys
+
+### Added — SIEM Export
+
+- Microsoft Sentinel integration via Log Analytics Data Collector API
+- Datadog Logs integration with multi-region support
+- Elastic Data Streams with ILM policy templates and index template management
+- Splunk HEC batch chunking with configurable batch size and retryable error classification
+- LEEF format completion in SIEM forwarder
+- ECS (Elastic Common Schema) format completion in SIEM forwarder
+- Event filtering by severity, event type, and decoy name
+- Circuit breaker with exponential backoff and Prometheus metrics
+- Webhook request signing (HMAC-SHA256)
+
+### Added — CLI
+
+- `cicdecoy honeytoken list` — list honeytokens from K8s CRDs or DB
+- `cicdecoy honeytoken get` — get honeytoken details
+- `cicdecoy honeytoken triggers` — view trigger history
+- `cicdecoy honeytoken delete` — remove honeytokens
+
+### Added — SSH Decoy
+
+- 301 command responses (up from 193) — added `lsblk`, `df -h`, `free -m`, `ss -tlnp`, `journalctl`, `timedatectl`, `ip route`, and others
+- `/proc` filesystem paths: `cpuinfo`, `meminfo`, `version`, `loadavg`, `uptime`, `mounts`, `self/*`
+- 11 new session environment variables: `SSH_CLIENT`, `SSH_CONNECTION`, `SSH_TTY`, `HISTFILE`, `HISTSIZE`, `EDITOR`, `COLUMNS`, `LINES`, and others
+- Sudo realism: `sudo -i` (interactive root shell), `sudo -s`, `sudo -l`, `sudo -u <user>`, `sudo -v`, `sudo -k`
+- Brace expansion: `{1..5}`, `{a,b,c}`
+- MITRE ATT&CK technique coverage increased from 77% to 90.6%
+
+### Added — HTTP Decoy
+
+- Security headers on all responses: CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy
+- X-Powered-By spoofing per portal (e.g., `PHP/7.4.33` for WordPress)
+- CORS preflight handling (proper `Access-Control-Allow-*` headers on OPTIONS)
+- HTTP attack classification wired into CTI pipeline with 9 attack-to-MITRE mappings
+
+### Added — Dashboard
+
+- JetStream durable subscription (survives restarts)
+- Session triage workflow with statuses: new, in-progress, reviewed, escalated
+- Kill chain timeline API endpoint
+- Healthcheck noise (127.0.0.1 probes) filtered from stats and event feed
+
+### Added — Infrastructure
+
+- Zarf air-gapped deployment package (all images, Helm charts, CRDs in one archive)
+- `govulncheck` in CI pipeline
+- Dependabot coverage for all Python modules
+- Operator liveness probe fix
+- PodDisruptionBudget fix for node drains
+- RBAC fix for secret cleanup verbs
+- Cross-namespace NATS routing fix
+- TimescaleDB image tag pinned to specific version
+
+### Fixed
+
+- 143 bugs fixed (17 critical, 21 high, 60 medium, 26 low)
+- DB insert ACK-before-persist — events now persisted before acknowledgment
+- SSH channel count leak on abnormal disconnect
+- Honeytoken alert suppression when multiple tokens accessed in same session
+- Dashboard brute-force rate limiting on API key endpoint
+- SFTP quota bypass via chunked writes
+- Session analyzer race condition on concurrent session close
+
 ## [Unreleased]
 
 ### Added

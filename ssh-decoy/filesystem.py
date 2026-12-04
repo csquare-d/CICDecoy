@@ -12,7 +12,7 @@ import os
 import random
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 logger = logging.getLogger("cicdecoy.filesystem")
@@ -34,7 +34,7 @@ class FSNode:
     def __post_init__(self):
         if not self.modified:
             days_ago = random.randint(1, 180)
-            dt = datetime.utcnow() - timedelta(days=days_ago)
+            dt = datetime.now(UTC) - timedelta(days=days_ago)
             self.modified = dt.strftime("%b %d %H:%M")
         if self.content and not self.size:
             self.size = len(self.content.encode("utf-8", errors="replace"))
@@ -103,6 +103,9 @@ class VirtualFilesystem:
         return "  ".join(e.name for e in entries)
 
     def create_file(self, path: str, content: str = "", owner: str = "root", permissions: str = "0644"):
+        basename = os.path.basename(path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
         parent_path = os.path.dirname(path)
         filename = os.path.basename(path)
         parent = self._resolve(parent_path)
@@ -113,7 +116,7 @@ class VirtualFilesystem:
                 content=content,
                 owner=owner,
                 permissions=permissions,
-                modified=datetime.utcnow().strftime("%b %d %H:%M"),
+                modified=datetime.now(UTC).strftime("%b %d %H:%M"),
             )
             return True
         return False
@@ -124,11 +127,14 @@ class VirtualFilesystem:
         if node and not node.is_dir:
             node.content = (node.content or "") + content
             node.size = len(node.content.encode("utf-8", errors="replace"))
-            node.modified = datetime.utcnow().strftime("%b %d %H:%M")
+            node.modified = datetime.now(UTC).strftime("%b %d %H:%M")
             return True
         return self.create_file(path, content)
 
     def create_directory(self, path: str, owner: str = "root", parents: bool = False):
+        basename = os.path.basename(path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
         if parents:
             self._ensure_dir(path, owner=owner)
             return True
@@ -145,7 +151,7 @@ class VirtualFilesystem:
                 is_dir=True,
                 owner=owner,
                 permissions="0755",
-                modified=datetime.utcnow().strftime("%b %d %H:%M"),
+                modified=datetime.now(UTC).strftime("%b %d %H:%M"),
             )
             return True
         return False
@@ -412,7 +418,7 @@ class VirtualFilesystem:
         self._add_file(
             "/proc/version",
             "Linux version 5.15.0-91-generic "
-            "(buildd@lcy02-amd64-032) "
+            "(buildd@lcy02-amd64-116) "
             "(gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0, "
             "GNU ld (GNU Binutils for Ubuntu) 2.38) "
             "#101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023",
@@ -421,6 +427,28 @@ class VirtualFilesystem:
         )
         self._add_file("/proc/cpuinfo", self._gen_cpuinfo(), "root", "0444")
         self._add_file("/proc/meminfo", self._gen_meminfo(), "root", "0444")
+        self._add_file("/proc/loadavg", "0.42 0.38 0.31 1/287 12845", "root", "0444")
+        self._add_file("/proc/uptime", "845023.41 3245891.22", "root", "0444")
+        self._add_file(
+            "/proc/filesystems",
+            "nodev\tsysfs\nnodev\ttmpfs\n\text4\n\txfs",
+            "root",
+            "0444",
+        )
+        self._add_file(
+            "/proc/mounts",
+            "/dev/sda1 / ext4 rw,relatime,errors=remount-ro 0 0\n"
+            "/dev/sda2 /boot ext4 rw,relatime 0 0\n"
+            "/dev/sda3 /home ext4 rw,relatime 0 0\n"
+            "tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=812340k,mode=755 0 0\n"
+            "tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0\n"
+            "tmpfs /sys/fs/cgroup tmpfs ro,nosuid,nodev,noexec,mode=755 0 0\n"
+            "proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0\n"
+            "sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0\n"
+            "devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000 0 0",
+            "root",
+            "0444",
+        )
 
         # /proc/self stubs — prevent honeypot detection via process introspection
         self._ensure_dir("/proc/self")
@@ -443,7 +471,7 @@ class VirtualFilesystem:
             "root",
             "0444",
         )
-        self._add_file("/proc/self/cmdline", "-bash\x00", "root", "0444")
+        self._add_file("/proc/self/cmdline", "/bin/bash\x00--login\x00", "root", "0444")
         self._add_file("/proc/self/exe", "/bin/bash", "root", "0444")
         self._add_file("/proc/self/comm", "bash", "root", "0444")
 
@@ -492,7 +520,7 @@ class VirtualFilesystem:
         self._add_file("/root/.bashrc", self._gen_bashrc("root"), "root", "0644")
         self._add_file(
             "/root/.profile",
-            "# ~/.profile\nif [ -f ~/.bashrc ]; then . ~/.bashrc; fi\n" "mesg n 2>/dev/null || true",
+            "# ~/.profile\nif [ -f ~/.bashrc ]; then . ~/.bashrc; fi\nmesg n 2>/dev/null || true",
             "root",
             "0644",
         )
@@ -685,7 +713,7 @@ class VirtualFilesystem:
     def _format_long(self, node: FSNode) -> str:
         perm_str = ("d" if node.is_dir else "-") + _perm_bits(node.permissions)
         links = "2" if node.is_dir else "1"
-        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} " f"{node.size:>8} {node.modified} {node.name}"
+        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {node.name}"
 
     # ── Content generators ───────────────────────────
 
@@ -799,25 +827,25 @@ class VirtualFilesystem:
             dt = now - timedelta(hours=random.randint(0, 72), minutes=random.randint(0, 59))
             ts = dt.strftime("%b %d %H:%M:%S")
             host = "dev-ws-03"
-            ip = f"{random.randint(10,192)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+            ip = f"{random.randint(10, 192)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
             r = random.random()
             if r < 0.4:
                 user = random.choice(["root", "admin", "deploy", "ubuntu"])
                 lines.append(
-                    f"{ts} {host} sshd[{random.randint(1000,9999)}]: Accepted password for {user} from {ip} port {random.randint(40000,65535)} ssh2"
+                    f"{ts} {host} sshd[{random.randint(1000, 9999)}]: Accepted password for {user} from {ip} port {random.randint(40000, 65535)} ssh2"
                 )
             elif r < 0.7:
                 user = random.choice(["root", "test", "admin", "guest", "user"])
                 lines.append(
-                    f"{ts} {host} sshd[{random.randint(1000,9999)}]: Failed password for {user} from {ip} port {random.randint(40000,65535)} ssh2"
+                    f"{ts} {host} sshd[{random.randint(1000, 9999)}]: Failed password for {user} from {ip} port {random.randint(40000, 65535)} ssh2"
                 )
             elif r < 0.85:
                 lines.append(
-                    f"{ts} {host} sshd[{random.randint(1000,9999)}]: Connection closed by authenticating user root {ip} port {random.randint(40000,65535)} [preauth]"
+                    f"{ts} {host} sshd[{random.randint(1000, 9999)}]: Connection closed by authenticating user root {ip} port {random.randint(40000, 65535)} [preauth]"
                 )
             else:
                 lines.append(
-                    f"{ts} {host} CRON[{random.randint(1000,9999)}]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)"
+                    f"{ts} {host} CRON[{random.randint(1000, 9999)}]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)"
                 )
         lines.sort()
         return "\n".join(lines) + "\n"
@@ -847,7 +875,7 @@ class VirtualFilesystem:
             pid = random.randint(100, 9999)
             svc = svc.format(pid=pid)
             msg = msg.format(
-                ip=f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}",
+                ip=f"{random.randint(1, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}",
                 sp=random.randint(1024, 65535),
                 dp=random.choice([22, 80, 443, 3306, 8080]),
                 pid=pid,

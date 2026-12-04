@@ -143,9 +143,12 @@ async def openid_configuration(request: Request):
 
 
 @router.get("/favicon.ico")
-async def favicon():
+async def favicon(request: Request):
+    session_id, _ = await request.app.state.sessions.get_or_create_session(request)
     ico_path = STATIC_DIR / "favicon.ico"
-    return FileResponse(ico_path, media_type="image/x-icon")
+    response = FileResponse(ico_path, media_type="image/x-icon")
+    request.app.state.sessions.set_cookie(response, session_id)
+    return response
 
 
 # ── Common probe paths (critical / high severity) ───────
@@ -231,7 +234,7 @@ async def svn_entries(request: Request):
 # --- Database dump probes ---
 
 
-@router.get("/backup.sql", response_class=HTMLResponse)
+@router.get("/backup.sql")
 async def backup_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/backup.sql")
     honeytoken_resp = await _serve_honeytoken(request, "/backup.sql")
@@ -240,7 +243,7 @@ async def backup_sql(request: Request):
     return forbidden_handler(request)
 
 
-@router.get("/dump.sql", response_class=HTMLResponse)
+@router.get("/dump.sql")
 async def dump_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/dump.sql")
     honeytoken_resp = await _serve_honeytoken(request, "/dump.sql")
@@ -249,7 +252,7 @@ async def dump_sql(request: Request):
     return forbidden_handler(request)
 
 
-@router.get("/db.sql", response_class=HTMLResponse)
+@router.get("/db.sql")
 async def db_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/db.sql")
     honeytoken_resp = await _serve_honeytoken(request, "/db.sql")
@@ -261,7 +264,7 @@ async def db_sql(request: Request):
 # --- Config file probes ---
 
 
-@router.get("/config.php", response_class=HTMLResponse)
+@router.get("/config.php")
 async def config_php(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.php")
     honeytoken_resp = await _serve_honeytoken(request, "/config.php")
@@ -270,7 +273,7 @@ async def config_php(request: Request):
     return forbidden_handler(request)
 
 
-@router.get("/wp-config.php", response_class=HTMLResponse)
+@router.get("/wp-config.php")
 async def wp_config_php(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/wp-config.php")
     honeytoken_resp = await _serve_honeytoken(request, "/wp-config.php")
@@ -279,7 +282,7 @@ async def wp_config_php(request: Request):
     return forbidden_handler(request)
 
 
-@router.get("/config.yml", response_class=HTMLResponse)
+@router.get("/config.yml")
 async def config_yml(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.yml")
     honeytoken_resp = await _serve_honeytoken(request, "/config.yml")
@@ -288,7 +291,7 @@ async def config_yml(request: Request):
     return forbidden_handler(request)
 
 
-@router.get("/config.json", response_class=HTMLResponse)
+@router.get("/config.json")
 async def config_json(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.json")
     honeytoken_resp = await _serve_honeytoken(request, "/config.json")

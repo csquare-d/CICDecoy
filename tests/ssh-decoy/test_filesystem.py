@@ -7,6 +7,7 @@ from filesystem import FSNode, VirtualFilesystem, _perm_bits
 # FSNode basics
 # ---------------------------------------------------------------------------
 
+
 class TestFSNode:
     def test_file_node_defaults(self):
         n = FSNode(name="test.txt", path="/test.txt")
@@ -49,6 +50,7 @@ class TestPermBits:
 # VirtualFilesystem construction
 # ---------------------------------------------------------------------------
 
+
 class TestFilesystemInit:
     def test_root_exists(self):
         fs = VirtualFilesystem()
@@ -71,6 +73,7 @@ class TestFilesystemInit:
 # ---------------------------------------------------------------------------
 # File CRUD
 # ---------------------------------------------------------------------------
+
 
 class TestFileCRUD:
     @pytest.fixture
@@ -125,6 +128,7 @@ class TestFileCRUD:
 # Directory operations
 # ---------------------------------------------------------------------------
 
+
 class TestDirectoryOps:
     @pytest.fixture
     def fs(self):
@@ -170,6 +174,7 @@ class TestDirectoryOps:
 # Listing
 # ---------------------------------------------------------------------------
 
+
 class TestListDirectory:
     @pytest.fixture
     def fs(self):
@@ -211,6 +216,7 @@ class TestListDirectory:
 # chmod / chown
 # ---------------------------------------------------------------------------
 
+
 class TestPermissions:
     @pytest.fixture
     def fs(self):
@@ -243,6 +249,7 @@ class TestPermissions:
 # Path resolution edge cases
 # ---------------------------------------------------------------------------
 
+
 class TestPathResolution:
     @pytest.fixture
     def fs(self):
@@ -270,6 +277,7 @@ class TestPathResolution:
 # ---------------------------------------------------------------------------
 # Context snapshot
 # ---------------------------------------------------------------------------
+
 
 class TestContextSnapshot:
     def test_snapshot_returns_cwd(self):

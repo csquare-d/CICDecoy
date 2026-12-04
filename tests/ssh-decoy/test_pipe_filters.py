@@ -4,7 +4,6 @@ These tests exercise the _apply_pipe static method directly as well as
 full pipe chains through router.route() to verify end-to-end behaviour.
 """
 
-
 import pytest
 from command_router import CommandRouter
 from cow_filesystem import SessionFilesystem
@@ -14,6 +13,7 @@ from session import SessionState
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 class _FakeConfig:
     """Minimal config for CommandRouter."""
@@ -69,6 +69,7 @@ def router():
 # Direct _apply_pipe tests — wc
 # ---------------------------------------------------------------------------
 
+
 class TestPipeWc:
     def test_wc_default_all_columns(self):
         text = "hello world\nfoo bar baz\n"
@@ -96,8 +97,8 @@ class TestPipeWc:
         text = "one two\nthree\n"
         result = CommandRouter._apply_pipe("wc -lw", text)
         # Should contain line count and word count but not byte count
-        assert "2" in result   # 2 lines
-        assert "3" in result   # 3 words
+        assert "2" in result  # 2 lines
+        assert "3" in result  # 3 words
 
     def test_wc_empty_input(self):
         result = CommandRouter._apply_pipe("wc -l", "")
@@ -107,6 +108,7 @@ class TestPipeWc:
 # ---------------------------------------------------------------------------
 # Direct _apply_pipe tests — sort
 # ---------------------------------------------------------------------------
+
 
 class TestPipeSort:
     def test_sort_alphabetical(self):
@@ -150,6 +152,7 @@ class TestPipeSort:
 # Direct _apply_pipe tests — uniq
 # ---------------------------------------------------------------------------
 
+
 class TestPipeUniq:
     def test_uniq_basic(self):
         text = "a\na\nb\nb\nb\nc"
@@ -185,6 +188,7 @@ class TestPipeUniq:
 # ---------------------------------------------------------------------------
 # Direct _apply_pipe tests — cut
 # ---------------------------------------------------------------------------
+
 
 class TestPipeCut:
     def test_cut_single_field_colon(self):
@@ -231,6 +235,7 @@ class TestPipeCut:
 # End-to-end pipe chain tests via router.route()
 # ---------------------------------------------------------------------------
 
+
 class TestPipeChainsE2E:
     @pytest.mark.asyncio
     async def test_cat_sort(self, router, state, fs):
@@ -240,17 +245,13 @@ class TestPipeChainsE2E:
 
     @pytest.mark.asyncio
     async def test_cat_sort_uniq(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/data.txt | sort | uniq", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | sort | uniq", state, fs, tier=2)
         lines = [line for line in result.split("\n") if line]
         assert len(lines) == len(set(lines))  # all unique
 
     @pytest.mark.asyncio
     async def test_cat_sort_uniq_count(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/data.txt | sort | uniq -c", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | sort | uniq -c", state, fs, tier=2)
         # Each line should have a count prefix
         for line in result.split("\n"):
             if line.strip():
@@ -259,17 +260,13 @@ class TestPipeChainsE2E:
 
     @pytest.mark.asyncio
     async def test_cat_wc_l(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/data.txt | wc -l", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | wc -l", state, fs, tier=2)
         # data.txt has 5 lines (5 newlines in "banana\napple\napple\ncherry\nbanana\n")
         assert result.strip() == "5"
 
     @pytest.mark.asyncio
     async def test_cat_grep_wc_l(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/data.txt | grep apple | wc -l", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | grep apple | wc -l", state, fs, tier=2)
         # With trailing newlines in pipe output (matching real Unix),
         # grep | wc -l now returns the correct count.
         count = int(result.strip())
@@ -277,26 +274,20 @@ class TestPipeChainsE2E:
 
     @pytest.mark.asyncio
     async def test_cat_cut_colon(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/colon.txt | cut -d: -f1", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/colon.txt | cut -d: -f1", state, fs, tier=2)
         lines = [line for line in result.split("\n") if line]
         assert "root" in lines
         assert "admin" in lines
 
     @pytest.mark.asyncio
     async def test_cat_sort_numeric(self, router, state, fs):
-        result = await router.route(
-            "cat /tmp/nums.txt | sort -n", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/nums.txt | sort -n", state, fs, tier=2)
         lines = [line for line in result.split("\n") if line]
         assert lines == ["1", "2", "10", "20", "30"]
 
     @pytest.mark.asyncio
     async def test_echo_pipe_wc(self, router, state, fs):
-        result = await router.route(
-            "echo 'hello world' | wc -w", state, fs, tier=2
-        )
+        result = await router.route("echo 'hello world' | wc -w", state, fs, tier=2)
         assert result.strip() == "2"
 
     @pytest.mark.asyncio
@@ -304,7 +295,9 @@ class TestPipeChainsE2E:
         """cat | grep | cut — a realistic attacker pattern."""
         result = await router.route(
             "cat /tmp/colon.txt | grep root | cut -d: -f6",
-            state, fs, tier=2,
+            state,
+            fs,
+            tier=2,
         )
         lines = [line for line in result.split("\n") if line]
         assert "/root" in lines
@@ -312,9 +305,7 @@ class TestPipeChainsE2E:
     @pytest.mark.asyncio
     async def test_sort_uniq_wc(self, router, state, fs):
         """sort | uniq | wc -l — count distinct values."""
-        result = await router.route(
-            "cat /tmp/data.txt | sort | uniq | wc -l", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | sort | uniq | wc -l", state, fs, tier=2)
         # 3 unique fruits: apple, banana, cherry
         count = int(result.strip())
         assert count == 3
@@ -323,6 +314,7 @@ class TestPipeChainsE2E:
 # ---------------------------------------------------------------------------
 # Direct _apply_pipe tests — awk
 # ---------------------------------------------------------------------------
+
 
 class TestPipeAwk:
     def test_awk_print_field(self):
@@ -399,9 +391,7 @@ class TestPipeAwk:
     def test_awk_begin_ofs(self):
         """BEGIN{OFS=\":\"} sets output field separator."""
         text = "alice 25 engineer\nbob 30 designer\n"
-        result = CommandRouter._apply_pipe(
-            "awk 'BEGIN{OFS=\":\"}{print $1,$3}'", text
-        )
+        result = CommandRouter._apply_pipe("awk 'BEGIN{OFS=\":\"}{print $1,$3}'", text)
         lines = result.splitlines()
         assert lines == ["alice:engineer", "bob:designer"]
 
@@ -426,13 +416,12 @@ class TestPipeAwk:
 # E2E awk pipe chain tests
 # ---------------------------------------------------------------------------
 
+
 class TestAwkPipeChainsE2E:
     @pytest.mark.asyncio
     async def test_cat_awk_field(self, router, state, fs):
         """cat /etc/passwd | awk -F: '{print $1}' — classic attacker pattern."""
-        result = await router.route(
-            "cat /tmp/colon.txt | awk -F: '{print $1}'", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/colon.txt | awk -F: '{print $1}'", state, fs, tier=2)
         lines = [line for line in result.splitlines() if line]
         assert "root" in lines
         assert "admin" in lines
@@ -442,7 +431,9 @@ class TestAwkPipeChainsE2E:
         """cat | grep | awk — common recon chain."""
         result = await router.route(
             "cat /tmp/colon.txt | grep root | awk -F: '{print $6}'",
-            state, fs, tier=2,
+            state,
+            fs,
+            tier=2,
         )
         lines = [line for line in result.splitlines() if line]
         assert "/root" in lines
@@ -450,8 +441,6 @@ class TestAwkPipeChainsE2E:
     @pytest.mark.asyncio
     async def test_cat_awk_end_count(self, router, state, fs):
         """awk 'END{print NR}' — count lines."""
-        result = await router.route(
-            "cat /tmp/data.txt | awk 'END{print NR}'", state, fs, tier=2
-        )
+        result = await router.route("cat /tmp/data.txt | awk 'END{print NR}'", state, fs, tier=2)
         count = int(result.strip())
         assert count == 5  # 5 non-empty lines in data.txt

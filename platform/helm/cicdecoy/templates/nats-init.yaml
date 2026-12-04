@@ -51,7 +51,7 @@ spec:
               until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
               # Wait for JetStream to be ready (retry nats stream ls)
               for i in $(seq 1 30); do
-                nats stream ls --server=nats://{{ include "cicdecoy.fullname" . }}-nats:4222 {{- if .Values.nats.auth.enabled }} -u "$NATS_TOKEN"{{- end }} 2>/dev/null && break
+                nats stream ls --server=nats://{{ include "cicdecoy.fullname" . }}-nats:4222 {{- if .Values.nats.auth.enabled }} --user "$NATS_TOKEN"{{- end }} 2>/dev/null && break
                 sleep 2
               done
       containers:
@@ -88,7 +88,7 @@ spec:
 
               S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- if .Values.nats.auth.enabled }}
-              AUTH="-u $NATS_TOKEN"
+              AUTH="--user $NATS_TOKEN"
               {{- else }}
               AUTH=""
               {{- end }}

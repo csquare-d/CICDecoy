@@ -287,9 +287,12 @@ class HoneytokenRegistry:
             access_vector,
         )
 
-        await self._emitter.emit("honeytoken.accessed", session_id, data)
-        # Mark as triggered AFTER successful emit so a failed emit
-        # doesn't permanently suppress the alert for this session
+        try:
+            await self._emitter.emit("honeytoken.accessed", session_id, data)
+        except Exception:
+            # Don't mark as triggered on emit failure — allow retry
+            # on subsequent access so the alert isn't permanently lost.
+            return
         triggered_sessions.add(session_id)
 
     @staticmethod

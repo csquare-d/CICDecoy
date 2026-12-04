@@ -55,9 +55,9 @@ def _infer_token_type(path: str, content: str) -> str:
 
 # Service URLs — read from env vars set by the Helm chart so that
 # non-default release names resolve correctly.
-NATS_URL = os.environ.get("NATS_URL", "nats://cicdecoy-nats:4222")
+NATS_URL = os.environ.get("NATS_URL", "nats://cicdecoy-nats.default.svc.cluster.local:4222")
 NATS_TOKEN = os.environ.get("NATS_TOKEN", "")
-INFERENCE_URL = os.environ.get("INFERENCE_URL", "http://cicdecoy-inference:8000")
+INFERENCE_URL = os.environ.get("INFERENCE_URL", "http://cicdecoy-inference.default.svc.cluster.local:8000")
 
 # Loaded from /etc/cicdecoy/images.yaml (mounted ConfigMap)
 IMAGE_CONFIG: dict = {}
@@ -152,7 +152,6 @@ def _build_decoy_deployment(name: str, namespace: str, spec: dict, labels: dict)
         http_spec = spec.get("http", {})
         env.extend(
             [
-                {"name": "NATS_URL", "value": NATS_URL},
                 {"name": "HTTP_PORT", "value": str(port)},
                 {"name": "COMPANY_NAME", "value": _sanitize_env_value(identity.get("companyName", "Acme Corp"))},
                 {
@@ -451,11 +450,12 @@ def reconcile_decoy(spec, name, namespace, labels, status, patch, **_):
             return
 
         # Apply service
+        svc_name = service["metadata"]["name"]
         try:
             try:
-                core.read_namespaced_service(dep_name, namespace)
+                core.read_namespaced_service(svc_name, namespace)
                 kopf.adopt(service)
-                core.patch_namespaced_service(dep_name, namespace, service)
+                core.patch_namespaced_service(svc_name, namespace, service)
             except kubernetes.client.ApiException as e:
                 if e.status == 404:
                     kopf.adopt(service)
@@ -502,10 +502,10 @@ def reconcile_decoy(spec, name, namespace, labels, status, patch, **_):
         patch.status["podName"] = dep_name
 
     except kubernetes.client.ApiException as e:
-        # Transient API errors (429 rate-limited, 5xx server errors) —
+        # Transient API errors (409 conflict, 429 rate-limited, 5xx server errors) —
         # let kopf retry with exponential backoff instead of marking
         # the Decoy as permanently failed.
-        if e.status in (429, 500, 502, 503, 504):
+        if e.status in (409, 429, 500, 502, 503, 504):
             logger.warning(
                 "Transient API error for Decoy %s/%s: %s %s — will retry",
                 namespace,

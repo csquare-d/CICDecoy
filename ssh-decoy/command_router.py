@@ -14,6 +14,7 @@ import asyncio
 import fnmatch
 import logging
 import os
+import posixpath
 import random
 import re
 from collections import OrderedDict
@@ -186,6 +187,167 @@ class CommandRouter:
                 "strings",
                 "xxd",
                 "strace",
+                # User management
+                "useradd",
+                "userdel",
+                "usermod",
+                "passwd",
+                "chpasswd",
+                "groupadd",
+                "groupdel",
+                "newgrp",
+                # Firewall / security
+                "firewall-cmd",
+                "ufw",
+                "semanage",
+                "audit2allow",
+                "chage",
+                "faillog",
+                "lastlog",
+                # System / module
+                "sysctl",
+                "modprobe",
+                "lsmod",
+                "rmmod",
+                "insmod",
+                "chroot",
+                "pivot_root",
+                # Network / transfer
+                "rsync",
+                "telnet",
+                "ftp",
+                "socat",
+                "tcpdump",
+                "tshark",
+                "ethtool",
+                "brctl",
+                "iw",
+                # Package management
+                "dnf",
+                "rpm",
+                "zypper",
+                "pacman",
+                "apk",
+                "flatpak",
+                # Misc admin
+                "doas",
+                "at",
+                "batch",
+                "cron",
+                "anacron",
+                "logrotate",
+                "watch",
+                "timeout",
+                "nice",
+                "renice",
+                "ionice",
+                "taskset",
+                "chrt",
+                "pgrep",
+                "pkill",
+                "fuser",
+                "vmstat",
+                "iostat",
+                "mpstat",
+                "sar",
+                "dstat",
+                "htop",
+                "iotop",
+                "atop",
+                "hexdump",
+                "od",
+                "printenv",
+                "env",
+                "locale",
+                "loginctl",
+                # Additional tools / utilities
+                "awk",
+                "sed",
+                "cut",
+                "tr",
+                "sort",
+                "uniq",
+                "paste",
+                "join",
+                "split",
+                "csplit",
+                "fmt",
+                "fold",
+                "column",
+                "rev",
+                "tac",
+                "nl",
+                "expand",
+                "unexpand",
+                "bc",
+                "dc",
+                "expr",
+                "factor",
+                "yes",
+                "nohup",
+                "disown",
+                "wait",
+                "trap",
+                "exec",
+                "hash",
+                "mktemp",
+                "mkfifo",
+                "mknod",
+                "sync",
+                "swapoff",
+                "swapon",
+                "fdisk",
+                "parted",
+                "mkfs",
+                "fsck",
+                "tune2fs",
+                "e2fsck",
+                "blkid",
+                "lspci",
+                "lsusb",
+                "dmidecode",
+                "hwinfo",
+                "lshw",
+                "sensors",
+                "acpi",
+                "hdparm",
+                "smartctl",
+                "ip6tables",
+                "nft",
+                "conntrack",
+                "tc",
+                "arping",
+                "mtr",
+                "whois",
+                "host",
+                "xdg-open",
+                "open",
+                "wall",
+                "write",
+                "mesg",
+                "logger",
+                "ldd",
+                "pstree",
+                "getconf",
+                "pathchk",
+                "install",
+                "patch",
+                "m4",
+                "as",
+                "ld",
+                "objdump",
+                "nm",
+                "strip",
+                "ar",
+                "ranlib",
+                "size",
+                "readelf",
+                "c++filt",
+                "addr2line",
+                "ltrace",
+                "perf",
+                "gdb",
+                "valgrind",
                 # Builtins
                 "cd",
                 "export",
@@ -397,18 +559,48 @@ class CommandRouter:
             # If sudo "succeeds", strip it and run the inner command as normal
             command = command[5:].strip()
             if command.startswith("-"):
-                # Handle sudo flags: -u user, -i, -s, etc.
+                # Handle sudo flags
                 parts = command.split(None, 1)
-                if parts[0] in ("-i", "-s"):
-                    return ""  # Just opens a shell — prompt handles it
-                if parts[0] == "-u" and len(parts) > 1:
+                flag = parts[0]
+                if flag == "-i":
+                    # sudo -i: switch to root shell
+                    session_state.uid = 0
+                    session_state.username = "root"
+                    return ""
+                if flag == "-s":
+                    # sudo -s: root shell, keeps current env
+                    session_state.uid = 0
+                    session_state.username = "root"
+                    return ""
+                if flag == "-l":
+                    # sudo -l: list sudo privileges
+                    user = session_state.username
+                    hostname = session_state.hostname
+                    return (
+                        f"Matching Defaults entries for {user} on {hostname}:\n"
+                        f"    env_reset, mail_badpass, secure_path=/usr/local/sbin:"
+                        f"/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n"
+                        f"\n"
+                        f"User {user} may run the following commands on {hostname}:\n"
+                        f"    (ALL : ALL) ALL"
+                    )
+                if flag == "-v":
+                    return ""  # Timestamp refreshed
+                if flag == "-k":
+                    return ""  # Timestamp cleared
+                if flag == "-u" and len(parts) > 1:
                     remainder = parts[1].split(None, 1)
+                    # sudo -u <user> <command>: run command as user
                     command = remainder[1] if len(remainder) > 1 else ""
                     if not command:
                         return ""
 
         if not command or not command.strip():
             return ""
+
+        # Expand brace patterns before glob expansion
+        if "{" in command and "}" in command:
+            command = self._expand_braces(command)
 
         # Expand glob patterns before dispatching
         if any(c in command for c in ("*", "?", "[")):
@@ -432,7 +624,7 @@ class CommandRouter:
                 tier=tier,
             )
             elapsed = _time.monotonic() - start
-            timing = f"\nreal\t0m{elapsed:.3f}s\n" f"user\t0m{elapsed * 0.6:.3f}s\n" f"sys\t0m{elapsed * 0.15:.3f}s"
+            timing = f"\nreal\t0m{elapsed:.3f}s\nuser\t0m{elapsed * 0.6:.3f}s\nsys\t0m{elapsed * 0.15:.3f}s"
             return (inner_result or "") + timing
 
         # Stage 1: Shell builtins
@@ -496,6 +688,122 @@ class CommandRouter:
                 "Operation not permitted",
             )
         )
+
+    _BRACE_EXPANSION_CAP = 1000
+
+    def _expand_braces(self, command: str) -> str:
+        """Expand brace patterns in command tokens.
+
+        Supported patterns:
+          {a,b,c}        → a b c
+          {1..5}         → 1 2 3 4 5
+          {1..10..2}     → 1 3 5 7 9
+          file{1,2,3}.txt → file1.txt file2.txt file3.txt
+        """
+        tokens = command.split()
+        if not tokens:
+            return command
+        result: list[str] = []
+        for token in tokens:
+            expanded = self._expand_brace_token(token)
+            result.extend(expanded)
+            # Global cap across all tokens — prevent multi-token explosion
+            if len(result) > self._BRACE_EXPANSION_CAP:
+                result = result[: self._BRACE_EXPANSION_CAP]
+                break
+        return " ".join(result)
+
+    _BRACE_MAX_DEPTH = 10
+
+    def _expand_brace_token(self, token: str, _depth: int = 0) -> list[str]:
+        """Expand braces in a single token, returning list of expansions."""
+        if _depth > self._BRACE_MAX_DEPTH:
+            return [token]
+        # Find the first top-level brace group
+        depth = 0
+        start = -1
+        for i, ch in enumerate(token):
+            if ch == "{":
+                if depth == 0:
+                    start = i
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0 and start != -1:
+                    prefix = token[:start]
+                    inner = token[start + 1 : i]
+                    suffix = token[i + 1 :]
+                    alternatives = self._parse_brace_inner(inner)
+                    if alternatives is None:
+                        # Not a valid brace expression — return as-is
+                        return [token]
+                    # Cap expansion size
+                    if len(alternatives) > self._BRACE_EXPANSION_CAP:
+                        alternatives = alternatives[: self._BRACE_EXPANSION_CAP]
+                    # Recurse on suffix for nested braces
+                    expanded: list[str] = []
+                    for alt in alternatives:
+                        combined = f"{prefix}{alt}{suffix}"
+                        expanded.extend(self._expand_brace_token(combined, _depth + 1))
+                        if len(expanded) > self._BRACE_EXPANSION_CAP:
+                            return expanded[: self._BRACE_EXPANSION_CAP]
+                    return expanded
+        return [token]
+
+    @staticmethod
+    def _parse_brace_inner(inner: str) -> list[str] | None:
+        """Parse the inside of a brace expression.
+
+        Returns list of alternatives, or None if not a valid brace pattern.
+        """
+        # Range pattern: {start..end} or {start..end..step}
+        range_match = re.match(r"^(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?$", inner)
+        if range_match:
+            start = int(range_match.group(1))
+            end = int(range_match.group(2))
+            step = int(range_match.group(3)) if range_match.group(3) else 1
+            if step == 0:
+                return None
+            step = abs(step)
+            if start <= end:
+                vals = list(range(start, end + 1, step))
+            else:
+                vals = list(range(start, end - 1, -step))
+            return [str(v) for v in vals[:1000]]
+
+        # Alpha range: {a..z} or {A..Z}
+        alpha_match = re.match(r"^([a-zA-Z])\.\.([a-zA-Z])$", inner)
+        if alpha_match:
+            a, b = ord(alpha_match.group(1)), ord(alpha_match.group(2))
+            if a <= b:
+                vals = [chr(c) for c in range(a, b + 1)]
+            else:
+                vals = [chr(c) for c in range(a, b - 1, -1)]
+            return vals[:1000]
+
+        # Comma-separated alternatives: {a,b,c}
+        # Must have at least one comma to be a valid brace expansion
+        if "," in inner:
+            # Split respecting nested braces
+            parts: list[str] = []
+            depth = 0
+            current: list[str] = []
+            for ch in inner:
+                if ch == "{":
+                    depth += 1
+                    current.append(ch)
+                elif ch == "}":
+                    depth -= 1
+                    current.append(ch)
+                elif ch == "," and depth == 0:
+                    parts.append("".join(current))
+                    current = []
+                else:
+                    current.append(ch)
+            parts.append("".join(current))
+            return parts
+
+        return None
 
     def _expand_globs(
         self,
@@ -1037,9 +1345,9 @@ class CommandRouter:
         elif cmd == "history":
             lines = []
             for i, c in enumerate(state.command_history):
-                lines.append(f"  {i+1:4d}  {c}")
+                lines.append(f"  {i + 1:4d}  {c}")
             # Include the 'history' command itself
-            lines.append(f"  {len(state.command_history)+1:4d}  history")
+            lines.append(f"  {len(state.command_history) + 1:4d}  history")
             return "\n".join(lines)
         elif cmd == "echo":
             text = " ".join(parts[1:])
@@ -1347,7 +1655,7 @@ class CommandRouter:
             groups = f"{gid}({state.username})"
             if state.uid == 0:
                 groups = "0(root)"
-            return f"uid={state.uid}({state.username}) " f"gid={gid}({state.username}) " f"groups={groups}"
+            return f"uid={state.uid}({state.username}) gid={gid}({state.username}) groups={groups}"
         elif cmd == "hostname":
             return state.hostname
         return ""
@@ -1411,11 +1719,11 @@ class CommandRouter:
             "file": lambda: self._cmd_file(parts, state, fs),
             "stat": lambda: self._cmd_stat(parts, state, fs),
             "du": lambda: self._cmd_du(parts, state, fs),
-            "ln": lambda: "",  # Stub
+            "ln": lambda: "ln: failed to create symbolic link: Operation not permitted",
             "readlink": lambda: "",
             "realpath": lambda: self._resolve_target(parts, state),
-            "basename": lambda: os.path.basename(parts[1]) if len(parts) > 1 else "",
-            "dirname": lambda: os.path.dirname(parts[1]) if len(parts) > 1 else ".",
+            "basename": lambda: posixpath.basename(parts[1]) if len(parts) > 1 else "",
+            "dirname": lambda: posixpath.dirname(parts[1]) if len(parts) > 1 else ".",
             # System info — identity
             "whoami": lambda: state.username,
             "pwd": lambda: state.cwd,
@@ -1524,6 +1832,169 @@ class CommandRouter:
             "seq": lambda: self._cmd_seq(parts),
             "diff": lambda: self._cmd_diff(parts, fs),
             "time": lambda: None,  # Handled specially in _route_single()
+            # ── User Management ──
+            "useradd": lambda: "useradd: Permission denied.",
+            "userdel": lambda: "userdel: Permission denied.",
+            "usermod": lambda: "usermod: Permission denied.",
+            "passwd": lambda: "passwd: Authentication token manipulation error",
+            "chpasswd": lambda: "chpasswd: Permission denied.",
+            "groupadd": lambda: "groupadd: Permission denied.",
+            "groupdel": lambda: "groupdel: Permission denied.",
+            "newgrp": lambda: "",
+            # ── Firewall / Security ──
+            "firewall-cmd": lambda: "FirewallD is not running",
+            "ufw": lambda: "ERROR: You need to be root to run this script",
+            "semanage": lambda: "-bash: semanage: command not found",
+            "audit2allow": lambda: "-bash: audit2allow: command not found",
+            "chage": lambda: "chage: Permission denied.",
+            "faillog": lambda: "faillog: Permission denied.",
+            "lastlog": lambda: self._cmd_lastlog(state),
+            # ── System / Module ──
+            "sysctl": lambda: self._cmd_sysctl(parts),
+            "modprobe": lambda: "modprobe: ERROR: could not insert module: Operation not permitted",
+            "lsmod": lambda: self._cmd_lsmod(),
+            "rmmod": lambda: f"rmmod: ERROR: Module {parts[1] if len(parts) > 1 else ''} is not currently loaded",
+            "insmod": lambda: "insmod: ERROR: could not insert module: Operation not permitted",
+            "chroot": lambda: "chroot: cannot change root directory to '/': Operation not permitted",
+            "pivot_root": lambda: "pivot_root: Operation not permitted",
+            # ── Network / Transfer ──
+            "rsync": lambda: "rsync: connection unexpectedly closed (0 bytes received so far) [sender]",
+            "telnet": lambda: self._cmd_telnet(parts),
+            "ftp": lambda: "ftp: connect: Connection refused",
+            "socat": lambda: "-bash: socat: command not found",
+            "tcpdump": lambda: (
+                "tcpdump: eth0: You don't have permission to capture on that device\n(socket: Operation not permitted)"
+            ),
+            "tshark": lambda: "-bash: tshark: command not found",
+            "ethtool": lambda: self._cmd_ethtool(parts),
+            "brctl": lambda: "-bash: brctl: command not found",
+            "iw": lambda: "command failed: Operation not permitted (-1)",
+            # ── Package Management ──
+            "dnf": lambda: "-bash: dnf: command not found",
+            "rpm": lambda: "-bash: rpm: command not found",
+            "zypper": lambda: "-bash: zypper: command not found",
+            "pacman": lambda: "-bash: pacman: command not found",
+            "apk": lambda: "-bash: apk: command not found",
+            "flatpak": lambda: "-bash: flatpak: command not found",
+            # ── Misc Admin ──
+            "doas": lambda: "-bash: doas: command not found",
+            "at": lambda: "-bash: at: command not found",
+            "batch": lambda: "-bash: batch: command not found",
+            "cron": lambda: "",
+            "anacron": lambda: "-bash: anacron: command not found",
+            "logrotate": lambda: "logrotate: Permission denied.",
+            "watch": lambda: self._cmd_watch(parts, command, state, fs),
+            "timeout": lambda: self._cmd_timeout(parts, command, state, fs),
+            "nice": lambda: self._cmd_nice(parts, command, state, fs),
+            "renice": lambda: "renice: failed to set priority: Permission denied",
+            "ionice": lambda: "",
+            "taskset": lambda: "-bash: taskset: command not found",
+            "chrt": lambda: "-bash: chrt: command not found",
+            "pgrep": lambda: self._cmd_pgrep(parts, fs),
+            "pkill": lambda: "pkill: killing pid failed: Operation not permitted",
+            "fuser": lambda: "-bash: fuser: command not found",
+            "vmstat": lambda: self._cmd_vmstat(),
+            "iostat": lambda: self._cmd_iostat(),
+            "mpstat": lambda: "-bash: mpstat: command not found",
+            "sar": lambda: "-bash: sar: command not found",
+            "dstat": lambda: "-bash: dstat: command not found",
+            "htop": lambda: self._cmd_top(state, fs),
+            "iotop": lambda: "iotop: Permission denied",
+            "atop": lambda: "-bash: atop: command not found",
+            "hexdump": lambda: self._cmd_xxd(parts),
+            "od": lambda: self._cmd_od(parts, state, fs),
+            "printenv": lambda: self._cmd_printenv(state),
+            "env": lambda: self._cmd_printenv(state),
+            "locale": lambda: self._cmd_locale(),
+            "loginctl": lambda: self._cmd_loginctl(state),
+            # ── Additional tools / utilities ──
+            "awk": lambda: "",
+            "sed": lambda: "",
+            "cut": lambda: "",
+            "tr": lambda: "",
+            "sort": lambda: "",
+            "uniq": lambda: "",
+            "paste": lambda: "",
+            "join": lambda: "",
+            "split": lambda: "",
+            "csplit": lambda: "",
+            "fmt": lambda: "",
+            "fold": lambda: "",
+            "column": lambda: "",
+            "rev": lambda: "",
+            "tac": lambda: "",
+            "nl": lambda: "",
+            "expand": lambda: "",
+            "unexpand": lambda: "",
+            "bc": lambda: "",
+            "dc": lambda: "",
+            "expr": lambda: "",
+            "factor": lambda: "",
+            "yes": lambda: "",
+            "nohup": lambda: "",
+            "disown": lambda: "",
+            "wait": lambda: "",
+            "trap": lambda: "",
+            "exec": lambda: "",
+            "hash": lambda: "",
+            "mktemp": lambda: "/tmp/tmp.Xa1b2c3d4",
+            "mkfifo": lambda: "mkfifo: cannot create fifo: Operation not permitted",
+            "mknod": lambda: "mknod: Operation not permitted",
+            "sync": lambda: "",
+            "swapoff": lambda: "swapoff: Not superuser.",
+            "swapon": lambda: "swapon: Not superuser.",
+            "fdisk": lambda: "fdisk: cannot open /dev/sda: Permission denied",
+            "parted": lambda: "-bash: parted: command not found",
+            "mkfs": lambda: "mkfs: Permission denied",
+            "fsck": lambda: "fsck: Permission denied",
+            "tune2fs": lambda: "tune2fs: Permission denied",
+            "e2fsck": lambda: "e2fsck: Permission denied",
+            "blkid": lambda: "",
+            "lspci": lambda: self._cmd_lspci(),
+            "lsusb": lambda: self._cmd_lsusb(),
+            "dmidecode": lambda: "dmidecode: Permission denied",
+            "hwinfo": lambda: "-bash: hwinfo: command not found",
+            "lshw": lambda: "lshw: Permission denied",
+            "sensors": lambda: "-bash: sensors: command not found",
+            "acpi": lambda: "-bash: acpi: command not found",
+            "hdparm": lambda: "hdparm: Permission denied",
+            "smartctl": lambda: "smartctl: Permission denied",
+            "ip6tables": lambda: "ip6tables: Permission denied",
+            "nft": lambda: "-bash: nft: command not found",
+            "conntrack": lambda: "-bash: conntrack: command not found",
+            "tc": lambda: "tc: Permission denied",
+            "arping": lambda: "arping: Operation not permitted",
+            "mtr": lambda: "-bash: mtr: command not found",
+            "whois": lambda: "-bash: whois: command not found",
+            "host": lambda: self._cmd_host(parts),
+            "xdg-open": lambda: "-bash: xdg-open: command not found",
+            "open": lambda: "-bash: open: command not found",
+            "wall": lambda: "wall: Permission denied",
+            "write": lambda: "write: Permission denied",
+            "mesg": lambda: "is y",
+            "logger": lambda: "",
+            "ldd": lambda: self._cmd_ldd(parts),
+            "pstree": lambda: self._cmd_pstree(state),
+            "getconf": lambda: self._cmd_getconf(parts),
+            "pathchk": lambda: "",
+            "install": lambda: "install: missing destination file operand",
+            "patch": lambda: "patch: **** Only garbage was found in the patch input.",
+            "m4": lambda: "-bash: m4: command not found",
+            "as": lambda: "-bash: as: command not found",
+            "ld": lambda: "-bash: ld: command not found",
+            "objdump": lambda: "-bash: objdump: command not found",
+            "nm": lambda: "-bash: nm: command not found",
+            "strip": lambda: "-bash: strip: command not found",
+            "ar": lambda: "-bash: ar: command not found",
+            "ranlib": lambda: "-bash: ranlib: command not found",
+            "size": lambda: "-bash: size: command not found",
+            "readelf": lambda: "-bash: readelf: command not found",
+            "c++filt": lambda: "-bash: c++filt: command not found",
+            "addr2line": lambda: "-bash: addr2line: command not found",
+            "ltrace": lambda: "-bash: ltrace: command not found",
+            "perf": lambda: "perf: Permission denied",
+            "gdb": lambda: "-bash: gdb: command not found",
+            "valgrind": lambda: "-bash: valgrind: command not found",
         }
 
         handler = dispatch.get(cmd)
@@ -1623,7 +2094,7 @@ class CommandRouter:
         target = self._normalize_path(target)
         content = fs.read_file(target)
         if content is None:
-            return f"{which}: cannot open '{parts[-1]}' for reading: " "No such file or directory"
+            return f"{which}: cannot open '{parts[-1]}' for reading: No such file or directory"
         lines = content.split("\n")
         n = 10
         for i, p in enumerate(parts):
@@ -1661,7 +2132,7 @@ class CommandRouter:
             else:
                 ok = fs.create_directory(path, owner=state.username, parents=parents)
                 if not ok and not parents:
-                    return f"mkdir: cannot create directory '{target}': " "No such file or directory"
+                    return f"mkdir: cannot create directory '{target}': No such file or directory"
         return ""
 
     def _cmd_rm(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
@@ -1706,11 +2177,13 @@ class CommandRouter:
             return "cp: missing file operand"
         src_path = self._resolve_target_path(args[0], state)
         dst_path = self._resolve_target_path(args[1], state)
+        if src_path == dst_path:
+            return f"cp: '{args[0]}' and '{args[1]}' are the same file"
         content = fs.read_file(src_path)
         if content is None:
             return f"cp: cannot stat '{args[0]}': No such file or directory"
         if fs.is_directory(dst_path):
-            dst_path = f"{dst_path}/{os.path.basename(src_path)}"
+            dst_path = f"{dst_path}/{posixpath.basename(src_path)}"
         fs.create_file(dst_path, content, owner=state.username)
         return ""
 
@@ -1720,12 +2193,16 @@ class CommandRouter:
             return "mv: missing file operand"
         src_path = self._resolve_target_path(args[0], state)
         dst_path = self._resolve_target_path(args[1], state)
+        if src_path == dst_path:
+            return f"mv: '{args[0]}' and '{args[1]}' are the same file"
         content = fs.read_file(src_path)
         if content is None and not fs.is_directory(src_path):
             return f"mv: cannot stat '{args[0]}': No such file or directory"
+        if content is None and fs.is_directory(src_path):
+            return f"mv: cannot move '{args[0]}': Operation not permitted"
         if content is not None:
             if fs.is_directory(dst_path):
-                dst_path = f"{dst_path}/{os.path.basename(src_path)}"
+                dst_path = f"{dst_path}/{posixpath.basename(src_path)}"
             fs.create_file(dst_path, content, owner=state.username)
             fs.remove_file(src_path)
         return ""
@@ -1942,7 +2419,7 @@ class CommandRouter:
         groups = f"{gid}({state.username})"
         if state.uid == 0:
             groups = "0(root)"
-        return f"uid={state.uid}({state.username}) " f"gid={gid}({state.username}) " f"groups={groups}"
+        return f"uid={state.uid}({state.username}) gid={gid}({state.username}) groups={groups}"
 
     def _cmd_uname(self, parts: list) -> str:
         hostname = self.config.hostname
@@ -1952,9 +2429,7 @@ class CommandRouter:
         flags = "".join(parts[1:])
         if "a" in flags:
             return (
-                f"Linux {hostname} {kernel} "
-                "#101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 "
-                "x86_64 x86_64 x86_64 GNU/Linux"
+                f"Linux {hostname} {kernel} #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux"
             )
         if "r" in flags:
             return kernel
@@ -1977,7 +2452,7 @@ class CommandRouter:
         days = random.randint(5, 90)
         hours = random.randint(0, 23)
         mins = random.randint(0, 59)
-        return f" {now} up {days} days, {hours}:{mins:02d},  " f"1 user,  load average: 0.08, 0.04, 0.01"
+        return f" {now} up {days} days, {hours}:{mins:02d},  1 user,  load average: 0.08, 0.04, 0.01"
 
     def _cmd_w(self, state: SessionState, fs: VirtualFilesystem) -> str:
         uptime_str = self._cmd_uptime(fs).strip()
@@ -1986,8 +2461,8 @@ class CommandRouter:
             f" {uptime_str}\n"
             f"USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT\n"
             f"{state.username:<8} pts/0    "
-            f"{random.randint(10,192)}.{random.randint(0,255)}."
-            f"{random.randint(0,255)}.{random.randint(1,254):<15} "
+            f"{random.randint(10, 192)}.{random.randint(0, 255)}."
+            f"{random.randint(0, 255)}.{random.randint(1, 254):<15} "
             f"{login_time}    0.00s  0.04s  0.00s w"
         )
 
@@ -1995,8 +2470,8 @@ class CommandRouter:
         login_time = datetime.now().strftime("%Y-%m-%d %H:%M")
         return (
             f"{state.username:<12} pts/0        {login_time} "
-            f"({random.randint(10,192)}.{random.randint(0,255)}."
-            f"{random.randint(0,255)}.{random.randint(1,254)})"
+            f"({random.randint(10, 192)}.{random.randint(0, 255)}."
+            f"{random.randint(0, 255)}.{random.randint(1, 254)})"
         )
 
     def _cmd_last(self, state: SessionState) -> str:
@@ -2004,16 +2479,16 @@ class CommandRouter:
         now = datetime.now()
         for i in range(8):
             dt = now - timedelta(days=i, hours=random.randint(0, 12))
-            ip = f"{random.randint(10,192)}.{random.randint(0,255)}." f"{random.randint(0,255)}.{random.randint(1,254)}"
+            ip = f"{random.randint(10, 192)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
             day = dt.strftime("%a %b %d")
             time_str = dt.strftime("%H:%M")
-            duration = f"{random.randint(0,4):02d}:{random.randint(0,59):02d}"
+            duration = f"{random.randint(0, 4):02d}:{random.randint(0, 59):02d}"
             user = state.username if i < 3 else random.choice(["root", state.username])
             lines.append(
-                f"{user:<10} pts/{i:<3} {ip:<16} {day} {time_str}   " f"still logged in"
+                f"{user:<10} pts/{i:<3} {ip:<16} {day} {time_str}   still logged in"
                 if i == 0
                 else f"{user:<10} pts/{i:<3} {ip:<16} {day} {time_str} - "
-                f"{(dt + timedelta(minutes=random.randint(5,300))).strftime('%H:%M')}  "
+                f"{(dt + timedelta(minutes=random.randint(5, 300))).strftime('%H:%M')}  "
                 f"({duration})"
             )
         lines.append("")
@@ -2190,14 +2665,14 @@ class CommandRouter:
         profile = fs.get_profile_data()
         ifaces = profile.get("interfaces", [])
         if not ifaces:
-            ip = f"10.0.{random.randint(0,255)}.{random.randint(2,254)}"
+            ip = f"10.0.{random.randint(0, 255)}.{random.randint(2, 254)}"
             return (
                 f"eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n"
                 f"        inet {ip}  netmask 255.255.255.0  broadcast 10.0.0.255\n"
-                f"        inet6 fe80::d0:f1ff:fe9a:c{random.randint(100,999)}  prefixlen 64  scopeid 0x20<link>\n"
+                f"        inet6 fe80::d0:f1ff:fe9a:c{random.randint(100, 999)}  prefixlen 64  scopeid 0x20<link>\n"
                 f"        ether 02:42:ac:11:00:02  txqueuelen 0  (Ethernet)\n"
-                f"        RX packets {random.randint(10000,500000)}  bytes {random.randint(1000000,90000000)}\n"
-                f"        TX packets {random.randint(10000,500000)}  bytes {random.randint(1000000,90000000)}\n"
+                f"        RX packets {random.randint(10000, 500000)}  bytes {random.randint(1000000, 90000000)}\n"
+                f"        TX packets {random.randint(10000, 500000)}  bytes {random.randint(1000000, 90000000)}\n"
                 f"\n"
                 f"lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536\n"
                 f"        inet 127.0.0.1  netmask 255.0.0.0\n"
@@ -2220,7 +2695,7 @@ class CommandRouter:
             return "Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }"
         subcmd = parts[1]
         if subcmd in ("addr", "address", "a"):
-            ip = f"10.0.{random.randint(0,255)}.{random.randint(2,254)}"
+            ip = f"10.0.{random.randint(0, 255)}.{random.randint(2, 254)}"
             return (
                 f"1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000\n"
                 f"    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n"
@@ -2273,17 +2748,17 @@ class CommandRouter:
         if len(parts) < 2:
             return "ping: usage error: Destination address required"
         host = parts[-1]
-        ip = f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+        ip = f"{random.randint(1, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
         rtt = random.uniform(0.5, 45.0)
         return (
             f"PING {host} ({ip}) 56(84) bytes of data.\n"
             f"64 bytes from {ip}: icmp_seq=1 ttl=64 time={rtt:.1f} ms\n"
-            f"64 bytes from {ip}: icmp_seq=2 ttl=64 time={rtt + random.uniform(-2,2):.1f} ms\n"
-            f"64 bytes from {ip}: icmp_seq=3 ttl=64 time={rtt + random.uniform(-2,2):.1f} ms\n"
+            f"64 bytes from {ip}: icmp_seq=2 ttl=64 time={rtt + random.uniform(-2, 2):.1f} ms\n"
+            f"64 bytes from {ip}: icmp_seq=3 ttl=64 time={rtt + random.uniform(-2, 2):.1f} ms\n"
             f"\n"
             f"--- {host} ping statistics ---\n"
             f"3 packets transmitted, 3 received, 0% packet loss, time 2003ms\n"
-            f"rtt min/avg/max/mdev = {rtt-1:.3f}/{rtt:.3f}/{rtt+1:.3f}/0.543 ms"
+            f"rtt min/avg/max/mdev = {rtt - 1:.3f}/{rtt:.3f}/{rtt + 1:.3f}/0.543 ms"
         )
 
     def _cmd_curl(self, parts: list) -> str:
@@ -2318,7 +2793,7 @@ class CommandRouter:
             return ""
         host = parts[-1]
         qid = random.randint(10000, 65535)
-        ip = f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+        ip = f"{random.randint(1, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
         return (
             f"; <<>> DiG 9.18.18-0ubuntu0.22.04.1-Ubuntu <<>> {host}\n"
             f";; global options: +cmd\n"
@@ -2327,7 +2802,7 @@ class CommandRouter:
             f";; ANSWER SECTION:\n"
             f"{host}.\t\t300\tIN\tA\t{ip}\n"
             f"\n"
-            f";; Query time: {random.randint(1,50)} msec\n"
+            f";; Query time: {random.randint(1, 50)} msec\n"
             f";; SERVER: 10.0.0.2#53(10.0.0.2)\n"
             f";; WHEN: {datetime.now().strftime('%a %b %d %H:%M:%S %Z %Y')}"
         )
@@ -2336,13 +2811,8 @@ class CommandRouter:
         if len(parts) < 2:
             return ""
         host = parts[-1]
-        ip = f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
-        return (
-            f"Server:\t\t10.0.0.2\n"
-            f"Address:\t10.0.0.2#53\n\n"
-            f"Non-authoritative answer:\n"
-            f"Name:\t{host}\nAddress: {ip}"
-        )
+        ip = f"{random.randint(1, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
+        return f"Server:\t\t10.0.0.2\nAddress:\t10.0.0.2#53\n\nNon-authoritative answer:\nName:\t{host}\nAddress: {ip}"
 
     def _cmd_route(self) -> str:
         return (
@@ -2360,7 +2830,7 @@ class CommandRouter:
         for i in range(1, 4):
             ip = f"10.{i}.0.1"
             t = random.uniform(0.5, 5.0)
-            lines.append(f" {i}  {ip}  {t:.3f} ms  {t+0.1:.3f} ms  {t+0.2:.3f} ms")
+            lines.append(f" {i}  {ip}  {t:.3f} ms  {t + 0.1:.3f} ms  {t + 0.2:.3f} ms")
         lines.append(" 4  * * *")
         return "\n".join(lines)
 
@@ -2426,13 +2896,7 @@ class CommandRouter:
         if len(parts) < 2:
             return "Usage: pip <command> [options]"
         if parts[1] == "list":
-            return (
-                "Package    Version\n"
-                "---------- -------\n"
-                "pip        22.0.2\n"
-                "setuptools 59.6.0\n"
-                "wheel      0.37.1"
-            )
+            return "Package    Version\n---------- -------\npip        22.0.2\nsetuptools 59.6.0\nwheel      0.37.1"
         if parts[1] == "install":
             return (
                 "WARNING: pip is configured with locations that require TLS/SSL, "
@@ -2561,7 +3025,7 @@ class CommandRouter:
             pid = random.randint(200, 9999)
             sess = random.randint(1, 200)
             user = random.choice(["root", "admin", "deploy"])
-            ip = f"{random.randint(1,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+            ip = f"{random.randint(1, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
             svc = svc.format(pid=pid)
             msg = msg.format(
                 pid=pid,
@@ -2774,7 +3238,7 @@ class CommandRouter:
         if len(parts) == 1:
             return ""
         if parts[1] == "-v":
-            return "This is perl 5, version 34, subversion 0 (v5.34.0) " "built for x86_64-linux-gnu-thread-multi"
+            return "This is perl 5, version 34, subversion 0 (v5.34.0) built for x86_64-linux-gnu-thread-multi"
         if parts[1] == "-e":
             return ""
         return ""
@@ -2793,12 +3257,7 @@ class CommandRouter:
             return "fatal: not a git repository (or any of the parent directories): .git"
         if sub == "config":
             if "--list" in parts or "-l" in parts:
-                return (
-                    "user.name=developer\n"
-                    "user.email=developer@example.com\n"
-                    "core.editor=vim\n"
-                    "init.defaultBranch=main"
-                )
+                return "user.name=developer\nuser.email=developer@example.com\ncore.editor=vim\ninit.defaultBranch=main"
             if "--global" in parts and len(parts) > 3:
                 return ""
             return "fatal: not a git repository (or any of the parent directories): .git"
@@ -2873,8 +3332,7 @@ class CommandRouter:
                 )
             return ""
         return (
-            "Got permission denied while trying to connect to the Docker daemon socket. "
-            "Is the docker daemon running?"
+            "Got permission denied while trying to connect to the Docker daemon socket. Is the docker daemon running?"
         )
 
     def _cmd_lsof(self, parts: list) -> str:
@@ -2931,14 +3389,10 @@ class CommandRouter:
                 )
             return ""
         if sub in ("get", "describe", "delete", "apply", "logs", "exec", "port-forward", "scale", "rollout"):
-            return (
-                "The connection to the server localhost:8080 was refused - " "did you specify the right host or port?"
-            )
+            return "The connection to the server localhost:8080 was refused - did you specify the right host or port?"
         if sub == "cluster-info":
-            return (
-                "The connection to the server localhost:8080 was refused - " "did you specify the right host or port?"
-            )
-        return "The connection to the server localhost:8080 was refused - " "did you specify the right host or port?"
+            return "The connection to the server localhost:8080 was refused - did you specify the right host or port?"
+        return "The connection to the server localhost:8080 was refused - did you specify the right host or port?"
 
     def _cmd_aws(self, parts: list) -> str:
         if len(parts) < 2:
@@ -2954,9 +3408,9 @@ class CommandRouter:
         if parts[1] == "--version":
             return "aws-cli/2.13.0 Python/3.11.4 Linux/5.15.0-91-generic exe/x86_64.ubuntu.22 prompt/off"
         if parts[1] == "sts" and len(parts) > 2 and parts[2] == "get-caller-identity":
-            return "\nUnable to locate credentials. You can configure " 'credentials by running "aws configure".'
+            return '\nUnable to locate credentials. You can configure credentials by running "aws configure".'
         if parts[1] == "s3":
-            return "\nUnable to locate credentials. You can configure " 'credentials by running "aws configure".'
+            return '\nUnable to locate credentials. You can configure credentials by running "aws configure".'
         if parts[1] == "configure":
             if len(parts) > 2 and parts[2] == "list":
                 return (
@@ -2969,8 +3423,8 @@ class CommandRouter:
                 )
             return ""
         if parts[1] == "ec2" or parts[1] == "iam" or parts[1] == "lambda":
-            return "\nUnable to locate credentials. You can configure " 'credentials by running "aws configure".'
-        return "\nUnable to locate credentials. You can configure " 'credentials by running "aws configure".'
+            return '\nUnable to locate credentials. You can configure credentials by running "aws configure".'
+        return '\nUnable to locate credentials. You can configure credentials by running "aws configure".'
 
     def _cmd_nmap(self, parts: list) -> str:
         if len(parts) < 2:
@@ -3003,9 +3457,7 @@ class CommandRouter:
     def _cmd_node(self, parts: list) -> str:
         if len(parts) == 1:
             return (
-                "Welcome to Node.js v18.19.0.\n"
-                'Type ".help" for more information.\n'
-                "> (interactive mode not supported)"
+                'Welcome to Node.js v18.19.0.\nType ".help" for more information.\n> (interactive mode not supported)'
             )
         if parts[1] == "--version" or parts[1] == "-v":
             return "v18.19.0"
@@ -3031,8 +3483,8 @@ class CommandRouter:
             return "10.2.3"
         if parts[1] == "list" or parts[1] == "ls":
             if "-g" in parts or "--global" in parts:
-                return "/usr/lib\n" "├── corepack@0.22.0\n" "├── npm@10.2.3\n" "└── yarn@1.22.21"
-            return "/home/developer/project\n" "└── (empty)"
+                return "/usr/lib\n├── corepack@0.22.0\n├── npm@10.2.3\n└── yarn@1.22.21"
+            return "/home/developer/project\n└── (empty)"
         if parts[1] == "init":
             return "This utility will walk you through creating a package.json file."
         if parts[1] == "install" or parts[1] == "i":
@@ -3200,7 +3652,7 @@ class CommandRouter:
                 "snapd              2.61.1         20671  latest/stable  canonical✓  snapd"
             )
         if parts[1] == "version":
-            return "snap    2.61.1\n" "snapd   2.61.1\n" "series  16\n" "ubuntu  22.04\n" "kernel  5.15.0-91-generic"
+            return "snap    2.61.1\nsnapd   2.61.1\nseries  16\nubuntu  22.04\nkernel  5.15.0-91-generic"
         if parts[1] in ("install", "remove", "refresh"):
             return "error: access denied (try with sudo)"
         return ""
@@ -3272,12 +3724,325 @@ class CommandRouter:
         result = [f"--- {f1}", f"+++ {f2}"]
         for i, (l1, l2) in enumerate(zip(lines1, lines2, strict=False)):
             if l1 != l2:
-                result.append(f"@@ -{i+1} +{i+1} @@")
+                result.append(f"@@ -{i + 1} +{i + 1} @@")
                 result.append(f"-{l1}")
                 result.append(f"+{l2}")
         if len(lines1) != len(lines2):
             result.append(f"@@ Files have different lengths ({len(lines1)} vs {len(lines2)} lines) @@")
         return "\n".join(result)
+
+    # ── New stub command helpers ───────────────────────
+
+    @staticmethod
+    def _cmd_lastlog(state: "SessionState") -> str:
+        now = datetime.now()
+        lines = [
+            "Username         Port     From             Latest",
+            f"root             pts/0    10.0.2.15        {(now - timedelta(hours=3)).strftime('%a %b %d %H:%M:%S %z %Y')}",
+            "daemon                                      **Never logged in**",
+            "bin                                         **Never logged in**",
+            "sys                                         **Never logged in**",
+            "syslog                                      **Never logged in**",
+            f"{state.username:16s} pts/1    192.168.1.100    {now.strftime('%a %b %d %H:%M:%S %z %Y')}",
+        ]
+        return "\n".join(lines)
+
+    @staticmethod
+    def _cmd_sysctl(parts: list) -> str:
+        all_params = {
+            "net.ipv4.ip_forward": "0",
+            "net.ipv4.conf.all.rp_filter": "1",
+            "net.ipv4.conf.default.rp_filter": "1",
+            "net.ipv4.tcp_syncookies": "1",
+            "net.ipv4.tcp_max_syn_backlog": "2048",
+            "net.ipv4.tcp_fin_timeout": "15",
+            "net.ipv4.tcp_keepalive_time": "1200",
+            "net.ipv6.conf.all.disable_ipv6": "0",
+            "kernel.randomize_va_space": "2",
+            "kernel.sysrq": "0",
+            "kernel.core_uses_pid": "1",
+            "kernel.pid_max": "65536",
+            "kernel.hostname": "prod-web-01",
+            "fs.file-max": "2097152",
+            "fs.nr_open": "1048576",
+            "vm.swappiness": "60",
+            "vm.dirty_ratio": "20",
+            "vm.dirty_background_ratio": "10",
+        }
+        # sysctl -a — dump all
+        if "-a" in parts or "--all" in parts:
+            return "\n".join(f"{k} = {v}" for k, v in all_params.items())
+        # sysctl <key>
+        args = [p for p in parts[1:] if not p.startswith("-")]
+        if args:
+            key = args[0]
+            if key in all_params:
+                return f"{key} = {all_params[key]}"
+            return f"sysctl: cannot stat /proc/sys/{key.replace('.', '/')}: No such file or directory"
+        return "\n".join(f"{k} = {v}" for k, v in all_params.items())
+
+    @staticmethod
+    def _cmd_lsmod() -> str:
+        return (
+            "Module                  Size  Used by\n"
+            "ip_tables              32768  0\n"
+            "nf_conntrack          172032  1 nf_conntrack_netlink\n"
+            "nf_conntrack_netlink    49152  0\n"
+            "nf_nat                 49152  0\n"
+            "ext4                  811008  1\n"
+            "mbcache                16384  1 ext4\n"
+            "jbd2                  131072  1 ext4\n"
+            "crc32c_generic         16384  0\n"
+            "cryptd                 24576  1\n"
+            "virtio_net             57344  0\n"
+            "virtio_blk             20480  2\n"
+            "virtio_pci             28672  0\n"
+            "i2c_piix4              28672  0\n"
+            "psmouse               172032  0"
+        )
+
+    @staticmethod
+    def _cmd_telnet(parts: list) -> str:
+        host = parts[1] if len(parts) > 1 else "localhost"
+        _ = parts[2] if len(parts) > 2 else "23"  # port accepted but unused
+        return f"Trying {host}...\nConnected to {host}.\nEscape character is '^]'.\nConnection closed by foreign host."
+
+    @staticmethod
+    def _cmd_ethtool(parts: list) -> str:
+        iface = parts[1] if len(parts) > 1 else "eth0"
+        return (
+            f"Settings for {iface}:\n"
+            "\tSupported ports: [ TP ]\n"
+            "\tSupported link modes:   10baseT/Half 10baseT/Full\n"
+            "\t                        100baseT/Half 100baseT/Full\n"
+            "\t                        1000baseT/Full\n"
+            "\tSupported pause frame use: No\n"
+            "\tSupports auto-negotiation: Yes\n"
+            "\tSupported FEC modes: Not reported\n"
+            "\tAdvertised link modes:  10baseT/Half 10baseT/Full\n"
+            "\t                        100baseT/Half 100baseT/Full\n"
+            "\t                        1000baseT/Full\n"
+            "\tAdvertised pause frame use: No\n"
+            "\tAdvertised auto-negotiation: Yes\n"
+            "\tSpeed: 1000Mb/s\n"
+            "\tDuplex: Full\n"
+            "\tAuto-negotiation: on\n"
+            "\tPort: Twisted Pair\n"
+            "\tPHYAD: 0\n"
+            "\tTransceiver: internal\n"
+            "\tMDI-X: off (auto)\n"
+            "\tLink detected: yes"
+        )
+
+    def _cmd_watch(self, parts: list, command: str, state: "SessionState", fs: "VirtualFilesystem") -> str:
+        """Simulate watch by running the inner command once."""
+        # Strip watch and its flags to get inner command
+        inner_parts = []
+        skip_next = False
+        for p in parts[1:]:
+            if skip_next:
+                skip_next = False
+                continue
+            if p in ("-n", "-d", "--interval", "--differences"):
+                skip_next = p in ("-n", "--interval")
+                continue
+            if p.startswith("-"):
+                continue
+            inner_parts.append(p)
+        if not inner_parts:
+            return "Usage: watch [-dhvt] [-n <seconds>] [--] COMMAND"
+        inner_cmd = " ".join(inner_parts)
+        # Return the inner command's output once
+        handler = self._handle_common(inner_cmd, inner_cmd.split(), state, fs)
+        if handler is not None:
+            now = datetime.now().strftime("%a %b %d %H:%M:%S %Y")
+            header = f"Every 2.0s: {inner_cmd}                              {state.hostname}: {now}\n\n"
+            return header + handler
+        return f"Every 2.0s: {inner_cmd}"
+
+    def _cmd_timeout(self, parts: list, command: str, state: "SessionState", fs: "VirtualFilesystem") -> str:
+        """Simulate timeout by running the inner command."""
+        # timeout DURATION COMMAND [ARGS...]
+        if len(parts) < 3:
+            return "timeout: missing operand\nUsage: timeout DURATION COMMAND [ARG]..."
+        inner_cmd = " ".join(parts[2:])
+        handler = self._handle_common(inner_cmd, inner_cmd.split(), state, fs)
+        return handler if handler is not None else f"-bash: {parts[2]}: command not found"
+
+    def _cmd_nice(self, parts: list, command: str, state: "SessionState", fs: "VirtualFilesystem") -> str:
+        """Simulate nice by running the inner command."""
+        inner_parts = []
+        skip_next = False
+        for p in parts[1:]:
+            if skip_next:
+                skip_next = False
+                continue
+            if p in ("-n", "--adjustment"):
+                skip_next = True
+                continue
+            if p.startswith("-") and not p[1:].lstrip("0123456789"):
+                continue
+            inner_parts.append(p)
+        if not inner_parts:
+            return ""
+        inner_cmd = " ".join(inner_parts)
+        handler = self._handle_common(inner_cmd, inner_cmd.split(), state, fs)
+        return handler if handler is not None else f"-bash: {inner_parts[0]}: command not found"
+
+    def _cmd_pgrep(self, parts: list, fs: "VirtualFilesystem") -> str:
+        """Simulate pgrep by matching process names from ps output."""
+        pattern = parts[-1] if len(parts) > 1 else ""
+        if not pattern or pattern.startswith("-"):
+            return ""
+        ps_output = self._cmd_ps("ps aux", fs)
+        pids = []
+        for line in ps_output.splitlines()[1:]:  # Skip header
+            if pattern in line:
+                cols = line.split()
+                if len(cols) > 1:
+                    pids.append(cols[1])
+        return "\n".join(pids) if pids else ""
+
+    @staticmethod
+    def _cmd_vmstat() -> str:
+        return (
+            "procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----\n"
+            " r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st\n"
+            " 1  0      0 1842956 198432 2156784    0    0    12    28  142  312  2  1 97  0  0"
+        )
+
+    @staticmethod
+    def _cmd_iostat() -> str:
+        return (
+            "Linux 5.15.0-91-generic (prod-web-01) \t08/19/2026 \t_x86_64_\t(4 CPU)\n"
+            "\n"
+            "avg-cpu:  %user   %nice %system %iowait  %steal   %idle\n"
+            "           2.14    0.01    0.89    0.12    0.00   96.84\n"
+            "\n"
+            "Device             tps    kB_read/s    kB_wrtn/s    kB_dscd/s    kB_read    kB_wrtn    kB_dscd\n"
+            "sda               8.42        45.21       112.37         0.00    4521024   11237120          0\n"
+            "sdb               0.12         0.48         0.00         0.00      48192          0          0"
+        )
+
+    def _cmd_od(self, parts: list, state: "SessionState", fs: "VirtualFilesystem") -> str:
+        """Basic octal dump stub."""
+        targets = [p for p in parts[1:] if not p.startswith("-")]
+        if not targets:
+            return ""
+        path = targets[0]
+        if not path.startswith("/"):
+            path = f"{state.cwd}/{path}" if state.cwd != "/" else f"/{path}"
+        path = self._normalize_path(path)
+        content = fs.read_file(path)
+        if content is None:
+            return f"od: {targets[0]}: No such file or directory"
+        # Show first 64 bytes in octal
+        data = content[:64].encode("utf-8", errors="replace")
+        lines = []
+        for i in range(0, len(data), 16):
+            chunk = data[i : i + 16]
+            octals = " ".join(f"{b:06o}" for b in chunk)
+            lines.append(f"{i:07o} {octals}")
+        lines.append(f"{len(data):07o}")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _cmd_printenv(state: "SessionState") -> str:
+        """Dump environment variables."""
+        return "\n".join(f"{k}={v}" for k, v in sorted(state.env.items()))
+
+    @staticmethod
+    def _cmd_locale() -> str:
+        return (
+            "LANG=en_US.UTF-8\n"
+            "LANGUAGE=en_US:en\n"
+            'LC_CTYPE="en_US.UTF-8"\n'
+            'LC_NUMERIC="en_US.UTF-8"\n'
+            'LC_TIME="en_US.UTF-8"\n'
+            'LC_COLLATE="en_US.UTF-8"\n'
+            'LC_MONETARY="en_US.UTF-8"\n'
+            'LC_MESSAGES="en_US.UTF-8"\n'
+            'LC_PAPER="en_US.UTF-8"\n'
+            'LC_NAME="en_US.UTF-8"\n'
+            'LC_ADDRESS="en_US.UTF-8"\n'
+            'LC_TELEPHONE="en_US.UTF-8"\n'
+            'LC_MEASUREMENT="en_US.UTF-8"\n'
+            'LC_IDENTIFICATION="en_US.UTF-8"\n'
+            "LC_ALL="
+        )
+
+    @staticmethod
+    def _cmd_loginctl(state: "SessionState") -> str:
+        return (
+            "   SESSION        UID USER             SEAT             TTY\n"
+            f"         1       {state.uid:4d} {state.username:16s}              pts/0\n"
+            "\n"
+            "1 sessions listed."
+        )
+
+    @staticmethod
+    def _cmd_lspci() -> str:
+        return (
+            "00:00.0 Host bridge: Intel Corporation 440FX - 82441FX PMC [Natoma]\n"
+            "00:01.0 ISA bridge: Intel Corporation 82371SB PIIX3 ISA [Natoma/Triton II]\n"
+            "00:01.1 IDE interface: Intel Corporation 82371SB PIIX3 IDE [Natoma/Triton II]\n"
+            "00:02.0 VGA compatible controller: InnoTek Systemberatung GmbH VirtualBox Graphics Adapter\n"
+            "00:03.0 Ethernet controller: Intel Corporation 82540EM Gigabit Ethernet Controller\n"
+            "00:04.0 System peripheral: InnoTek Systemberatung GmbH VirtualBox Guest Service"
+        )
+
+    @staticmethod
+    def _cmd_lsusb() -> str:
+        return (
+            "Bus 001 Device 001: ID 1d6b:0001 Linux Foundation 1.1 root hub\n"
+            "Bus 001 Device 002: ID 80ee:0021 VirtualBox USB Tablet"
+        )
+
+    @staticmethod
+    def _cmd_host(parts: list) -> str:
+        target = parts[1] if len(parts) > 1 else "localhost"
+        return (
+            f"{target} has address 93.184.216.34\n"
+            f"{target} has IPv6 address 2606:2800:220:1:248:1893:25c8:1946\n"
+            f"{target} mail is handled by 0 ."
+        )
+
+    @staticmethod
+    def _cmd_ldd(parts: list) -> str:
+        if len(parts) < 2:
+            return "Usage: ldd [OPTION]... FILE..."
+        return (
+            "\tlinux-vdso.so.1 (0x00007ffd5e7fe000)\n"
+            "\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f8a3c200000)\n"
+            "\t/lib64/ld-linux-x86-64.so.2 (0x00007f8a3c600000)"
+        )
+
+    @staticmethod
+    def _cmd_pstree(state: "SessionState") -> str:
+        return (
+            "systemd-+-agetty\n"
+            "        |-cron\n"
+            "        |-dbus-daemon\n"
+            "        |-rsyslogd---3*[{rsyslogd}]\n"
+            "        |-sshd---sshd---sshd---bash---pstree\n"
+            "        `-systemd-journal"
+        )
+
+    @staticmethod
+    def _cmd_getconf(parts: list) -> str:
+        confs = {
+            "LONG_BIT": "64",
+            "PAGE_SIZE": "4096",
+            "PAGESIZE": "4096",
+            "NPROCESSORS_ONLN": "4",
+            "NPROCESSORS_CONF": "4",
+            "_NPROCESSORS_ONLN": "4",
+        }
+        if len(parts) > 1 and parts[1] in confs:
+            return confs[parts[1]]
+        if len(parts) > 1:
+            return f"getconf: Unrecognized variable `{parts[1]}'"
+        return "Usage: getconf [-v specification] variable_name [pathname]"
 
     # ── Helpers ──────────────────────────────────────
 

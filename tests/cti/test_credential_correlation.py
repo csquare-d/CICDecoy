@@ -156,7 +156,7 @@ class TestCredentialCorrelation:
         assert reuse_payload["event_type"] == "honeytoken.credential_reuse"
         assert reuse_payload["severity"] == "critical"
         assert reuse_payload["data"]["username"] == "deploy-bot"
-        assert reuse_payload["data"]["password_hash"] == pw_hash
+        assert reuse_payload["data"]["credential_id"] == pw_hash
         assert "credential_reuse" in reuse_subject
 
     @pytest.mark.asyncio

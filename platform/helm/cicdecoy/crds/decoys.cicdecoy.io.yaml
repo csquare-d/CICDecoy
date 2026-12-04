@@ -98,7 +98,7 @@ spec:
                               maximum: 2.0
                     scripted:
                       type: object
-                      description: "Tier 2 scripted response configuration"
+                      description: "Tier 2 scripted response configuration (reserved — not yet implemented)"
                       properties:
                         responseSet:
                           type: string
@@ -115,7 +115,7 @@ spec:
                                 type: string
                     scriptedResponses:
                       type: string
-                      description: "ConfigMap ref for scripted response DB (alternative to inline scripted block)"
+                      description: "ConfigMap ref for scripted response DB (reserved — not yet implemented)"
                 identity:
                   type: object
                   properties:
@@ -220,7 +220,7 @@ spec:
                   properties:
                     expose:
                       type: string
-                      enum: [clusterip, nodeport, loadbalancer, hostport]
+                      enum: [clusterip, nodeport, loadbalancer]
                     nodePort:
                       type: integer
                     allowEgressCIDRs:

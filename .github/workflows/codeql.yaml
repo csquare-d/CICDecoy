@@ -41,7 +41,7 @@ jobs:
           - language: go
             setup: actions/setup-go@v5
             version-key: go-version
-            version-value: "1.22"
+            version-value: "1.25"
 
     steps:
       - name: Checkout repository

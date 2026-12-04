@@ -23,9 +23,7 @@ if "metrics" in sys.modules:
 _ROOT_CONFTEST = Path(__file__).resolve().parents[1] / "conftest.py"
 import importlib.util  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location(
-    "_cicdecoy_root_conftest", _ROOT_CONFTEST
-)
+_spec = importlib.util.spec_from_file_location("_cicdecoy_root_conftest", _ROOT_CONFTEST)
 _root = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_root)
 

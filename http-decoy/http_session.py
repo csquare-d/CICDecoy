@@ -18,8 +18,10 @@ from fastapi import Request, Response
 from itsdangerous import BadSignature, URLSafeSerializer
 
 try:
-    from metrics import SESSION_DURATION
+    from metrics import ACTIVE_SESSIONS, CREDENTIALS_STORED, SESSION_DURATION
 except ImportError:
+    ACTIVE_SESSIONS = None
+    CREDENTIALS_STORED = None
     SESSION_DURATION = None  # Tests may not have metrics available
 
 COOKIE_NAME = "_sess"
@@ -82,8 +84,9 @@ class SessionTracker:
             if len(self._sessions) >= MAX_SESSIONS:
                 self._evict_stale()
                 if len(self._sessions) >= MAX_SESSIONS:
-                    # Still at capacity after eviction — reject
-                    return session_id, {
+                    # Still at capacity after eviction — store a rate-limited
+                    # session so credential recording and events still work.
+                    session_data = {
                         "session_id": session_id,
                         "source_ip": source_ip,
                         "user_agent": request.headers.get("user-agent", "")[:512],
@@ -93,11 +96,17 @@ class SessionTracker:
                         "credentials_submitted": [],
                         "_rate_limited": True,
                     }
+                    self._sessions[session_id] = session_data
+                    self._last_activity[session_id] = time.monotonic()
+                    self._created_at[session_id] = time.monotonic()
+                    return session_id, session_data
 
             # Enforce per-IP session limit
             if self._sessions_per_ip.get(source_ip, 0) >= MAX_SESSIONS_PER_IP:
-                # Return a dummy session to avoid creating unbounded state
-                return session_id, {
+                # Store a rate-limited session so credential recording and
+                # events still work — rate-limited sessions are still
+                # valuable intelligence.
+                session_data = {
                     "session_id": session_id,
                     "source_ip": source_ip,
                     "user_agent": request.headers.get("user-agent", "")[:512],
@@ -107,6 +116,11 @@ class SessionTracker:
                     "credentials_submitted": [],
                     "_rate_limited": True,
                 }
+                self._sessions[session_id] = session_data
+                self._last_activity[session_id] = time.monotonic()
+                self._created_at[session_id] = time.monotonic()
+                self._sessions_per_ip[source_ip] = self._sessions_per_ip.get(source_ip, 0) + 1
+                return session_id, session_data
 
             session_data = {
                 "session_id": session_id,
@@ -121,6 +135,8 @@ class SessionTracker:
             self._last_activity[session_id] = time.monotonic()
             self._created_at[session_id] = time.monotonic()
             self._sessions_per_ip[source_ip] = self._sessions_per_ip.get(source_ip, 0) + 1
+            if ACTIVE_SESSIONS is not None:
+                ACTIVE_SESSIONS.set(len(self._sessions))
             return session_id, session_data
 
     def set_cookie(self, response: Response, session_id: str) -> Response:
@@ -147,13 +163,17 @@ class SessionTracker:
                 return  # Cap at 1000 credentials per session
             if self._total_credentials >= _GLOBAL_CREDENTIAL_CAP:
                 return  # Global credential cap reached
-            session["credentials_submitted"].append({
-                "username": username,
-                "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
-                "portal": portal,
-                "timestamp": datetime.now(UTC).isoformat(),
-            })
+            session["credentials_submitted"].append(
+                {
+                    "username": username,
+                    "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
+                    "portal": portal,
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+            )
             self._total_credentials += 1
+            if CREDENTIALS_STORED is not None:
+                CREDENTIALS_STORED.set(self._total_credentials)
 
     async def mark_seen(self, session_id: str) -> bool:
         """Mark session as seen. Returns True if this was the FIRST time (was unseen)."""
@@ -173,30 +193,32 @@ class SessionTracker:
             if session is not None:
                 session["requests"] += 1
 
-    def store_csrf_token(self, session_id: str, token: str) -> None:
+    async def store_csrf_token(self, session_id: str, token: str) -> None:
         """Store a CSRF token in the session data."""
-        session = self._sessions.get(session_id)
-        if session is not None:
-            session["_csrf_token"] = token
+        async with self._lock:
+            session = self._sessions.get(session_id)
+            if session is not None:
+                session["_csrf_token"] = token
 
-    def validate_csrf_token(self, session_id: str, token: str) -> bool:
+    async def validate_csrf_token(self, session_id: str, token: str) -> bool:
         """Validate a CSRF token using constant-time comparison.
 
         Returns False if the session is not found or the token doesn't match.
         After successful validation the token is consumed so it cannot be
         replayed; the next page load will generate a fresh one.
         """
-        session = self._sessions.get(session_id)
-        if session is None:
-            return False
-        stored = session.get("_csrf_token")
-        if stored is None:
-            return False
-        valid = secrets.compare_digest(stored, token)
-        if valid:
-            # Invalidate token after use — next page load generates a fresh one
-            del session["_csrf_token"]
-        return valid
+        async with self._lock:
+            session = self._sessions.get(session_id)
+            if session is None:
+                return False
+            stored = session.get("_csrf_token")
+            if stored is None:
+                return False
+            valid = secrets.compare_digest(stored, token)
+            if valid:
+                # Invalidate token after use — next page load generates a fresh one
+                del session["_csrf_token"]
+            return valid
 
     @property
     def active_sessions(self) -> int:
@@ -210,10 +232,7 @@ class SessionTracker:
     def _evict_stale(self):
         """Remove sessions that have been idle longer than SESSION_TTL."""
         now = time.monotonic()
-        stale = [
-            sid for sid, last in self._last_activity.items()
-            if now - last > SESSION_TTL
-        ]
+        stale = [sid for sid, last in self._last_activity.items() if now - last > SESSION_TTL]
         for sid in stale:
             created = self._created_at.get(sid)
             if SESSION_DURATION is not None and created is not None:
@@ -249,6 +268,9 @@ class SessionTracker:
                     self._sessions_per_ip[source_ip] -= 1
                     if self._sessions_per_ip[source_ip] <= 0:
                         del self._sessions_per_ip[source_ip]
+
+        if ACTIVE_SESSIONS is not None:
+            ACTIVE_SESSIONS.set(len(self._sessions))
 
     def _decrement_ip_count(self, session_id: str) -> None:
         """Decrement the per-IP session counter when a session is evicted."""
