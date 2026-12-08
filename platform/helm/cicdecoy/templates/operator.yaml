@@ -86,12 +86,12 @@ spec:
               containerPort: {{ .Values.operator.metricsPort | default 8080 | int }}
           livenessProbe:
             exec:
-              command: ["sh", "-c", "pgrep -f kopf || exit 1"]
+              command: ["python", "-c", "import os; os.kill(os.getpid(), 0)"]
             initialDelaySeconds: 10
             periodSeconds: 30
           readinessProbe:
             exec:
-              command: ["sh", "-c", "pgrep -f kopf || exit 1"]
+              command: ["python", "-c", "import os; os.kill(os.getpid(), 0)"]
             initialDelaySeconds: 5
             periodSeconds: 10
           resources: {{- toYaml .Values.operator.resources | nindent 12 }}

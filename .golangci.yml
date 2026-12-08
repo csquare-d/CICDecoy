@@ -20,22 +20,21 @@ linters:
     - gosec
   disable:
     - depguard
-
-settings:
-  gocritic:
-    enabled-tags:
-      - diagnostic
-      - performance
-    disabled-checks:
-      - hugeParam
-  revive:
-    rules:
-      - name: exported
-        disabled: true
-  gosec:
-    excludes:
-      - G104
-      - G304
+  settings:
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+      disabled-checks:
+        - hugeParam
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+    gosec:
+      excludes:
+        - G104
+        - G304
 
 issues:
   max-issues-per-linter: 20
