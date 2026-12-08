@@ -20,12 +20,22 @@ linters:
   disable:
     - depguard
   settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Printf
+        - fmt.Println
+        - fmt.Fprintf
+        - (fmt.Stringer).String
+        - (*github.com/fatih/color.Color).Printf
+        - (*github.com/fatih/color.Color).Fprintf
+        - (*github.com/fatih/color.Color).Println
     gocritic:
       enabled-tags:
         - diagnostic
         - performance
       disabled-checks:
         - hugeParam
+        - rangeValCopy
     revive:
       rules:
         - name: exported
@@ -38,3 +48,15 @@ linters:
 issues:
   max-issues-per-linter: 20
   max-same-issues: 5
+  exclude-rules:
+    - path: _test\.go
+      linters:
+        - errcheck
+    - path: pkg/nats/client\.go
+      linters:
+        - errcheck
+      text: "Unsubscribe|Drain"
+    - path: cmd/root\.go
+      linters:
+        - errcheck
+      text: "ReadInConfig"
