@@ -63,6 +63,7 @@ spec:
                 nats stream ls --server="$NATS_SERVER" 2>/dev/null && break
                 sleep 2
               done
+              exit 0
       containers:
         - name: init
           image: natsio/nats-box:0.19.3
