@@ -24,7 +24,7 @@ spec:
           command: ['sh', '-c']
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+            readOnlyRootFilesystem: false
             runAsNonRoot: true
             runAsUser: 65532
             capabilities:
@@ -69,7 +69,7 @@ spec:
           command: ["/bin/sh", "-c"]
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+            readOnlyRootFilesystem: false
             runAsNonRoot: true
             runAsUser: 65532
             capabilities:
