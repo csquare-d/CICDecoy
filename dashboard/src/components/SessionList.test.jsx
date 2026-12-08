@@ -99,7 +99,7 @@ describe("SessionList", () => {
         compact={true}
         activeId="sess-001"
         onSelect={() => {}}
-      />
+      />,
     );
     expect(screen.getByText("192.168.1.100")).toBeInTheDocument();
     expect(screen.getByText("root")).toBeInTheDocument();
@@ -110,12 +110,7 @@ describe("SessionList", () => {
 
   it("shows KC flag in compact mode for kill chain sessions", () => {
     render(
-      <SessionList
-        sessions={SAMPLE_SESSIONS}
-        compact={true}
-        activeId={null}
-        onSelect={() => {}}
-      />
+      <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={() => {}} />,
     );
     expect(screen.getByText("KC")).toBeInTheDocument();
   });
@@ -123,12 +118,7 @@ describe("SessionList", () => {
   it("calls onSelect when compact item is clicked", () => {
     const onSelect = vi.fn();
     render(
-      <SessionList
-        sessions={SAMPLE_SESSIONS}
-        compact={true}
-        activeId={null}
-        onSelect={onSelect}
-      />
+      <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={onSelect} />,
     );
     fireEvent.click(screen.getByText("192.168.1.100"));
     expect(onSelect).toHaveBeenCalledWith("sess-001");
@@ -141,23 +131,18 @@ describe("SessionList", () => {
         compact={true}
         activeId="sess-001"
         onSelect={() => {}}
-      />
+      />,
     );
     const items = container.querySelectorAll("div > div");
     const activeItem = Array.from(items).find(
-      (el) => el.style.borderLeft && el.style.borderLeft.includes("var(--green)")
+      (el) => el.style.borderLeft && el.style.borderLeft.includes("var(--green)"),
     );
     expect(activeItem).toBeTruthy();
   });
 
   it("renders correct command count for each session", () => {
     render(
-      <SessionList
-        sessions={SAMPLE_SESSIONS}
-        compact={true}
-        activeId={null}
-        onSelect={() => {}}
-      />
+      <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={() => {}} />,
     );
     expect(screen.getByText("12 cmds")).toBeInTheDocument();
     expect(screen.getByText("3 cmds")).toBeInTheDocument();

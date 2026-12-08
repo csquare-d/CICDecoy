@@ -1,13 +1,21 @@
 const s = {
   footer: {
-    padding: "8px 20px", borderTop: "1px solid var(--border)",
-    display: "flex", justifyContent: "space-between",
-    fontSize: 9, color: "var(--border-light)", letterSpacing: "0.06em",
+    padding: "8px 20px",
+    borderTop: "1px solid var(--border)",
+    display: "flex",
+    justifyContent: "space-between",
+    fontSize: 9,
+    color: "var(--border-light)",
+    letterSpacing: "0.06em",
   },
   dot: (on) => ({
-    display: "inline-block", width: 5, height: 5, borderRadius: "50%",
+    display: "inline-block",
+    width: 5,
+    height: 5,
+    borderRadius: "50%",
     backgroundColor: on ? "var(--green)" : "var(--text-muted)",
-    margin: "0 3px", verticalAlign: "middle",
+    margin: "0 3px",
+    verticalAlign: "middle",
   }),
 };
 

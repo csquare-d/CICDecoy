@@ -17,7 +17,7 @@ describe("SeverityBadge", () => {
       const { container } = render(<SeverityBadge severity={severity} />);
       expect(container.querySelector("span")).toBeInTheDocument();
       expect(screen.getByText(severity)).toBeInTheDocument();
-    }
+    },
   );
 
   it("falls back to info when severity is null", () => {

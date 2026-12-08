@@ -1,15 +1,24 @@
 const s = {
   card: {
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
-    borderRadius: 6, padding: "14px 12px", textAlign: "center",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    padding: "14px 12px",
+    textAlign: "center",
   },
   value: (accent) => ({
-    fontSize: 28, fontWeight: 200, fontFamily: "var(--mono)",
-    color: accent || "var(--text)", lineHeight: 1,
+    fontSize: 28,
+    fontWeight: 200,
+    fontFamily: "var(--mono)",
+    color: accent || "var(--text)",
+    lineHeight: 1,
   }),
   label: {
-    fontSize: 10, fontWeight: 600, letterSpacing: "0.1em",
-    color: "var(--text-dim)", marginTop: 4,
+    fontSize: 10,
+    fontWeight: 600,
+    letterSpacing: "0.1em",
+    color: "var(--text-dim)",
+    marginTop: 4,
   },
   sub: { fontSize: 10, color: "var(--text-muted)", marginTop: 2 },
 };

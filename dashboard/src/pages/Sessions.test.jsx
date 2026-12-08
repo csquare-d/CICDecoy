@@ -9,7 +9,7 @@ vi.mock("../api/client", () => ({
       session_id: "sess-001",
       summary: { decoy_name: "hp-alpha", source_ip: "1.2.3.4" },
       events: [],
-    })
+    }),
   ),
   getApiKey: vi.fn(() => "test-key"),
   setApiKey: vi.fn(),

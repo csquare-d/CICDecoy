@@ -82,7 +82,7 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: always()
-        uses: codecov/codecov-action@ad3126e916f78f00edff4ed0317cf185271ccc2d # v5
+        uses: codecov/codecov-action@v5
         with:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -152,7 +152,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
-          version: v1.66
+          version: v2.15.0
           working-directory: ${{ matrix.module }}
           args: --config ${{ github.workspace }}/.golangci.yml
 
@@ -194,7 +194,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
-          version: v1.66
+          version: v2.15.0
           working-directory: adapters
           args: --config ${{ github.workspace }}/.golangci.yml
 

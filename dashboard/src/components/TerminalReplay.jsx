@@ -15,68 +15,123 @@ const GAP_THRESHOLD_MS = 5000;
 
 const sty = {
   container: {
-    display: "flex", flexDirection: "column", height: "100%",
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
-    borderRadius: 6, overflow: "hidden", animation: "slideIn 0.25s ease",
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    overflow: "hidden",
+    animation: "slideIn 0.25s ease",
   },
   header: {
-    padding: "10px 14px", borderBottom: "1px solid var(--border)",
-    display: "flex", justifyContent: "space-between", alignItems: "flex-start",
+    padding: "10px 14px",
+    borderBottom: "1px solid var(--border)",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     flexShrink: 0,
   },
   title: { fontSize: 12, fontWeight: 600, color: "var(--text)" },
   titleDim: { fontWeight: 400, color: "var(--text-muted)", marginLeft: 6, fontSize: 11 },
   meta: {
-    display: "flex", gap: 14, marginTop: 6, flexWrap: "wrap",
-    fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)",
+    display: "flex",
+    gap: 14,
+    marginTop: 6,
+    flexWrap: "wrap",
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-dim)",
   },
   metaVal: { color: "var(--text)" },
   closeBtn: {
-    background: "none", border: "1px solid var(--border-light)",
-    color: "var(--text-dim)", padding: "3px 10px", borderRadius: 3,
-    fontFamily: "var(--mono)", fontSize: 10, cursor: "pointer",
-    transition: "all 0.15s", flexShrink: 0, marginLeft: 10,
+    background: "none",
+    border: "1px solid var(--border-light)",
+    color: "var(--text-dim)",
+    padding: "3px 10px",
+    borderRadius: 3,
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    cursor: "pointer",
+    transition: "all 0.15s",
+    flexShrink: 0,
+    marginLeft: 10,
   },
   statsStrip: {
-    display: "flex", gap: 1, background: "var(--border)",
-    borderBottom: "1px solid var(--border)", flexShrink: 0,
+    display: "flex",
+    gap: 1,
+    background: "var(--border)",
+    borderBottom: "1px solid var(--border)",
+    flexShrink: 0,
   },
   stat: { flex: 1, background: "var(--bg-panel)", padding: "8px 12px", textAlign: "center" },
   statVal: (accent) => ({
-    fontFamily: "var(--mono)", fontSize: 16, fontWeight: 600,
-    color: accent || "var(--text)", lineHeight: 1,
+    fontFamily: "var(--mono)",
+    fontSize: 16,
+    fontWeight: 600,
+    color: accent || "var(--text)",
+    lineHeight: 1,
   }),
   statLabel: {
-    fontSize: 9, color: "var(--text-dim)", textTransform: "uppercase",
-    letterSpacing: "0.8px", marginTop: 3,
+    fontSize: 9,
+    color: "var(--text-dim)",
+    textTransform: "uppercase",
+    letterSpacing: "0.8px",
+    marginTop: 3,
   },
   phases: {
-    display: "flex", gap: 4, flexWrap: "wrap", padding: "8px 14px",
-    borderBottom: "1px solid var(--border)", background: "var(--bg-panel)", flexShrink: 0,
+    display: "flex",
+    gap: 4,
+    flexWrap: "wrap",
+    padding: "8px 14px",
+    borderBottom: "1px solid var(--border)",
+    background: "var(--bg-panel)",
+    flexShrink: 0,
   },
   terminal: {
-    flex: 1, overflowY: "auto", background: "var(--term-bg)",
-    padding: "12px 14px", fontFamily: "var(--mono)", fontSize: 11, lineHeight: 1.65,
+    flex: 1,
+    overflowY: "auto",
+    background: "var(--term-bg)",
+    padding: "12px 14px",
+    fontFamily: "var(--mono)",
+    fontSize: 11,
+    lineHeight: 1.65,
   },
   divider: { color: "var(--text-muted)", marginBottom: 8, fontSize: 10, opacity: 0.5 },
 };
 
 function fmtTime(iso) {
   return new Date(iso).toLocaleTimeString("en-US", {
-    hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   });
 }
 
 function techStr(arr) {
   if (!arr || arr.length === 0) return "";
-  return arr.map((t) => (typeof t === "object" ? t.technique_id : t)).filter(Boolean).join(", ");
+  return arr
+    .map((t) => (typeof t === "object" ? t.technique_id : t))
+    .filter(Boolean)
+    .join(", ");
 }
 
 // ── Terminal line sub-components ─────────────────────
 
 function GapIndicator({ deltaMs }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0", fontSize: 9, color: "var(--text-muted)", opacity: 0.4 }}>
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        margin: "6px 0",
+        fontSize: 9,
+        color: "var(--text-muted)",
+        opacity: 0.4,
+      }}
+    >
       <div style={{ flex: 1, borderTop: "1px dashed var(--border-light)" }} />
       {(deltaMs / 1000).toFixed(1)}s pause
       <div style={{ flex: 1, borderTop: "1px dashed var(--border-light)" }} />
@@ -86,11 +141,35 @@ function GapIndicator({ deltaMs }) {
 
 function LifecycleEvent({ time, color, label, detail }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 0", margin: "4px 0", fontSize: 10 }}>
-      <span style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: color, flexShrink: 0 }} />
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "4px 0",
+        margin: "4px 0",
+        fontSize: 10,
+      }}
+    >
+      <span
+        style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: color, flexShrink: 0 }}
+      />
       <span style={{ color: "#2a2f38" }}>[{time}]</span>
-      <span style={{ fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.5px", color }}>{label}</span>
-      {detail && <span style={{ color: "var(--text-dim)", fontFamily: "var(--mono)", fontSize: 10 }}>{detail}</span>}
+      <span
+        style={{
+          fontFamily: "var(--mono)",
+          textTransform: "uppercase",
+          letterSpacing: "0.5px",
+          color,
+        }}
+      >
+        {label}
+      </span>
+      {detail && (
+        <span style={{ color: "var(--text-dim)", fontFamily: "var(--mono)", fontSize: 10 }}>
+          {detail}
+        </span>
+      )}
     </div>
   );
 }
@@ -106,10 +185,15 @@ function CommandLine({ time, ip, cmd, severity, mitre }) {
       <span style={{ color: "var(--text-muted)" }}>$</span>{" "}
       <span style={{ color: "var(--green)" }}>{cmd}</span>
       {hasSev && (
-        <SeverityBadge severity={severity} style={{ marginLeft: 4, fontSize: 8, padding: "1px 4px" }} />
+        <SeverityBadge
+          severity={severity}
+          style={{ marginLeft: 4, fontSize: 8, padding: "1px 4px" }}
+        />
       )}
       {mitreIds && (
-        <span style={{ color: "var(--purple)", fontSize: 10, marginLeft: 6, opacity: 0.8 }}>{mitreIds}</span>
+        <span style={{ color: "var(--purple)", fontSize: 10, marginLeft: 6, opacity: 0.8 }}>
+          {mitreIds}
+        </span>
       )}
     </div>
   );
@@ -119,7 +203,9 @@ function ResponseBlock({ text }) {
   if (!text || text === "...") return null;
   return (
     <div style={{ marginBottom: 1 }}>
-      <span style={{ color: "#636e7b", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{text}</span>
+      <span style={{ color: "#636e7b", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+        {text}
+      </span>
     </div>
   );
 }
@@ -139,11 +225,16 @@ export default function TerminalReplay({ data, onClose }) {
 
   const sevAccent =
     summary.max_severity === "critical" || summary.max_severity === "high"
-      ? "var(--red)" : summary.max_severity === "medium" ? "var(--amber)" : null;
+      ? "var(--red)"
+      : summary.max_severity === "medium"
+        ? "var(--amber)"
+        : null;
 
   const phaseObjs = phases.map((p) => ({
     phase: p,
-    techniques: techs.filter((t) => t.tactic === p).map((t) => ({ id: t.technique_id, name: t.technique_name })),
+    techniques: techs
+      .filter((t) => t.tactic === p)
+      .map((t) => ({ id: t.technique_id, name: t.technique_name })),
   }));
 
   return (
@@ -156,13 +247,26 @@ export default function TerminalReplay({ data, onClose }) {
             <span style={sty.titleDim}>session {data?.session_id}</span>
           </div>
           <div style={sty.meta}>
-            <span>IP: <span style={sty.metaVal}>{summary.source_ip || "--"}</span></span>
-            <span>User: <span style={sty.metaVal}>{summary.username || "--"}</span></span>
-            <span>Tier: <span style={sty.metaVal}>{summary.decoy_tier || "--"}</span></span>
-            <span>Phase: <span style={{ color: "var(--purple)" }}>{phases.length > 0 ? phases[phases.length - 1] : "--"}</span></span>
+            <span>
+              IP: <span style={sty.metaVal}>{summary.source_ip || "--"}</span>
+            </span>
+            <span>
+              User: <span style={sty.metaVal}>{summary.username || "--"}</span>
+            </span>
+            <span>
+              Tier: <span style={sty.metaVal}>{summary.decoy_tier || "--"}</span>
+            </span>
+            <span>
+              Phase:{" "}
+              <span style={{ color: "var(--purple)" }}>
+                {phases.length > 0 ? phases[phases.length - 1] : "--"}
+              </span>
+            </span>
           </div>
         </div>
-        <button style={sty.closeBtn} onClick={onClose}>ESC</button>
+        <button style={sty.closeBtn} onClick={onClose}>
+          ESC
+        </button>
       </div>
 
       {/* Stats strip */}
@@ -205,20 +309,37 @@ export default function TerminalReplay({ data, onClose }) {
           // Lifecycle events
           if (etype === "connection.new") {
             elements.push(
-              <LifecycleEvent key={`ev-${i}`} time={timeStr} color="var(--blue)" label="connection opened" detail={ev.source_ip} />
+              <LifecycleEvent
+                key={`ev-${i}`}
+                time={timeStr}
+                color="var(--blue)"
+                label="connection opened"
+                detail={ev.source_ip}
+              />,
             );
             return elements;
           }
           if (etype === "auth.success") {
             const user = ev.raw_data?.username || ev.raw_data?.user || summary.username || "";
             elements.push(
-              <LifecycleEvent key={`ev-${i}`} time={timeStr} color="var(--green)" label="authenticated" detail={user} />
+              <LifecycleEvent
+                key={`ev-${i}`}
+                time={timeStr}
+                color="var(--green)"
+                label="authenticated"
+                detail={user}
+              />,
             );
             return elements;
           }
           if (etype === "session.end" || etype === "session.close") {
             elements.push(
-              <LifecycleEvent key={`ev-${i}`} time={timeStr} color="var(--text-muted)" label="session closed" />
+              <LifecycleEvent
+                key={`ev-${i}`}
+                time={timeStr}
+                color="var(--text-muted)"
+                label="session closed"
+              />,
             );
             return elements;
           }
@@ -238,9 +359,12 @@ export default function TerminalReplay({ data, onClose }) {
             elements.push(
               <CommandLine
                 key={`cmd-${i}`}
-                time={timeStr} ip={ip} cmd={cmd}
-                severity={ev.severity} mitre={ev.mitre_techniques}
-              />
+                time={timeStr}
+                ip={ip}
+                cmd={cmd}
+                severity={ev.severity}
+                mitre={ev.mitre_techniques}
+              />,
             );
 
             // Inline response on same event
@@ -253,7 +377,12 @@ export default function TerminalReplay({ data, onClose }) {
 
           // Generic event
           elements.push(
-            <LifecycleEvent key={`ev-${i}`} time={timeStr} color="var(--text-muted)" label={etype} />
+            <LifecycleEvent
+              key={`ev-${i}`}
+              time={timeStr}
+              color="var(--text-muted)"
+              label={etype}
+            />,
           );
           return elements;
         })}

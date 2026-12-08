@@ -19,79 +19,157 @@ const s = {
   statsRow: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 16 },
   twoCol: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 },
   panel: {
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
-    borderRadius: 6, padding: 14, overflow: "hidden",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    padding: 14,
+    overflow: "hidden",
   },
   panelTitle: {
-    fontSize: 10, fontWeight: 700, letterSpacing: "0.1em",
-    color: "var(--text-dim)", marginBottom: 12,
-    display: "flex", justifyContent: "space-between", alignItems: "center",
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.1em",
+    color: "var(--text-dim)",
+    marginBottom: 12,
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   panelBody: { maxHeight: 360, overflowY: "auto" },
   // Kill chain session
   kcSession: {
-    padding: "12px 0", borderBottom: "1px solid var(--border)",
-    cursor: "pointer", transition: "background 0.1s",
+    padding: "12px 0",
+    borderBottom: "1px solid var(--border)",
+    cursor: "pointer",
+    transition: "background 0.1s",
   },
-  kcHeader: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  kcHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
   kcMeta: { fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-dim)" },
   kcMetaStrong: { color: "var(--text)", fontWeight: 600 },
   kcStats: {
-    display: "flex", gap: 14, fontFamily: "var(--mono)", fontSize: 10,
-    color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.5px",
+    display: "flex",
+    gap: 14,
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-muted)",
+    textTransform: "uppercase",
+    letterSpacing: "0.5px",
   },
   // Top IP row
   ipRow: {
-    display: "grid", gridTemplateColumns: "130px 1fr 50px 60px",
-    gap: 8, padding: "6px 0", fontSize: 11, alignItems: "center",
+    display: "grid",
+    gridTemplateColumns: "130px 1fr 50px 60px",
+    gap: 8,
+    padding: "6px 0",
+    fontSize: 11,
+    alignItems: "center",
     borderBottom: "1px solid rgba(28,28,30,0.4)",
   },
   ipAddr: { fontFamily: "var(--mono)", fontSize: 11, color: "var(--text)" },
   barBg: { height: 6, background: "var(--bg)", borderRadius: 3, overflow: "hidden" },
   ipBar: (pct) => ({
-    height: "100%", borderRadius: 3, width: `${pct}%`,
+    height: "100%",
+    borderRadius: 3,
+    width: `${pct}%`,
     background: "linear-gradient(90deg, var(--cyan), var(--blue))",
     transition: "width 0.6s ease",
   }),
-  ipCount: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)", textAlign: "right" },
+  ipCount: {
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-dim)",
+    textAlign: "right",
+  },
   // Engage row
   engRow: {
-    display: "grid", gridTemplateColumns: "1fr 160px 60px 140px",
-    gap: 8, padding: "6px 0", fontSize: 11, alignItems: "center",
+    display: "grid",
+    gridTemplateColumns: "1fr 160px 60px 140px",
+    gap: 8,
+    padding: "6px 0",
+    fontSize: 11,
+    alignItems: "center",
     borderBottom: "1px solid rgba(28,28,30,0.4)",
   },
   engTech: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--purple)" },
   engActivity: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)" },
   effBarBg: {
-    width: 80, height: 6, background: "var(--bg)",
-    borderRadius: 3, overflow: "hidden", display: "inline-block", verticalAlign: "middle",
+    width: 80,
+    height: 6,
+    background: "var(--bg)",
+    borderRadius: 3,
+    overflow: "hidden",
+    display: "inline-block",
+    verticalAlign: "middle",
   },
   effBar: (pct, color) => ({
-    display: "block", height: "100%", borderRadius: 3, width: `${pct}%`, background: color,
+    display: "block",
+    height: "100%",
+    borderRadius: 3,
+    width: `${pct}%`,
+    background: color,
     transition: "width 0.6s ease",
   }),
   effVal: (color) => ({ fontFamily: "var(--mono)", fontSize: 10, marginLeft: 6, color }),
   // Geo row
   geoRow: {
-    display: "grid", gridTemplateColumns: "30px 90px 1fr 50px 44px 60px",
-    gap: 8, padding: "6px 0", fontSize: 11, alignItems: "center",
+    display: "grid",
+    gridTemplateColumns: "30px 90px 1fr 50px 44px 60px",
+    gap: 8,
+    padding: "6px 0",
+    fontSize: 11,
+    alignItems: "center",
     borderBottom: "1px solid rgba(28,28,30,0.4)",
   },
   geoCode: { fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--cyan)" },
-  geoName: { fontSize: 10, color: "var(--text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  geoVal: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-muted)", textAlign: "right" },
+  geoName: {
+    fontSize: 10,
+    color: "var(--text-dim)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  geoVal: {
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-muted)",
+    textAlign: "right",
+  },
   // Histogram
   histWrap: { padding: "4px 0" },
   histSummary: {
-    display: "flex", gap: 20, paddingBottom: 10, marginBottom: 8,
+    display: "flex",
+    gap: 20,
+    paddingBottom: 10,
+    marginBottom: 8,
     borderBottom: "1px solid rgba(28,28,30,0.4)",
   },
   histStat: { fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-dim)" },
   histStatStrong: { color: "var(--text)", fontWeight: 600 },
-  histRow: { display: "grid", gridTemplateColumns: "52px 1fr 36px", gap: 10, alignItems: "center", height: 26 },
-  histLabel: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)", textAlign: "right" },
+  histRow: {
+    display: "grid",
+    gridTemplateColumns: "52px 1fr 36px",
+    gap: 10,
+    alignItems: "center",
+    height: 26,
+  },
+  histLabel: {
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-dim)",
+    textAlign: "right",
+  },
   histBarBg: { height: 10, background: "var(--bg)", borderRadius: 5, overflow: "hidden" },
-  histCount: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)", textAlign: "right" },
+  histCount: {
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text-dim)",
+    textAlign: "right",
+  },
   empty: { padding: "30px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 11 },
 };
 
@@ -115,7 +193,11 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
     <div style={s.page}>
       {/* Stats row */}
       <div style={s.statsRow}>
-        <StatCard label="KILL CHAINS DETECTED" value={kcSessions.length} accent={kcSessions.length > 0 ? "var(--red)" : "var(--text-dim)"} />
+        <StatCard
+          label="KILL CHAINS DETECTED"
+          value={kcSessions.length}
+          accent={kcSessions.length > 0 ? "var(--red)" : "var(--text-dim)"}
+        />
         <StatCard label="UNIQUE ATTACKER IPs" value={ips.length} accent="var(--orange)" />
         <StatCard label="COUNTRIES (7D)" value={countries.length} accent="var(--cyan)" />
       </div>
@@ -128,7 +210,9 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
             <span style={{ color: "var(--text-muted)" }}>{kcSessions.length} sessions</span>
           </div>
           <div style={s.panelBody}>
-            {kcSessions.length === 0 && <div style={s.empty}>No kill chain sessions detected yet</div>}
+            {kcSessions.length === 0 && (
+              <div style={s.empty}>No kill chain sessions detected yet</div>
+            )}
             {kcSessions.map((session) => (
               <div
                 key={session.session_id}
@@ -167,10 +251,20 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
               const maxEv = Math.max(...ips.map((ip) => ip.events), 1);
               return ips.map((ip, i) => (
                 <div key={i} style={s.ipRow}>
-                  <span style={{ ...s.ipAddr, color: ip.max_severity === "critical" || ip.max_severity === "high" ? "var(--red)" : "var(--text)" }}>
+                  <span
+                    style={{
+                      ...s.ipAddr,
+                      color:
+                        ip.max_severity === "critical" || ip.max_severity === "high"
+                          ? "var(--red)"
+                          : "var(--text)",
+                    }}
+                  >
                     {ip.source_ip}
                   </span>
-                  <div style={s.barBg}><div style={s.ipBar((ip.events / maxEv) * 100)} /></div>
+                  <div style={s.barBg}>
+                    <div style={s.ipBar((ip.events / maxEv) * 100)} />
+                  </div>
                   <span style={s.ipCount}>{ip.events} evt</span>
                   <span style={s.ipCount}>{ip.sessions} sess</span>
                 </div>
@@ -188,14 +282,28 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
             {engageData.length === 0 && <div style={s.empty}>No Engage data yet</div>}
             {engageData.slice(0, 15).map((e, i) => {
               const pct = Math.round(e.effectiveness * 100);
-              const color = e.effectiveness > 0.7 ? "var(--green)" : e.effectiveness > 0.4 ? "var(--amber)" : "var(--red)";
+              const color =
+                e.effectiveness > 0.7
+                  ? "var(--green)"
+                  : e.effectiveness > 0.4
+                    ? "var(--amber)"
+                    : "var(--red)";
               return (
                 <div key={i} style={s.engRow}>
-                  <span style={s.engTech}>{e.technique_id} <span style={{ color: "var(--text-muted)" }}>{e.technique_name}</span></span>
+                  <span style={s.engTech}>
+                    {e.technique_id}{" "}
+                    <span style={{ color: "var(--text-muted)" }}>{e.technique_name}</span>
+                  </span>
                   <span style={s.engActivity}>{e.engage_activity}</span>
-                  <span style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)" }}>{e.times_observed}</span>
+                  <span
+                    style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)" }}
+                  >
+                    {e.times_observed}
+                  </span>
                   <span>
-                    <span style={s.effBarBg}><span style={s.effBar(pct, color)} /></span>
+                    <span style={s.effBarBg}>
+                      <span style={s.effBar(pct, color)} />
+                    </span>
                     <span style={s.effVal(color)}>{pct}%</span>
                   </span>
                 </div>
@@ -220,7 +328,9 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
                   <div key={i} style={s.geoRow}>
                     <span style={s.geoCode}>{c.country_code}</span>
                     <span style={s.geoName}>{c.country_name}</span>
-                    <div style={s.barBg}><div style={s.ipBar((c.sessions / maxSess) * 100)} /></div>
+                    <div style={s.barBg}>
+                      <div style={s.ipBar((c.sessions / maxSess) * 100)} />
+                    </div>
                     <span style={s.geoVal}>{c.sessions} sess</span>
                     <span style={s.geoVal}>{c.unique_ips} IPs</span>
                     <span style={s.geoVal}>{formatDuration(c.avg_duration)}</span>
@@ -234,16 +344,25 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
           <div style={s.panel}>
             <div style={s.panelTitle}>
               SESSION DURATION
-              <span style={{ color: "var(--text-muted)" }}>{hist.total_sessions || 0} sessions</span>
+              <span style={{ color: "var(--text-muted)" }}>
+                {hist.total_sessions || 0} sessions
+              </span>
             </div>
             {buckets.length === 0 ? (
               <div style={s.empty}>No duration data yet</div>
             ) : (
               <div style={s.histWrap}>
                 <div style={s.histSummary}>
-                  <div style={s.histStat}><span style={s.histStatStrong}>{hist.total_sessions}</span> sessions</div>
-                  <div style={s.histStat}>avg <span style={s.histStatStrong}>{formatDuration(hist.avg_seconds)}</span></div>
-                  <div style={s.histStat}>median <span style={s.histStatStrong}>{formatDuration(hist.median_seconds)}</span></div>
+                  <div style={s.histStat}>
+                    <span style={s.histStatStrong}>{hist.total_sessions}</span> sessions
+                  </div>
+                  <div style={s.histStat}>
+                    avg <span style={s.histStatStrong}>{formatDuration(hist.avg_seconds)}</span>
+                  </div>
+                  <div style={s.histStat}>
+                    median{" "}
+                    <span style={s.histStatStrong}>{formatDuration(hist.median_seconds)}</span>
+                  </div>
                 </div>
                 {(() => {
                   const maxC = Math.max(...buckets.map((b) => b.count), 1);
@@ -251,7 +370,15 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
                     <div key={i} style={s.histRow}>
                       <div style={s.histLabel}>{b.label}</div>
                       <div style={s.histBarBg}>
-                        <div style={{ height: "100%", borderRadius: 5, width: `${(b.count / maxC) * 100}%`, background: histBarColor(b.lo), transition: "width 0.6s ease" }} />
+                        <div
+                          style={{
+                            height: "100%",
+                            borderRadius: 5,
+                            width: `${(b.count / maxC) * 100}%`,
+                            background: histBarColor(b.lo),
+                            transition: "width 0.6s ease",
+                          }}
+                        />
                       </div>
                       <div style={s.histCount}>{b.count}</div>
                     </div>

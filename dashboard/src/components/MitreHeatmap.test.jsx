@@ -3,9 +3,27 @@ import { render, screen } from "@testing-library/react";
 import MitreHeatmap from "./MitreHeatmap";
 
 const SAMPLE_TECHNIQUES = [
-  { technique_id: "T1059", technique_name: "Command and Scripting Interpreter", tactic: "execution", total: 15, actors: 3 },
-  { technique_id: "T1078", technique_name: "Valid Accounts", tactic: "persistence", total: 8, actors: 2 },
-  { technique_id: "T1021", technique_name: "Remote Services", tactic: "lateral-movement", total: 4, actors: 1 },
+  {
+    technique_id: "T1059",
+    technique_name: "Command and Scripting Interpreter",
+    tactic: "execution",
+    total: 15,
+    actors: 3,
+  },
+  {
+    technique_id: "T1078",
+    technique_name: "Valid Accounts",
+    tactic: "persistence",
+    total: 8,
+    actors: 2,
+  },
+  {
+    technique_id: "T1021",
+    technique_name: "Remote Services",
+    tactic: "lateral-movement",
+    total: 4,
+    actors: 1,
+  },
 ];
 
 describe("MitreHeatmap", () => {
