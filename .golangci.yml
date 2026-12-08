@@ -21,7 +21,7 @@ linters:
   disable:
     - depguard
 
-linters-settings:
+settings:
   gocritic:
     enabled-tags:
       - diagnostic
@@ -34,10 +34,9 @@ linters-settings:
         disabled: true
   gosec:
     excludes:
-      - G104  # unhandled errors (too noisy for initial rollout)
-      - G304  # file path from variable (intentional in CLI tools)
+      - G104
+      - G304
 
 issues:
-  exclude-use-default: true
   max-issues-per-linter: 20
   max-same-issues: 5

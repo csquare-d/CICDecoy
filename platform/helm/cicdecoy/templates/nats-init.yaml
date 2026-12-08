@@ -51,7 +51,7 @@ spec:
               until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
               # Wait for JetStream to be ready (retry nats stream ls)
               for i in $(seq 1 30); do
-                nats stream ls --server=nats://{{ include "cicdecoy.fullname" . }}-nats:4222 {{- if .Values.nats.auth.enabled }} --user "$NATS_TOKEN"{{- end }} 2>/dev/null && break
+                nats stream ls --server={{- if .Values.nats.auth.enabled }}nats://$NATS_TOKEN@{{ include "cicdecoy.fullname" . }}-nats:4222{{- else }}nats://{{ include "cicdecoy.fullname" . }}-nats:4222{{- end }} 2>/dev/null && break
                 sleep 2
               done
       containers:
@@ -86,12 +86,12 @@ spec:
               set -e
               API="http://{{ include "cicdecoy.fullname" . }}-nats:8222"
 
-              S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- if .Values.nats.auth.enabled }}
-              AUTH="--user $NATS_TOKEN"
+              S="nats://$NATS_TOKEN@{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- else }}
-              AUTH=""
+              S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- end }}
+              AUTH=""
 
               add_stream() {
                 echo "Creating stream: $1"
