@@ -30,14 +30,18 @@ spec:
             capabilities:
               drop:
                 - ALL
-          {{- if .Values.nats.auth.enabled }}
           env:
+          {{- if .Values.nats.auth.enabled }}
             - name: NATS_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cicdecoy.natsAuthSecretName" . }}
                   key: token
           {{- end }}
+            - name: XDG_CONFIG_HOME
+              value: /tmp
+            - name: XDG_DATA_HOME
+              value: /tmp
           resources:
             requests:
               cpu: 10m
@@ -50,8 +54,13 @@ spec:
               # Wait for NATS TCP
               until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
               # Wait for JetStream to be ready (retry nats stream ls)
+              {{- if .Values.nats.auth.enabled }}
+              NATS_SERVER="nats://${NATS_TOKEN}@{{ include "cicdecoy.fullname" . }}-nats:4222"
+              {{- else }}
+              NATS_SERVER="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
+              {{- end }}
               for i in $(seq 1 30); do
-                nats stream ls --server=nats://{{ include "cicdecoy.fullname" . }}-nats:4222 {{- if .Values.nats.auth.enabled }} --password "$NATS_TOKEN"{{- end }} 2>/dev/null && break
+                nats stream ls --server="$NATS_SERVER" 2>/dev/null && break
                 sleep 2
               done
       containers:
@@ -73,25 +82,29 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-          {{- if .Values.nats.auth.enabled }}
           env:
+          {{- if .Values.nats.auth.enabled }}
             - name: NATS_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cicdecoy.natsAuthSecretName" . }}
                   key: token
           {{- end }}
+            - name: XDG_CONFIG_HOME
+              value: /tmp
+            - name: XDG_DATA_HOME
+              value: /tmp
           args:
             - |
               set -e
               API="http://{{ include "cicdecoy.fullname" . }}-nats:8222"
 
-              S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- if .Values.nats.auth.enabled }}
-              AUTH="--password $NATS_TOKEN"
+              S="nats://${NATS_TOKEN}@{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- else }}
-              AUTH=""
+              S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- end }}
+              AUTH=""
 
               add_stream() {
                 echo "Creating stream: $1"

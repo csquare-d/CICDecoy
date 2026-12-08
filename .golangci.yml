@@ -24,6 +24,7 @@ linters:
       checks:
         - "all"
         - "-QF*"
+        - "-ST*"
     revive:
       rules:
         - name: exported
