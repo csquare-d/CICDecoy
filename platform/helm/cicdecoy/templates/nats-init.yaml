@@ -54,13 +54,14 @@ spec:
               # Wait for NATS TCP
               until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
               # Wait for JetStream to be ready (retry nats stream ls)
+              NATS_S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
               {{- if .Values.nats.auth.enabled }}
-              NATS_SERVER="nats://${NATS_TOKEN}@{{ include "cicdecoy.fullname" . }}-nats:4222"
+              NATS_AUTH="--user \"\" --password $NATS_TOKEN"
               {{- else }}
-              NATS_SERVER="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
+              NATS_AUTH=""
               {{- end }}
               for i in $(seq 1 30); do
-                nats stream ls --server="$NATS_SERVER" 2>/dev/null && break
+                nats stream ls -s "$NATS_S" $NATS_AUTH 2>/dev/null && break
                 sleep 2
               done
               exit 0
@@ -100,16 +101,16 @@ spec:
               set -e
               API="http://{{ include "cicdecoy.fullname" . }}-nats:8222"
 
-              {{- if .Values.nats.auth.enabled }}
-              S="nats://${NATS_TOKEN}@{{ include "cicdecoy.fullname" . }}-nats:4222"
-              {{- else }}
               S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
-              {{- end }}
+              {{- if .Values.nats.auth.enabled }}
+              AUTH="--user \"\" --password $NATS_TOKEN"
+              {{- else }}
               AUTH=""
+              {{- end }}
 
               add_stream() {
                 echo "Creating stream: $1"
-                nats -s $S $AUTH stream add "$1" \
+                nats -s "$S" $AUTH stream add "$1" \
                   --subjects="$2" --storage=file --retention=limits \
                   --max-age="$3" --max-bytes="$4" \
                   --discard=old --replicas=1 --defaults 2>&1 \
@@ -118,7 +119,7 @@ spec:
 
               add_consumer() {
                 echo "Creating consumer: $1/$2"
-                nats -s $S $AUTH consumer add "$1" "$2" \
+                nats -s "$S" $AUTH consumer add "$1" "$2" \
                   --filter="$3" --deliver="$4" --ack=explicit \
                   --max-deliver="$5" --max-pending="$6" \
                   --defaults 2>&1 \
@@ -146,7 +147,7 @@ spec:
               add_consumer PLATFORM        health-monitor            "cicdecoy.platform.health.>"   new 3 200
 
               echo "=== Done ==="
-              nats -s $S $AUTH stream ls 2>&1
+              nats -s "$S" $AUTH stream ls 2>&1
           volumeMounts:
             - name: tmp
               mountPath: /tmp
