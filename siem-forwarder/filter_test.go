@@ -159,19 +159,6 @@ func TestIncludeDecoys(t *testing.T) {
 		want  bool
 	}{
 		{"bastion-01", true},
-		{"bastion-dmz-01", false}, // filepath.Match doesn't match across path-like segments; "bastion-*" matches "bastion-" + anything without separator
-		{"web-prod-01", false},
-		{"db-01", false},
-	}
-
-	// Note: filepath.Match("bastion-*", "bastion-dmz-01") returns true
-	// because * matches any sequence of non-Separator characters.
-	// Since there's no path separator, it matches. Let me fix the expected values.
-	tests = []struct {
-		decoy string
-		want  bool
-	}{
-		{"bastion-01", true},
 		{"bastion-dmz-01", true}, // * matches any non-separator chars
 		{"web-prod-01", true},
 		{"db-01", false},

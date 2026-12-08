@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"time"
@@ -75,7 +76,7 @@ func (a *DionaeaAdapter) Start(ctx context.Context, events chan<- schema.Event) 
 	}
 	defer f.Close()
 
-	f.Seek(0, os.SEEK_END)
+	f.Seek(0, io.SeekEnd)
 
 	scanner := bufio.NewScanner(f)
 	for {

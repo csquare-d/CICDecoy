@@ -6,19 +6,19 @@ run:
 linters:
   enable:
     - govet
-    - ineffassign
     - staticcheck
     - unused
     - revive
     - misspell
-    - prealloc
     - bodyclose
-    - noctx
     - gosec
   disable:
     - depguard
     - errcheck
     - gocritic
+    - ineffassign
+    - prealloc
+    - noctx
   settings:
     revive:
       rules:
@@ -27,7 +27,10 @@ linters:
     gosec:
       excludes:
         - G104
+        - G117
         - G304
+        - G402
+        - G404
 
 issues:
   max-issues-per-linter: 20

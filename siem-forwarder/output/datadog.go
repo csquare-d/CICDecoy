@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -143,7 +144,7 @@ func (d *DatadogSink) Send(records []Record) []Result {
 		return results
 	}
 
-	req, err := http.NewRequest("POST", d.endpoint, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(context.Background(), "POST", d.endpoint, bytes.NewReader(payload))
 	if err != nil {
 		for _, idx := range validIndices {
 			results[idx] = Result{NATSMsg: records[idx].NATSMsg, Err: err}
