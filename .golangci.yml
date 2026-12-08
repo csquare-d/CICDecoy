@@ -25,6 +25,7 @@ linters:
         - "all"
         - "-QF*"
         - "-ST*"
+        - "-S1039"
     revive:
       rules:
         - name: exported

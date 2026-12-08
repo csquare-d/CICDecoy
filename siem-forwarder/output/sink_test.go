@@ -398,7 +398,7 @@ func TestElasticsearch_Send(t *testing.T) {
 		receivedBody = string(body)
 
 		// Return a successful bulk response
-		resp := fmt.Sprintf(`{"errors":false,"items":[{"index":{"status":201}},{"index":{"status":201}}]}`)
+		resp := `{"errors":false,"items":[{"index":{"status":201}},{"index":{"status":201}}]}`
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(200)
 		w.Write([]byte(resp))
