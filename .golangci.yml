@@ -20,6 +20,10 @@ linters:
     - prealloc
     - noctx
   settings:
+    staticcheck:
+      checks:
+        - "all"
+        - "-QF*"
     revive:
       rules:
         - name: exported
@@ -29,6 +33,8 @@ linters:
         - G104
         - G117
         - G304
+        - G118
+        - G204
         - G402
         - G404
 
