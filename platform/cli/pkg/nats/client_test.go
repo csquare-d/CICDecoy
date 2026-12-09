@@ -3,6 +3,7 @@ package nats
 import (
 	"context"
 	"testing"
+	"time"
 )
 
 // ── Client construction ─────────────────────────────────────
@@ -200,6 +201,57 @@ func TestHandler_NilData(t *testing.T) {
 
 	if receivedData != nil {
 		t.Errorf("expected nil data, got %v", receivedData)
+	}
+}
+
+// ── Connection options ──────────────────────────────────────
+
+// ── SubscribeCtx context cancellation ──────────────────────
+
+func TestSubscribeCtx_ContextCancellation(t *testing.T) {
+	// Connect to a real NATS server; skip if unavailable.
+	c, err := NewClient("nats://127.0.0.1:4222")
+	if err != nil {
+		t.Skip("NATS not available")
+	}
+	defer c.Close()
+
+	// If the connection isn't actually connected (RetryOnFailedConnect
+	// succeeds but the server is down), skip as well.
+	if !c.conn.IsConnected() {
+		t.Skip("NATS not available")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+
+	// Cancel the context after a short delay so SubscribeCtx unblocks.
+	go func() {
+		cancel()
+	}()
+
+	err = c.SubscribeCtx(ctx, "cicdecoy.test.cancel", func(subject string, data []byte) {})
+	if err != context.Canceled {
+		t.Errorf("SubscribeCtx returned %v, want context.Canceled", err)
+	}
+}
+
+func TestSubscribeCtx_ContextTimeout(t *testing.T) {
+	c, err := NewClient("nats://127.0.0.1:4222")
+	if err != nil {
+		t.Skip("NATS not available")
+	}
+	defer c.Close()
+
+	if !c.conn.IsConnected() {
+		t.Skip("NATS not available")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+
+	err = c.SubscribeCtx(ctx, "cicdecoy.test.timeout", func(subject string, data []byte) {})
+	if err != context.DeadlineExceeded {
+		t.Errorf("SubscribeCtx returned %v, want context.DeadlineExceeded", err)
 	}
 }
 

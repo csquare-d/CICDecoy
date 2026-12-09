@@ -17,30 +17,48 @@ import { fetchSessionReplay } from "../api/client";
 const s = {
   page: { animation: "fadeIn 0.3s ease", flex: 1, display: "flex", flexDirection: "column" },
   header: {
-    display: "flex", justifyContent: "space-between", alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
   title: {
-    fontSize: 10, fontWeight: 700, letterSpacing: "0.1em",
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.1em",
     color: "var(--text-dim)",
   },
   count: { fontSize: 10, color: "var(--text-muted)" },
   splitWrap: {
-    flex: 1, display: "grid", gap: 12,
+    flex: 1,
+    display: "grid",
+    gap: 12,
     minHeight: 0,
   },
   listPanel: {
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
-    borderRadius: 6, overflow: "hidden", display: "flex", flexDirection: "column",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column",
   },
   listBody: { flex: 1, overflowY: "auto" },
   replayPanel: {
-    minHeight: 500, display: "flex", flexDirection: "column",
+    minHeight: 500,
+    display: "flex",
+    flexDirection: "column",
   },
   loading: {
-    flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-    fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-dim)",
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
+    flex: 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontFamily: "var(--mono)",
+    fontSize: 11,
+    color: "var(--text-dim)",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
     borderRadius: 6,
   },
 };
@@ -54,29 +72,32 @@ export default function Sessions({ sessions: sessionsData, refresh }) {
   const sessionsList = sessionsData?.sessions || [];
   const hasReplay = selectedId != null;
 
-  const openReplay = useCallback(async (sid) => {
-    if (sid === selectedId) return;
-    setSelectedId(sid);
+  const openReplay = useCallback(
+    async (sid) => {
+      if (sid === selectedId) return;
+      setSelectedId(sid);
 
-    // Check cache first
-    if (replayCache[sid]) {
-      setReplayData(replayCache[sid]);
-      return;
-    }
+      // Check cache first
+      if (replayCache[sid]) {
+        setReplayData(replayCache[sid]);
+        return;
+      }
 
-    setReplayLoading(true);
-    setReplayData(null);
-    try {
-      const data = await fetchSessionReplay(sid);
-      setReplayData(data);
-      setReplayCache((prev) => ({ ...prev, [sid]: data }));
-    } catch (err) {
-      console.warn("Replay fetch failed:", err);
+      setReplayLoading(true);
       setReplayData(null);
-    } finally {
-      setReplayLoading(false);
-    }
-  }, [selectedId, replayCache]);
+      try {
+        const data = await fetchSessionReplay(sid);
+        setReplayData(data);
+        setReplayCache((prev) => ({ ...prev, [sid]: data }));
+      } catch (err) {
+        console.warn("Replay fetch failed:", err);
+        setReplayData(null);
+      } finally {
+        setReplayLoading(false);
+      }
+    },
+    [selectedId, replayCache],
+  );
 
   const closeReplay = useCallback(() => {
     setSelectedId(null);
@@ -85,7 +106,9 @@ export default function Sessions({ sessions: sessionsData, refresh }) {
 
   // ESC to close
   useEffect(() => {
-    const handler = (e) => { if (e.key === "Escape" && selectedId) closeReplay(); };
+    const handler = (e) => {
+      if (e.key === "Escape" && selectedId) closeReplay();
+    };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, [selectedId, closeReplay]);

@@ -7,7 +7,7 @@ NATS and TimescaleDB are mocked so these run standalone.
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 # We import after conftest has added the dashboard dir to sys.path
@@ -20,6 +20,7 @@ from httpx import ASGITransport, AsyncClient
 
 # ── Helpers ─────────────────────────────────────────
 
+
 @pytest.fixture(autouse=True)
 def _reset_globals():
     """Reset dashboard module-level state between tests."""
@@ -27,11 +28,13 @@ def _reset_globals():
     dashboard.subscribers.clear()
     dashboard.db_pool = None
     dashboard.nc = None
+
     # Auth: override the dependency so these pre-auth tests don't need to
     # thread an API key through every request. Auth itself is covered in
     # test_auth.py.
     async def _noop() -> None:
         return None
+
     dashboard.app.dependency_overrides[dashboard.require_api_key] = _noop
     yield
     dashboard.app.dependency_overrides.pop(dashboard.require_api_key, None)
@@ -53,6 +56,7 @@ def client():
 
 # ── GET / ───────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_index_returns_html(client):
     resp = await client.get("/")
@@ -68,6 +72,7 @@ async def test_index_returns_html(client):
 
 # ── GET /api/stats — no DB ──────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_stats_no_db(client):
     """Without a DB pool, stats should return 503 with error message."""
@@ -79,17 +84,20 @@ async def test_stats_no_db(client):
 
 # ── GET /api/stats — with mocked DB ────────────────
 
+
 @pytest.mark.asyncio
 async def test_stats_with_db(client, mock_db_pool):
-    mock_db_pool.conn.fetchrow = AsyncMock(return_value={
-        "total_sessions": 42,
-        "active": 3,
-        "ev24": 187,
-        "ips": 15,
-        "high24": 7,
-        "ht": 2,
-        "kc": 1,
-    })
+    mock_db_pool.conn.fetchrow = AsyncMock(
+        return_value={
+            "total_sessions": 42,
+            "active": 3,
+            "ev24": 187,
+            "ips": 15,
+            "high24": 7,
+            "ht": 2,
+            "kc": 1,
+        }
+    )
     dashboard.db_pool = mock_db_pool
     dashboard.nc = MagicMock(is_connected=True)
 
@@ -108,6 +116,7 @@ async def test_stats_with_db(client, mock_db_pool):
 
 # ── GET /api/sessions — no DB ──────────────────────
 
+
 @pytest.mark.asyncio
 async def test_sessions_no_db(client):
     resp = await client.get("/api/sessions")
@@ -119,6 +128,7 @@ async def test_sessions_no_db(client):
 
 # ── GET /api/sessions — with data ──────────────────
 
+
 @pytest.mark.asyncio
 async def test_sessions_with_data(client, mock_db_pool):
     # Row shape must match the SQL SELECT aliases in get_sessions()
@@ -128,14 +138,15 @@ async def test_sessions_with_data(client, mock_db_pool):
         "decoy_tier": 2,
         "source_ip": "10.0.0.5",
         "auth_username": "admin",
-        "start_time": datetime.now(timezone.utc),
-        "end_time": datetime.now(timezone.utc),
+        "start_time": datetime.now(UTC),
+        "end_time": datetime.now(UTC),
         "duration_seconds": 120,
         "event_count": 12,
         "max_severity": "high",
     }
     # First fetch() returns session rows; second fetch() returns technique rows
     call_count = 0
+
     async def fetch_side_effect(query, *args):
         nonlocal call_count
         call_count += 1
@@ -159,6 +170,7 @@ async def test_sessions_with_data(client, mock_db_pool):
 
 # ── GET /api/mitre — no DB ─────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_mitre_no_db(client):
     resp = await client.get("/api/mitre")
@@ -169,16 +181,27 @@ async def test_mitre_no_db(client):
 
 # ── GET /api/mitre — with data ─────────────────────
 
+
 @pytest.mark.asyncio
 async def test_mitre_with_data(client, mock_db_pool):
     # Row shape must match the SQL SELECT aliases in get_mitre_summary()
     mock_rows = [
-        {"technique_id": "T1082", "technique_name": "System Information Discovery",
-         "tactic": "discovery", "total": 45, "actors": 8,
-         "last_seen": datetime.now(timezone.utc)},
-        {"technique_id": "T1059.004", "technique_name": "Unix Shell",
-         "tactic": "execution", "total": 30, "actors": 5,
-         "last_seen": datetime.now(timezone.utc)},
+        {
+            "technique_id": "T1082",
+            "technique_name": "System Information Discovery",
+            "tactic": "discovery",
+            "total": 45,
+            "actors": 8,
+            "last_seen": datetime.now(UTC),
+        },
+        {
+            "technique_id": "T1059.004",
+            "technique_name": "Unix Shell",
+            "tactic": "execution",
+            "total": 30,
+            "actors": 5,
+            "last_seen": datetime.now(UTC),
+        },
     ]
     mock_db_pool.conn.fetch = AsyncMock(return_value=mock_rows)
     mock_db_pool.conn.fetchrow = AsyncMock(return_value={"total": 2})
@@ -196,6 +219,7 @@ async def test_mitre_with_data(client, mock_db_pool):
 
 # ── GET /api/engage — no DB ────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_engage_no_db(client):
     resp = await client.get("/api/engage")
@@ -205,6 +229,7 @@ async def test_engage_no_db(client):
 
 
 # ── GET /api/engage — with data ────────────────────
+
 
 @pytest.mark.asyncio
 async def test_engage_with_data(client, mock_db_pool):
@@ -217,7 +242,7 @@ async def test_engage_with_data(client, mock_db_pool):
             "sessions": 10,
             "kill_chains": 2,
             "avg_dur": 180,
-            "last_seen": datetime.now(timezone.utc),
+            "last_seen": datetime.now(UTC),
         },
     ]
     mock_db_pool.conn.fetch = AsyncMock(return_value=mock_rows)
@@ -235,22 +260,44 @@ async def test_engage_with_data(client, mock_db_pool):
 
 # ── GET /api/engage — effectiveness calculation ────
 
+
 @pytest.mark.asyncio
 async def test_engage_effectiveness_formula(client, mock_db_pool):
     """Effectiveness = min(1.0, (dur/300)*0.5 + (kill_chains/sessions)*0.5)"""
     mock_rows = [
         # 300s, 1 kill chain in 1 session -> (1.0)*0.5 + (1/1)*0.5 = 1.0
-        {"tid": "T1", "tname": "A", "tactic": "execution",
-         "times_observed": 1, "sessions": 1, "kill_chains": 1,
-         "avg_dur": 300, "last_seen": datetime.now(timezone.utc)},
+        {
+            "tid": "T1",
+            "tname": "A",
+            "tactic": "execution",
+            "times_observed": 1,
+            "sessions": 1,
+            "kill_chains": 1,
+            "avg_dur": 300,
+            "last_seen": datetime.now(UTC),
+        },
         # 0s, 0 kill chains -> 0.0
-        {"tid": "T2", "tname": "B", "tactic": "discovery",
-         "times_observed": 1, "sessions": 1, "kill_chains": 0,
-         "avg_dur": 0, "last_seen": datetime.now(timezone.utc)},
+        {
+            "tid": "T2",
+            "tname": "B",
+            "tactic": "discovery",
+            "times_observed": 1,
+            "sessions": 1,
+            "kill_chains": 0,
+            "avg_dur": 0,
+            "last_seen": datetime.now(UTC),
+        },
         # 300s, 0 kill chains -> (1.0)*0.5 + 0 = 0.5
-        {"tid": "T3", "tname": "C", "tactic": "collection",
-         "times_observed": 1, "sessions": 1, "kill_chains": 0,
-         "avg_dur": 300, "last_seen": datetime.now(timezone.utc)},
+        {
+            "tid": "T3",
+            "tname": "C",
+            "tactic": "collection",
+            "times_observed": 1,
+            "sessions": 1,
+            "kill_chains": 0,
+            "avg_dur": 300,
+            "last_seen": datetime.now(UTC),
+        },
     ]
     mock_db_pool.conn.fetch = AsyncMock(return_value=mock_rows)
     dashboard.db_pool = mock_db_pool
@@ -265,6 +312,7 @@ async def test_engage_effectiveness_formula(client, mock_db_pool):
 
 # ── GET /api/engage — tactic-to-activity mapping ───
 
+
 @pytest.mark.asyncio
 async def test_engage_tactic_mapping(client, mock_db_pool):
     tactics = [
@@ -278,9 +326,16 @@ async def test_engage_tactic_mapping(client, mock_db_pool):
     ]
 
     mock_rows = [
-        {"tid": f"T{i}", "tname": f"Test-{tactic}", "tactic": tactic,
-         "times_observed": 1, "sessions": 1, "kill_chains": 0,
-         "avg_dur": 60, "last_seen": datetime.now(timezone.utc)}
+        {
+            "tid": f"T{i}",
+            "tname": f"Test-{tactic}",
+            "tactic": tactic,
+            "times_observed": 1,
+            "sessions": 1,
+            "kill_chains": 0,
+            "avg_dur": 60,
+            "last_seen": datetime.now(UTC),
+        }
         for i, (tactic, _) in enumerate(tactics)
     ]
     mock_db_pool.conn.fetch = AsyncMock(return_value=mock_rows)
@@ -295,6 +350,7 @@ async def test_engage_tactic_mapping(client, mock_db_pool):
 
 # ── GET /api/top-ips — no DB ───────────────────────
 
+
 @pytest.mark.asyncio
 async def test_top_ips_no_db(client):
     resp = await client.get("/api/top-ips")
@@ -304,6 +360,7 @@ async def test_top_ips_no_db(client):
 
 
 # ── POST /api/test/inject — NATS connected ─────────
+
 
 @pytest.mark.asyncio
 async def test_inject_with_nats(client, mock_nats):
@@ -323,18 +380,20 @@ async def test_inject_with_nats(client, mock_nats):
 
 # ── POST /api/test/inject — NATS down ──────────────
 
+
 @pytest.mark.asyncio
 async def test_inject_without_nats(client):
     """When NATS is down, inject returns an error (pipeline unavailable)."""
     dashboard.nc = None
 
     resp = await client.post("/api/test/inject")
+    assert resp.status_code == 503
     data = resp.json()
-    assert data["status"] == "error"
-    assert "NATS" in data.get("detail", "")
+    assert "NATS" in data.get("error", "")
 
 
 # ── POST /api/test/inject — event structure ────────
+
 
 @pytest.mark.asyncio
 async def test_inject_event_structure(client, mock_nats):
@@ -372,6 +431,7 @@ async def test_inject_event_structure(client, mock_nats):
 
 # ── Event buffer ring behavior ──────────────────────
 
+
 @pytest.mark.asyncio
 async def test_event_buffer_ring(client):
     """Buffer (deque) should cap at MAX_BUFFER and drop oldest events."""
@@ -385,6 +445,7 @@ async def test_event_buffer_ring(client):
 
 
 # ── SSE subscriber fan-out ──────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_sse_fanout():
@@ -410,6 +471,7 @@ async def test_sse_fanout():
 
 # ── SSE drops full queues gracefully ────────────────
 
+
 @pytest.mark.asyncio
 async def test_sse_full_queue_dropped():
     """A full subscriber queue should be dropped, not crash the handler."""
@@ -433,6 +495,7 @@ async def test_sse_full_queue_dropped():
 
 # ── NATS handler tolerates bad JSON ────────────────
 
+
 @pytest.mark.asyncio
 async def test_nats_handler_bad_json():
     """Non-JSON NATS messages should not crash the handler."""
@@ -448,6 +511,7 @@ async def test_nats_handler_bad_json():
 
 # ── NATS handler tolerates binary garbage ──────────
 
+
 @pytest.mark.asyncio
 async def test_nats_handler_binary():
     msg = MagicMock()
@@ -459,6 +523,7 @@ async def test_nats_handler_binary():
 
 
 # ── Inject generates varied data ───────────────────
+
 
 @pytest.mark.asyncio
 async def test_inject_generates_variety(client, mock_nats):
@@ -482,3 +547,110 @@ async def test_inject_generates_variety(client, mock_nats):
     assert len(seen_ips) > 5, f"Expected IP variety, got {len(seen_ips)}"
     assert len(seen_commands) > 5, f"Expected command variety, got {len(seen_commands)}"
     assert len(seen_decoys) >= 1, "Expected at least 1 decoy name"
+
+
+# ── GET /api/health/sensors — no DB, no NATS ─────
+
+
+@pytest.mark.asyncio
+async def test_sensor_health_no_db_no_nats(client):
+    """Without DB or NATS, sensor health still returns 200 with degraded status."""
+    resp = await client.get("/api/health/sensors")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "timestamp" in data
+    assert data["components"]["nats"]["connected"] is False
+    assert data["components"]["database"]["connected"] is False
+
+
+# ── GET /api/health/sensors — with mocked DB and NATS ──
+
+
+@pytest.mark.asyncio
+async def test_sensor_health_with_db_nats(client, mock_db_pool):
+    mock_nc = MagicMock()
+    mock_nc.is_connected = True
+    mock_nc.flush = AsyncMock()
+
+    # fetchrow is called for pipeline health query
+    # fetch is called for decoy health and alerts queries
+    fetchrow_calls = 0
+
+    async def fetchrow_side_effect(query, *args):
+        nonlocal fetchrow_calls
+        fetchrow_calls += 1
+        # Pipeline health query
+        return {"total": 500, "errors": 3}
+
+    fetch_calls = 0
+
+    async def fetch_side_effect(query, *args):
+        nonlocal fetch_calls
+        fetch_calls += 1
+        if "decoy_name" in query:
+            return [
+                {
+                    "decoy_name": "ssh-dmz-01",
+                    "decoy_type": "ssh",
+                    "last_event": datetime.now(UTC),
+                    "events_hour": 42,
+                    "sessions_active": 2,
+                }
+            ]
+        # Alerts query
+        return [
+            {"severity": "critical", "cnt": 1},
+            {"severity": "high", "cnt": 2},
+        ]
+
+    mock_db_pool.conn.fetchrow = AsyncMock(side_effect=fetchrow_side_effect)
+    mock_db_pool.conn.fetch = AsyncMock(side_effect=fetch_side_effect)
+    dashboard.db_pool = mock_db_pool
+    dashboard.nc = mock_nc
+
+    resp = await client.get("/api/health/sensors")
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["components"]["nats"]["connected"] is True
+    assert data["components"]["nats"]["status"] == "healthy"
+    assert data["components"]["database"]["connected"] is True
+    assert "pool_utilization_pct" in data["components"]["database"]
+    assert data["components"]["pipeline"]["events_last_hour"] == 500
+    assert len(data["decoys"]) == 1
+    assert data["decoys"][0]["name"] == "ssh-dmz-01"
+    assert data["decoys"][0]["status"] == "active"
+    assert data["alerts"]["total_last_hour"] == 3
+
+
+# ── GET /api/health/overview — no DB, no NATS ────
+
+
+@pytest.mark.asyncio
+async def test_health_overview_no_db_no_nats(client):
+    resp = await client.get("/api/health/overview")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["overall"] == "red"
+    assert data["components"]["nats"] == "red"
+    assert data["components"]["database"] == "red"
+
+
+# ── GET /api/health/overview — healthy ────────────
+
+
+@pytest.mark.asyncio
+async def test_health_overview_healthy(client, mock_db_pool):
+    mock_nc = MagicMock()
+    mock_nc.is_connected = True
+
+    mock_db_pool.conn.fetchrow = AsyncMock(return_value={"total": 100, "errors": 1, "active": 3})
+    dashboard.db_pool = mock_db_pool
+    dashboard.nc = mock_nc
+
+    resp = await client.get("/api/health/overview")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["components"]["nats"] == "green"
+    assert data["components"]["database"] == "green"
+    assert data["overall"] in ("green", "yellow")  # pipeline/decoys may vary

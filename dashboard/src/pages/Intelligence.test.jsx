@@ -7,7 +7,7 @@ function renderIntelligence(props = {}) {
   return render(
     <MemoryRouter>
       <Intelligence {...props} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 }
 
@@ -144,9 +144,30 @@ describe("Intelligence", () => {
 
   it("renders stat card values from data", () => {
     renderIntelligence({
-      killChains: { sessions: [{ session_id: "1", source_ip: "1.1.1.1", decoy_name: "d", command_count: 1, duration_seconds: 1, phase_count: 1, phases: [] }] },
-      topIPs: { ips: [{ source_ip: "1.1.1.1", events: 1, sessions: 1, max_severity: "low" }, { source_ip: "2.2.2.2", events: 1, sessions: 1, max_severity: "low" }] },
-      geo: { countries: [{ country_code: "US", country_name: "USA", sessions: 1, unique_ips: 1, avg_duration: 10 }] },
+      killChains: {
+        sessions: [
+          {
+            session_id: "1",
+            source_ip: "1.1.1.1",
+            decoy_name: "d",
+            command_count: 1,
+            duration_seconds: 1,
+            phase_count: 1,
+            phases: [],
+          },
+        ],
+      },
+      topIPs: {
+        ips: [
+          { source_ip: "1.1.1.1", events: 1, sessions: 1, max_severity: "low" },
+          { source_ip: "2.2.2.2", events: 1, sessions: 1, max_severity: "low" },
+        ],
+      },
+      geo: {
+        countries: [
+          { country_code: "US", country_name: "USA", sessions: 1, unique_ips: 1, avg_duration: 10 },
+        ],
+      },
     });
     // "KILL CHAINS DETECTED" appears in both the StatCard and panel title
     expect(screen.getAllByText("KILL CHAINS DETECTED").length).toBe(2);

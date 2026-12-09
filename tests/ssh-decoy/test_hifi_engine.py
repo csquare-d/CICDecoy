@@ -14,6 +14,7 @@ from session import SessionState
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def state():
     return SessionState(
@@ -56,12 +57,15 @@ def _write_db(responses: dict) -> str:
 # Database loading
 # ---------------------------------------------------------------------------
 
+
 class TestDatabaseLoading:
     def test_load_database(self, engine):
-        path = _write_db({
-            "uname -a": {"output": "Linux web-03 5.15.0", "exit_code": 0},
-            "whoami": "root",
-        })
+        path = _write_db(
+            {
+                "uname -a": {"output": "Linux web-03 5.15.0", "exit_code": 0},
+                "whoami": "root",
+            }
+        )
         try:
             engine.load_database(path)
             assert "uname -a" in engine.responses
@@ -101,6 +105,7 @@ class TestDatabaseLoading:
 # Exact and normalized matching
 # ---------------------------------------------------------------------------
 
+
 class TestExactMatch:
     def test_exact_match(self, engine, state, fs):
         path = _write_db({"uname -a": "Linux web-03 5.15.0"})
@@ -130,6 +135,7 @@ class TestExactMatch:
 # ---------------------------------------------------------------------------
 # Identity substitution
 # ---------------------------------------------------------------------------
+
 
 class TestIdentitySubstitution:
     def test_hostname_substituted(self, engine, state, fs):
@@ -175,12 +181,15 @@ class TestIdentitySubstitution:
 # Fuzzy matching
 # ---------------------------------------------------------------------------
 
+
 class TestFuzzyMatch:
     def test_fuzzy_finds_close_command(self, engine, state, fs):
-        path = _write_db({
-            "ls -la": "drwxr-xr-x root root",
-            "ls -l": "drwxr-xr-x root root",
-        })
+        path = _write_db(
+            {
+                "ls -la": "drwxr-xr-x root root",
+                "ls -l": "drwxr-xr-x root root",
+            }
+        )
         try:
             engine.load_database(path)
             # "ls -la /tmp" should fuzzy-match "ls -la"
@@ -194,6 +203,7 @@ class TestFuzzyMatch:
 # ---------------------------------------------------------------------------
 # Template handlers
 # ---------------------------------------------------------------------------
+
 
 class TestTemplatePing:
     def test_ping_basic(self, engine, state, fs):
@@ -349,6 +359,7 @@ class TestTemplateNetwork:
 # ---------------------------------------------------------------------------
 # Normalize command
 # ---------------------------------------------------------------------------
+
 
 class TestNormalize:
     def test_collapse_whitespace(self):

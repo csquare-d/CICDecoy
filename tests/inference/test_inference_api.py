@@ -27,6 +27,7 @@ from server import (
 
 # -- Helpers --------------------------------------------------------
 
+
 def make_session_context(**overrides) -> dict:
     """Build a minimal SessionContext dict for API requests."""
     ctx = {
@@ -55,6 +56,7 @@ def make_command_request(**overrides) -> dict:
 
 # -- Fixtures -------------------------------------------------------
 
+
 @pytest.fixture(autouse=True)
 def _reset_service():
     """Reset service state between tests."""
@@ -68,11 +70,13 @@ def _reset_service():
 def mock_llm():
     """Mock the LLM backend to return controlled responses."""
     backend = AsyncMock(spec=LLMBackend)
-    backend.generate = AsyncMock(return_value={
-        "text": "total 32\ndrwxr-xr-x 2 admin admin 4096 Jan 15 bin",
-        "tokens_used": 42,
-        "latency_ms": 150,
-    })
+    backend.generate = AsyncMock(
+        return_value={
+            "text": "total 32\ndrwxr-xr-x 2 admin admin 4096 Jan 15 bin",
+            "tokens_used": 42,
+            "latency_ms": 150,
+        }
+    )
     return backend
 
 
@@ -103,8 +107,8 @@ def client(ready_service):
 #  ResponseCache Unit Tests
 # ===================================================================
 
-class TestResponseCache:
 
+class TestResponseCache:
     def test_cache_miss_returns_none(self):
         cache = ResponseCache()
         assert cache.get("nonexistent") is None
@@ -181,8 +185,8 @@ class TestResponseCache:
 #  InferenceService Unit Tests
 # ===================================================================
 
-class TestInferenceService:
 
+class TestInferenceService:
     @pytest.mark.asyncio
     async def test_process_command_returns_response(self, ready_service):
         request = CommandRequest(**make_command_request())
@@ -340,8 +344,8 @@ class TestInferenceService:
 #  FastAPI Endpoint Tests
 # ===================================================================
 
-class TestCommandEndpoint:
 
+class TestCommandEndpoint:
     @pytest.mark.asyncio
     async def test_post_command_success(self, client):
         resp = await client.post("/v1/command", json=make_command_request())
@@ -379,7 +383,6 @@ class TestCommandEndpoint:
 
 
 class TestHealthEndpoint:
-
     @pytest.mark.asyncio
     async def test_health_returns_200(self, client):
         resp = await client.get("/v1/health")
@@ -397,7 +400,6 @@ class TestHealthEndpoint:
 
 
 class TestCacheEndpoints:
-
     @pytest.mark.asyncio
     async def test_cache_stats(self, client):
         resp = await client.get("/v1/cache/stats")
@@ -434,8 +436,8 @@ class TestCacheEndpoints:
 #  LLMBackend Unit Tests
 # ===================================================================
 
-class TestLLMBackend:
 
+class TestLLMBackend:
     def test_default_config(self):
         backend = LLMBackend({})
         assert backend.backend_type == "ollama"
@@ -443,11 +445,13 @@ class TestLLMBackend:
         assert backend.base_url == "http://localhost:11434"
 
     def test_custom_config(self):
-        backend = LLMBackend({
-            "type": "vllm",
-            "model": "mistral-7b",
-            "url": "http://gpu-node:8000",
-        })
+        backend = LLMBackend(
+            {
+                "type": "vllm",
+                "model": "mistral-7b",
+                "url": "http://gpu-node:8000",
+            }
+        )
         assert backend.backend_type == "vllm"
         assert backend.model == "mistral-7b"
         assert backend.base_url == "http://gpu-node:8000"
@@ -477,12 +481,10 @@ class TestLLMBackend:
 #  Pydantic Model Validation
 # ===================================================================
 
-class TestRequestModels:
 
+class TestRequestModels:
     def test_session_context_defaults(self):
-        ctx = SessionContext(
-            hostname="h", username="u", uid=0, cwd="/"
-        )
+        ctx = SessionContext(hostname="h", username="u", uid=0, cwd="/")
         assert ctx.env == {}
         assert ctx.command_history == []
         assert ctx.filesystem_snapshot == {}
@@ -496,9 +498,7 @@ class TestRequestModels:
         req = CommandRequest(
             command="ls",
             profile="web",
-            session_context=SessionContext(
-                hostname="h", username="u", uid=0, cwd="/"
-            ),
+            session_context=SessionContext(hostname="h", username="u", uid=0, cwd="/"),
         )
         assert req.config.max_tokens == 4096
         assert req.config.temperature == 0.3
@@ -515,8 +515,8 @@ class TestRequestModels:
 #  _sanitize_label Tests
 # ===================================================================
 
-class TestSanitizeLabel:
 
+class TestSanitizeLabel:
     def test_sanitize_label_normal(self):
         """Normal label passes through unchanged."""
         assert _sanitize_label("web-server") == "web-server"
@@ -543,8 +543,8 @@ class TestSanitizeLabel:
 #  LLMBackend Error Path Tests
 # ===================================================================
 
-class TestLLMBackendErrors:
 
+class TestLLMBackendErrors:
     @pytest.mark.asyncio
     async def test_generate_empty_response(self):
         """Ollama returning an empty response body should return None."""
@@ -570,9 +570,7 @@ class TestLLMBackendErrors:
         await backend.initialize()
         try:
             backend.client = AsyncMock(spec=httpx.AsyncClient)
-            backend.client.post = AsyncMock(
-                side_effect=httpx.ConnectError("Connection refused")
-            )
+            backend.client.post = AsyncMock(side_effect=httpx.ConnectError("Connection refused"))
 
             with pytest.raises(httpx.ConnectError):
                 await backend.generate("system prompt", "user prompt")
@@ -584,47 +582,66 @@ class TestLLMBackendErrors:
 #  SessionContext Validator Tests
 # ===================================================================
 
-class TestSessionContextValidation:
 
+class TestSessionContextValidation:
     def test_env_rejects_too_many_keys(self):
         with pytest.raises(ValidationError):
             SessionContext(
-                hostname="h", username="u", uid=0, cwd="/",
+                hostname="h",
+                username="u",
+                uid=0,
+                cwd="/",
                 env={f"K{i}": f"V{i}" for i in range(257)},
             )
 
     def test_env_rejects_oversized_value(self):
         with pytest.raises(ValidationError):
             SessionContext(
-                hostname="h", username="u", uid=0, cwd="/",
+                hostname="h",
+                username="u",
+                uid=0,
+                cwd="/",
                 env={"KEY": "x" * 8193},
             )
 
     def test_env_rejects_oversized_key(self):
         with pytest.raises(ValidationError):
             SessionContext(
-                hostname="h", username="u", uid=0, cwd="/",
+                hostname="h",
+                username="u",
+                uid=0,
+                cwd="/",
                 env={"K" * 257: "val"},
             )
 
     def test_filesystem_snapshot_rejects_too_many_keys(self):
         with pytest.raises(ValidationError):
             SessionContext(
-                hostname="h", username="u", uid=0, cwd="/",
+                hostname="h",
+                username="u",
+                uid=0,
+                cwd="/",
                 filesystem_snapshot={f"f{i}": f"c{i}" for i in range(5001)},
             )
 
     def test_command_history_rejects_oversized_item(self):
         with pytest.raises(ValidationError):
             SessionContext(
-                hostname="h", username="u", uid=0, cwd="/",
+                hostname="h",
+                username="u",
+                uid=0,
+                cwd="/",
                 command_history=["x" * 4097],
             )
 
     def test_valid_session_context_accepted(self):
         ctx = SessionContext(
-            hostname="h", username="u", uid=0, cwd="/",
-            env={"PATH": "/usr/bin"}, command_history=["ls", "pwd"],
+            hostname="h",
+            username="u",
+            uid=0,
+            cwd="/",
+            env={"PATH": "/usr/bin"},
+            command_history=["ls", "pwd"],
         )
         assert ctx.hostname == "h"
         assert ctx.env == {"PATH": "/usr/bin"}
@@ -635,8 +652,8 @@ class TestSessionContextValidation:
 #  Inference Timeout Tests
 # ===================================================================
 
-class TestInferenceTimeout:
 
+class TestInferenceTimeout:
     @pytest.mark.asyncio
     async def test_timeout_returns_504(self):
         """httpx.TimeoutException during LLM inference should return HTTP 504."""

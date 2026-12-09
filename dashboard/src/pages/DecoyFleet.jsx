@@ -16,11 +16,16 @@ import StatusIndicator from "../components/StatusIndicator";
 const s = {
   page: { animation: "fadeIn 0.3s ease" },
   panel: {
-    background: "var(--bg-panel)", border: "1px solid var(--border)",
-    borderRadius: 6, padding: 14,
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    padding: 14,
   },
   header: {
-    display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14,
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
   },
   title: { fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", color: "var(--text-dim)" },
   filters: { display: "flex", gap: 6 },
@@ -28,22 +33,34 @@ const s = {
     background: active ? "var(--bg-hover)" : "var(--bg)",
     border: `1px solid ${active ? "var(--border-light)" : "var(--border)"}`,
     color: active ? "var(--text)" : "var(--text-dim)",
-    padding: "3px 10px", borderRadius: 3, fontSize: 10,
-    cursor: "pointer", fontFamily: "var(--mono)", transition: "all 0.15s",
+    padding: "3px 10px",
+    borderRadius: 3,
+    fontSize: 10,
+    cursor: "pointer",
+    fontFamily: "var(--mono)",
+    transition: "all 0.15s",
   }),
   tableHead: {
     display: "grid",
     gridTemplateColumns: "180px 70px 60px 70px 80px 100px 70px 70px 1fr",
-    gap: 8, padding: "6px 10px", fontSize: 9, fontWeight: 700,
-    letterSpacing: "0.1em", color: "var(--text-muted)",
+    gap: 8,
+    padding: "6px 10px",
+    fontSize: 9,
+    fontWeight: 700,
+    letterSpacing: "0.1em",
+    color: "var(--text-muted)",
     borderBottom: "1px solid var(--border)",
   },
   row: (hasAlerts) => ({
     display: "grid",
     gridTemplateColumns: "180px 70px 60px 70px 80px 100px 70px 70px 1fr",
-    gap: 8, alignItems: "center", padding: "8px 10px", fontSize: 11,
+    gap: 8,
+    alignItems: "center",
+    padding: "8px 10px",
+    fontSize: 11,
     borderBottom: "1px solid rgba(13,13,15,0.8)",
-    transition: "background 0.1s", cursor: "pointer",
+    transition: "background 0.1s",
+    cursor: "pointer",
     backgroundColor: hasAlerts ? "rgba(255,45,85,0.02)" : "transparent",
   }),
   name: { color: "var(--text)", fontWeight: 500 },
@@ -86,9 +103,8 @@ export default function DecoyFleet({ sessions, stats }) {
   const sessionList = sessions?.sessions || [];
   const fleet = deriveFleet(sessionList);
 
-  const filtered = filter === "All"
-    ? fleet
-    : fleet.filter((d) => d.tier === parseInt(filter.replace("T", "")));
+  const filtered =
+    filter === "All" ? fleet : fleet.filter((d) => d.tier === parseInt(filter.replace("T", "")));
 
   return (
     <div style={s.page}>
@@ -105,12 +121,21 @@ export default function DecoyFleet({ sessions, stats }) {
         </div>
 
         <div style={s.tableHead}>
-          <span>NAME</span><span>TIER</span><span>TYPE</span><span>ZONE</span>
-          <span>STATUS</span><span>IP</span><span>SESSIONS</span><span>ALERTS</span><span>UPTIME</span>
+          <span>NAME</span>
+          <span>TIER</span>
+          <span>TYPE</span>
+          <span>ZONE</span>
+          <span>STATUS</span>
+          <span>IP</span>
+          <span>SESSIONS</span>
+          <span>ALERTS</span>
+          <span>UPTIME</span>
         </div>
 
         {filtered.length === 0 && (
-          <div style={{ padding: 30, textAlign: "center", color: "var(--text-muted)", fontSize: 11 }}>
+          <div
+            style={{ padding: 30, textAlign: "center", color: "var(--text-muted)", fontSize: 11 }}
+          >
             No decoys found for this filter
           </div>
         )}
@@ -120,7 +145,10 @@ export default function DecoyFleet({ sessions, stats }) {
             key={i}
             style={s.row(d.alerts > 2)}
             onMouseOver={(e) => (e.currentTarget.style.backgroundColor = "var(--bg-hover)")}
-            onMouseOut={(e) => (e.currentTarget.style.backgroundColor = d.alerts > 2 ? "rgba(255,45,85,0.02)" : "transparent")}
+            onMouseOut={(e) =>
+              (e.currentTarget.style.backgroundColor =
+                d.alerts > 2 ? "rgba(255,45,85,0.02)" : "transparent")
+            }
           >
             <span style={s.name}>{d.name}</span>
             <TierBadge tier={d.tier} />
@@ -129,10 +157,17 @@ export default function DecoyFleet({ sessions, stats }) {
             <StatusIndicator status={d.status} />
             <span style={s.ip}>{d.ip}</span>
             <span style={{ color: "var(--text)" }}>{d.sessions}</span>
-            <span style={{
-              color: d.alerts > 2 ? "var(--red)" : d.alerts > 0 ? "var(--orange)" : "var(--text-muted)",
-              fontWeight: d.alerts > 0 ? 600 : 400,
-            }}>
+            <span
+              style={{
+                color:
+                  d.alerts > 2
+                    ? "var(--red)"
+                    : d.alerts > 0
+                      ? "var(--orange)"
+                      : "var(--text-muted)",
+                fontWeight: d.alerts > 0 ? 600 : 400,
+              }}
+            >
               {d.alerts}
             </span>
             <span style={{ color: "var(--text-muted)" }}>--</span>

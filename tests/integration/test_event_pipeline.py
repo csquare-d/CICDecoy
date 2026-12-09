@@ -7,10 +7,9 @@ classification layer) while mocking external services (NATS, DB, GeoIP).
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
 from enrichment import enrich_event
 from session_analyzer import SessionAnalyzer
 
@@ -26,7 +25,7 @@ def _make_raw_ssh_event(
     """Build a raw SSH decoy event as the pipeline would receive it."""
     return {
         "event_id": f"evt-{uuid.uuid4().hex[:12]}",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "decoy_name": "ssh-decoy-01",
         "decoy_tier": 2,
         "session_id": session_id or f"sess-{uuid.uuid4().hex[:12]}",
@@ -50,7 +49,7 @@ def _make_raw_http_event(
     """Build a raw HTTP decoy event with pre-classified enrichment."""
     return {
         "event_id": f"evt-{uuid.uuid4().hex[:12]}",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "decoy_name": "http-decoy-01",
         "decoy_tier": 1,
         "session_id": session_id or f"sess-{uuid.uuid4().hex[:12]}",
@@ -81,9 +80,7 @@ class TestSSHCommandEventEnriched:
         assert result["mitre_techniques"], "Expected at least one MITRE technique"
         technique_ids = [t["technique_id"] for t in result["mitre_techniques"]]
         # T1003.008 = /etc/passwd and /etc/shadow
-        assert any(
-            tid.startswith("T1003") for tid in technique_ids
-        ), f"Expected T1003.x in {technique_ids}"
+        assert any(tid.startswith("T1003") for tid in technique_ids), f"Expected T1003.x in {technique_ids}"
 
     def test_severity_is_not_info(self):
         raw = _make_raw_ssh_event(command="cat /etc/passwd")
@@ -351,6 +348,4 @@ class TestSessionAnalyzerIngestion:
             "session_classification",
             "alert_triggers",
         }
-        assert expected_keys.issubset(verdict.keys()), (
-            f"Missing keys: {expected_keys - verdict.keys()}"
-        )
+        assert expected_keys.issubset(verdict.keys()), f"Missing keys: {expected_keys - verdict.keys()}"

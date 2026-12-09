@@ -1,6 +1,6 @@
 # CI/CDecoy Roadmap
 
-> Last updated: 2026-04-19 | Current version: 0.1.0
+> Last updated: 2026-08-19 | Current version: 0.2.0
 
 This document describes the planned development trajectory for CI/CDecoy. It is organized into versioned milestones with clear goals, scope, and priorities. Items marked with a checkbox indicate completion status.
 
@@ -10,9 +10,9 @@ For the current state of the project, see [CHANGELOG.md](../CHANGELOG.md).
 
 ## v0.2.0 — Operational Readiness
 
-**Goal:** Make CI/CDecoy usable for real SOC teams by wiring alerts to where operators actually look, integrating threat intelligence feeds, and activating the honeytoken subsystem.
+**Goal:** Make CI/CDecoy usable for real SOC teams by wiring alerts to where operators actually look, activating the honeytoken subsystem, and hardening CI/CD.
 
-**Target:** Q2 2026
+**Target:** Q3 2026
 
 ### Alerting & Notifications
 
@@ -20,91 +20,204 @@ The NATS alert stream (`cicdecoy.alert.>`) produces high-quality alerts today (k
 
 - [x] **Slack integration** — Block Kit formatted alerts to configurable Slack channels via incoming webhooks. Includes severity, source IP, decoy name, MITRE technique, and command.
 - [x] **Microsoft Teams integration** — MessageCard formatting for Teams channels.
-- [ ] **Email alerts** — SMTP-based delivery for critical/high severity events. Configurable recipients and throttling.
+- [x] **Email alerts** — SMTP-based delivery for critical/high severity events. Configurable recipients and throttling.
 - [x] **PagerDuty integration** — Events API v2 triggers for critical alerts with severity mapping.
-- [ ] **Generic webhook** — POST alert JSON to any URL, enabling custom integrations (SOAR, ticketing, Lambda/Cloud Functions).
-- [ ] **Alert routing rules** — configure which alert types go to which channels (e.g., C2 → PagerDuty, credential stuffing → Slack).
+- [x] **Generic webhook** — POST alert JSON to any URL, enabling custom integrations (SOAR, ticketing, Lambda/Cloud Functions).
+- [x] **Alert routing rules** — configure which alert types go to which channels (e.g., C2 -> PagerDuty, credential stuffing -> Slack).
+
+### Honeytokens — Type 1 (Access Detection)
+
+Self-contained, zero-external-dependency honeytoken system. See [honeytoken-architecture.md](design/honeytoken-architecture.md) and [honeytoken-types-adr.md](design/honeytoken-types-adr.md).
+
+- [x] **Shared HoneytokenRegistry** — decoy-agnostic registry in `lib/` loaded from `HONEYTOKEN_MANIFEST` env var. Handles type inference, filesystem seeding, access dedup, and event emission.
+- [x] **SSH decoy integration** — `read_file()` access callback on the COW filesystem. Fires `honeytoken.accessed` events on shell, SFTP, and SCP access vectors.
+- [x] **HTTP decoy integration** — `/.env`, `/config.php`, `/wp-config.php`, `/backup.sql` routes serve canary content when honeytokens are configured.
+- [x] **Operator support** — parses `spec.filesystem.honeytokens` from Decoy CRD, serializes as `HONEYTOKEN_MANIFEST` env var with inferred token type.
+- [x] **CTI enrichment** — honeytoken events get severity=critical, MITRE T1552.001 (Credentials In Files), T1552.004 (Private Keys) for SSH keys.
+- [x] **Cross-decoy credential correlation** — CTI pipeline detects when credentials planted as honeytokens in one decoy are used to authenticate on another decoy.
+- [x] **Dashboard honeytoken page** — trigger history, per-token drill-down with event fetching. Backend aggregation + detail endpoints, React frontend with stat cards, token table, and detail panel.
+- [x] **Environment variable honeytokens** — inject canary credentials as env vars visible to attackers who run `env` or `printenv`. Monitored via `_check_env_honeytoken_access` in SSH decoy.
+- [x] **CLI honeytoken commands** — `cicdecoy honeytoken place`, `cicdecoy honeytoken list`, `cicdecoy honeytoken triggers`.
 
 ### Threat Intelligence Feeds
 
 IP reputation and known-bad indicators transform honeypot data from "someone connected" to "a known Cobalt Strike operator connected."
 
-- [ ] **GreyNoise integration** — enrich source IPs with GreyNoise RIOT/NOISE classification. Distinguish scanners from targeted attacks.
-- [ ] **abuse.ch integration** — check IPs and hashes against abuse.ch threat feeds (URLhaus, ThreatFox, Feodo Tracker).
-- [ ] **AlienVault OTX integration** — pull IOC context (related campaigns, threat actors, malware families).
-- [ ] **Shodan integration** — reverse-lookup attacker IPs for exposed services, OS fingerprints, and hosting provider.
-- [ ] **Feed caching layer** — local cache with TTL to avoid rate limits and reduce latency. Configurable per-feed.
-- [ ] **Cross-session IOC correlation** — detect the same tool, credential, or IP across multiple sessions. Surface repeat visitors and campaign patterns.
-
-### Honeytokens
-
-The `HoneyToken` CRD is fully defined. Runtime placement and trigger detection will bring it to life.
-
-- [ ] **File-based honeytokens** — seed canary files (fake AWS credentials, database dumps, SSH keys, `.env` files) into decoy filesystems during pod startup.
-- [ ] **Environment variable honeytokens** — inject canary credentials as env vars visible to attackers who run `env` or `printenv`.
-- [ ] **Trigger detection** — monitor for honeytoken access (file read, env var expansion, credential use) and emit high-confidence alerts to `cicdecoy.honeytoken.>`.
-- [ ] **Dashboard honeytoken view** — display honeytoken status, trigger history, and placement map.
-- [ ] **CLI honeytoken commands** — `cicdecoy honeytoken place`, `cicdecoy honeytoken list`, `cicdecoy honeytoken triggers`.
+- [x] **GreyNoise integration** — enrich source IPs with GreyNoise RIOT/NOISE classification. Distinguish scanners from targeted attacks.
+- [x] **abuse.ch integration** — check IPs and hashes against abuse.ch threat feeds (URLhaus, ThreatFox, Feodo Tracker).
+- [x] **AlienVault OTX integration** — pull IOC context (related campaigns, threat actors, malware families).
+- [x] **Shodan integration** — reverse-lookup attacker IPs for exposed services, OS fingerprints, and hosting provider.
+- [x] **Feed caching layer** — local cache with TTL to avoid rate limits and reduce latency. Configurable per-feed.
+- [x] **Cross-session IOC correlation** — detect the same tool, credential, or IP across multiple sessions. Surface repeat visitors and campaign patterns.
 
 ### SIEM Export Maturity
 
-- [ ] **Splunk HEC retry & batching** — configurable batch size, exponential backoff on 5xx failures, dead-letter queue for undeliverable events.
-- [ ] **Elastic Data Streams** — native Elasticsearch data stream support with ILM policy templates and index template management.
-- [ ] **LEEF format completion** — finish the declared-but-incomplete LEEF formatter in the SIEM forwarder.
-- [ ] **ECS format completion** — finish the declared-but-incomplete Elastic Common Schema formatter.
-- [ ] **Microsoft Sentinel** — direct integration via Azure Monitor Data Collector API.
-- [ ] **Datadog** — native Datadog log integration.
-- [ ] **Event filtering** — configurable filters so operators can forward only specific event types or severity levels.
-- [ ] **SIEM circuit breaker** — exponential backoff and circuit breaker pattern for failing SIEM endpoints.
-- [ ] **Webhook request signing** — HMAC-SHA256 signatures for webhook output sink.
+- [x] **Splunk HEC retry & batching** — configurable batch size, exponential backoff on 5xx failures, dead-letter queue for undeliverable events.
+- [x] **Elastic Data Streams** — native Elasticsearch data stream support with ILM policy templates and index template management.
+- [x] **LEEF format completion** — finish the declared-but-incomplete LEEF formatter in the SIEM forwarder.
+- [x] **ECS format completion** — finish the declared-but-incomplete Elastic Common Schema formatter.
+- [x] **Microsoft Sentinel** — direct integration via Azure Monitor Data Collector API.
+- [x] **Datadog** — native Datadog log integration.
+- [x] **Event filtering** — configurable filters so operators can forward only specific event types or severity levels.
+- [x] **SIEM circuit breaker** — exponential backoff and circuit breaker pattern for failing SIEM endpoints.
+- [x] **Webhook request signing** — HMAC-SHA256 signatures for webhook output sink.
 
 ### SSH Decoy — Fidelity Improvements (Small)
 
 These are quick wins that reduce the risk of an attacker detecting the honeypot.
 
-- [ ] **Add /dev/null, /dev/zero, /dev/urandom, /dev/random** — attackers commonly reference these; currently return "No such file."
-- [ ] **Add /proc/self directory** — with cmdline, environ, maps stubs. Every containerized attacker expects this.
-- [ ] **Add missing SSH environment variables** — SSH_CLIENT, SSH_CONNECTION, SSH_TTY, HISTFILE, HISTSIZE, EDITOR, COLUMNS, LINES.
-- [ ] **Improve sudo realism** — support `sudo -i` (interactive root shell), `sudo -u user` (user switching), and respect a simulated sudoers timeout.
-- [ ] **Add /etc/sudoers stub** — attackers frequently `cat /etc/sudoers` to check privilege escalation.
-- [ ] **Brace expansion** — `echo {1..5}` should expand to `1 2 3 4 5`, not output the literal string.
+- [x] **Expand command coverage to 300+ responses** — attackers running `lsblk`, `df -h`, `free -m`, `ss -tlnp`, `journalctl`, `timedatectl`, `ip route` get empty output, which is an immediate fingerprint. (#1)
+- [x] **Increase MITRE enrichment coverage to 85%+** — currently 77% (41/53 relevant Linux techniques). Add T1048 (Exfiltration), T1071 (Application Layer Protocol), T1027 (Obfuscated Files), T1059.004 (Unix Shell), T1547.006 (Kernel Modules). (#5)
+- [x] **Add /dev/null, /dev/zero, /dev/urandom, /dev/random** — attackers commonly reference these; now populated in virtual filesystem.
+- [x] **Add /proc/self directory** — with cmdline, environ, maps stubs. Every containerized attacker expects this.
+- [x] **Add missing SSH environment variables** — SSH_CLIENT, SSH_CONNECTION, SSH_TTY, HISTFILE, HISTSIZE, EDITOR, COLUMNS, LINES.
+- [x] **Improve sudo realism** — support `sudo -i` (interactive root shell), `sudo -u user` (user switching), and respect a simulated sudoers timeout.
+- [x] **Add /etc/sudoers stub** — realistic Ubuntu sudoers with 0440 permissions.
+- [x] **Brace expansion** — `echo {1..5}` should expand to `1 2 3 4 5`, not output the literal string.
 - [x] **Glob pattern matching** — `ls *.txt` matches files in the virtual filesystem via fnmatch.
-- [ ] **Add `time` command** — wraps command execution with real/user/sys timing output.
-- [ ] **Add `seq` command** — sequence generation, commonly used in scripts.
-- [ ] **Add `diff` command** — file comparison stub.
+- [x] **Add `time` command** — wraps command execution with real/user/sys timing output.
+- [x] **Add `seq` command** — sequence generation with 3 forms (end, start end, start step end), 10K safety cap.
+- [x] **Add `diff` command** — basic unified diff between two files.
 
 ### HTTP Decoy — Small Improvements
 
-- [ ] **Add security headers** — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy on all responses.
-- [ ] **Add X-Powered-By spoofing** — configurable per portal (e.g., PHP/7.4.33 for WordPress, Express for Node apps).
+- [x] **Add security headers** — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Content-Security-Policy on all responses.
+- [x] **Add X-Powered-By spoofing** — configurable per portal (e.g., PHP/7.4.33 for WordPress, Express for Node apps).
 - [x] **Add 500 Internal Server Error page** — nginx-style HTML 500 page with global exception handler.
-- [ ] **CORS preflight responses** — return proper Access-Control-Allow-* headers on OPTIONS requests.
+- [x] **CORS preflight responses** — return proper Access-Control-Allow-* headers on OPTIONS requests.
+- [x] **Wire HTTP enrichment into pipeline** — HTTP request classifier exists but isn't integrated with the CTI pipeline event flow.
+
+### Dashboard — Analyst Workflow
+
+- [x] **Filter healthcheck noise** — Docker/Kubernetes healthcheck connections from 127.0.0.1 pollute top attacker IPs, session counts, and the live event feed. Add query-level filtering. (#11)
+- [x] **Session triage workflow** — add triage status to sessions (new/in-progress/reviewed) so analysts can track review progress. Filter buttons on the Sessions page. (#9)
+- [x] **Session duration histogram** — 5 buckets with bar chart, average/median stats. Backend + frontend complete in Intelligence page. (#7)
+- [x] **Kill chain timeline visualization** — horizontal bar chart showing attack phases in chronological order for sessions with 3+ tactics. Color-coded by tactic. (#6)
+- [x] **Geo visualization for source IPs** — country-frequency table with session counts, unique IPs, and average duration. Backend + frontend complete in Intelligence page. (#8)
 
 ### Testing & Quality
 
-- [ ] **Go test coverage** — unit tests for CLI commands (~3,260 LOC), SIEM forwarder consumers (~1,600 LOC), and adapter framework (~1,347 LOC). Currently zero test coverage.
-- [ ] **React component tests** — Jest/React Testing Library for dashboard components (21 components untested).
-- [ ] **Contract tests** — verify NATS message schemas between producers (decoys) and consumers (pipeline, dashboard, forwarder).
+- [x] **Go test coverage** — unit tests for CLI (48 tests), SIEM forwarder (33 tests), and adapter framework (50 tests).
+- [x] **React component tests** — Vitest with React Testing Library for dashboard components (48 tests across 11 components).
+- [x] **Honeytoken test suite** — 64 tests covering registry, enrichment, credential correlation, HTTP routes, and operator integration.
+- [x] **E2E Kubernetes smoke test** — k3d cluster, Helm install, operator reconciliation, SSH probe, event pipeline verification.
+- [x] **Docker Compose integration test** — full stack smoke test with SSH connection, pipeline, and dashboard health check.
+- [x] **Contract tests** — 15 tests verifying NATS message schemas between producers (decoys) and consumers (pipeline, dashboard, forwarder).
+- [x] **Fuzz testing** — 30 tests fuzzing SSH command router and HTTP request classifier with malformed inputs.
+
+### Supply Chain Security
+
+- [x] **Chainguard base images** — all Python and Go services use zero-CVE Chainguard images.
+- [x] **Trivy container scanning** — all 8 container images scanned for CVEs in CI.
+- [x] **CodeQL SAST** — static analysis for Go and Python in every PR.
+- [x] **Gitleaks secret scanning** — pre-commit and CI checks for leaked secrets.
+- [x] **pip-audit** — dependency vulnerability scanning for all Python services.
+- [x] **golangci-lint** — comprehensive Go linting (errcheck, staticcheck, gosec, gocritic, revive, misspell).
+- [x] **Prettier** — frontend code formatting with CI enforcement.
+- [x] **SBOM generation** — Syft SBOM generation in release workflow for all container images.
+- [x] **Cosign artifact signing** — Sigstore cosign keyless signing with GitHub OIDC in release workflow.
+- [x] **OpenSSF Scorecard** — automated supply chain security posture assessment via scorecard.yaml workflow.
+
+### Packaging & Deployment
+
+- [x] **Zarf package** — package CI/CDecoy as a [Zarf](https://zarf.dev) bundle for air-gapped, disconnected, intermittent, and low-bandwidth (DDIL) environments. Includes all container images, Helm charts, and CRDs in a single deployable archive. Target environments: classified networks, shipboard systems, forward-deployed infrastructure, and any Kubernetes cluster without internet access.
+- [ ] **Multi-node cluster deployment guide** — end-to-end guide for deploying CI/CDecoy across a multi-node Kubernetes cluster as a realistic deception network:
+  - **Architecture:** single control plane node running the CTI pipeline, dashboard, NATS, and TimescaleDB; worker nodes dedicated to hosting decoys across different network segments.
+  - **Node placement via taints/tolerations:** taint decoy nodes (e.g., `cicdecoy.io/role=decoy:NoSchedule`) so only decoy pods schedule there. Helm values for `tolerations` and `nodeSelector`/`nodeAffinity` on decoy Deployments.
+  - **Multi-IP decoys with Multus CNI:** use [Multus](https://github.com/k8snetworkplumbingwg/multus-cni) to attach additional network interfaces to decoy pods, allowing a single decoy to listen on multiple IPs across VLANs. Includes NetworkAttachmentDefinition examples for macvlan and ipvlan.
+  - **Node IP mode:** simpler alternative where decoys use `hostNetwork: true` or `NodePort` services to appear on the node's real IP, blending into the existing network topology.
+  - **Example topologies:** DMZ honeypot cluster, internal lateral-movement trap network, multi-VLAN sensor grid.
 
 ---
 
-## v0.3.0 — Protocol Expansion
+## v0.3.0 — Protocol Expansion & Adaptive Deception
 
-**Goal:** Expand beyond SSH and HTTP to cover the protocols attackers encounter most in enterprise and cloud environments.
+**Goal:** Expand beyond SSH and HTTP to cover the protocols attackers encounter most in enterprise and cloud environments. Introduce adaptive deception orchestration and external honeytoken monitoring.
 
-**Target:** Q3 2026
+**Target:** Q4 2026
 
-### HTTP/HTTPS Tier 3 (Dynamic Content Generation)
+### Honeytokens — Type 2 (Usage Detection)
 
-HTTP Tier 3 uses the LLM as a **content generator** feeding into the existing Tier 2 route handlers. The protocol layer (status codes, headers, redirects, auth flows, session mechanics) remains scripted — HTTP is too structurally rigid for full LLM improvisation. The LLM generates realistic *content* that makes static pages and API responses look like a live application.
+Detect when exfiltrated credentials are used on real external systems. See [honeytoken-types-adr.md](design/honeytoken-types-adr.md).
 
-- [ ] **Dynamic page content** — LLM generates realistic blog posts, user directories, file listings, search results, and error pages based on the decoy's profile and the request context.
-- [ ] **Fake data generation** — produce plausible API responses with realistic PII, database records, config files, and `.env` contents when attackers probe data endpoints.
-- [ ] **Stateful web sessions** — maintain conversation context across multiple HTTP requests within a session to keep generated content consistent.
-- [ ] **Form response generation** — process POST submissions and generate plausible response content (success pages, error messages, redirect targets).
-- [ ] **API endpoint enrichment** — enrich REST API responses (CRUD operations, pagination, search) with LLM-generated realistic JSON data instead of static stubs.
-- [ ] **Response filtering** — extend the inference response filter to catch infrastructure leakage in HTTP responses.
-- [ ] **Prompt injection detection** — detect and log LLM-targeted attacks in HTTP request bodies.
+Type 1 (v0.2.0) detects access *inside* decoys. Type 2 closes the loop: when an attacker exfiltrates a credential from a decoy and uses it on a *real* system, CI/CDecoy should know about it. [Thinkst Canary](https://canary.tools/) and the open-source [Canarytokens](https://canarytokens.org/) project are the proven, battle-tested standard for this, CI/CDecoy should integrate with them rather than reinvent token monitoring.
+
+#### Thinkst Canarytokens Integration
+
+Thinkst's Canarytokens (both the hosted service at canarytokens.org and self-hosted deployments) support 15+ token types that CI/CDecoy can leverage. The integration model: CI/CDecoy creates tokens via the Canarytokens API at deploy time, plants them inside decoys, and receives webhook callbacks when tokens are triggered externally.
+
+- [ ] **Canarytokens factory client:** Python client for the Canarytokens API (`/api/v1/canarytoken/create`). Supports both the free hosted service (canarytokens.org) and self-hosted instances. Authenticates via auth token. Creates tokens programmatically and stores the resulting canarytoken ID in the HoneyToken CR status for lifecycle tracking.
+- [ ] **Supported Canarytoken types:**
+  - **AWS keys:** Canarytokens generates a real-looking `AKIA...` key pair that triggers on any AWS API call. Planted in `.aws/credentials` inside decoys. The gold standard for cloud credential honeytokens.
+  - **DNS tokens:** unique FQDN that alerts on DNS resolution. Embedded in config files, `/etc/hosts` references, or `.ssh/config` hostnames. Detects when attackers resolve internal hostnames from external networks.
+  - **Web bug / HTTP token:** unique URL that alerts on HTTP GET. Embedded in `.env` files as webhook URLs, README links, or API endpoint references.
+  - **Cloned website token:** alerts when a web page is loaded from an unexpected domain. Useful for detecting decoy dashboard cloning.
+  - **MS Word/Excel document:** Office documents with embedded canary that trigger on open. Planted in decoy filesystems as "confidential" reports or financial data.
+  - **PDF token:** PDF documents that phone home on open. Planted as invoices, contracts, or compliance documents.
+  - **Kubeconfig token:** canary kubeconfig file that triggers when `kubectl` attempts to use it. Planted in `~/.kube/config` inside decoys.
+  - **WireGuard token** VPN config that triggers on connection attempt.
+  - **Custom exe/binary** Windows executable that triggers on run.
+  - **MySQL dump token** SQL dump file with embedded trigger.
+  - **Slack API token** fake Slack token that triggers on API call attempt.
+- [ ] **Webhook receiver** `POST /api/webhook/canarytoken` endpoint on the CTI pipeline. Validates incoming Thinkst webhooks via HMAC-SHA256 signature or shared secret. Parses the Canarytokens payload (source IP, user-agent, token memo, geographic info) and emits a `honeytoken.external_trigger` event to NATS with critical severity.
+- [ ] **Token-to-session correlation** — when a Canarytoken fires, the webhook payload includes the token memo (which CI/CDecoy sets to `{decoy_name}:{session_id}:{path}` at creation time). The correlation engine resolves this back to the original decoy, session, and attacker IP that accessed the file. This closes the attribution loop: "attacker 203.0.113.42 stole `.aws/credentials` from ssh-prod-01 at 14:32, then used those credentials from 198.51.100.7 at 15:17."
+- [ ] **Auto-provisioning at deploy time** — when the operator reconciles a Decoy CR with `spec.filesystem.honeytokens[].externalMonitor: canarytokens`, it calls the factory client to create the token, injects the returned content (real-looking credential) into the honeytoken manifest, and stores the canarytoken ID in the HoneyToken CR status for later cleanup/rotation.
+- [ ] **Token lifecycle management** — delete Canarytokens when the parent Decoy CR is deleted (finalizer). Rotate tokens on schedule or post-trigger. Track token state (active/triggered/expired/rotated) in HoneyToken CR status.
+- [ ] **Dashboard integration** — Type 2 trigger events appear on the Honeytokens page alongside Type 1 events, with a distinct badge ("EXTERNAL TRIGGER" vs "FILE ACCESS"). External triggers show the source IP that *used* the credential (not the attacker who *stole* it), plus the correlation chain linking back to the original theft.
+
+#### Cloud Provider Integrations
+
+- [ ] **`externalMonitor` CRD field** — add to `HoneyToken` CRD spec for configuring external monitoring providers. Supports `provider: canarytokens | aws-cloudtrail | gcp-audit-log | azure-sentinel`. Provider-specific config (API endpoint, auth token, region) in a referenced Secret.
+- [ ] **AWS CloudTrail integration** — EventBridge rule template for zero-permission IAM canary credentials. When an attacker uses exfiltrated AWS keys, CloudTrail logs the API call, EventBridge matches the canary access key ID, and a Lambda/SNS notification hits CI/CDecoy's webhook receiver. Terraform module provided.
+- [ ] **GCP Audit Log integration** — service account key honeytokens with Cloud Logging sink → Pub/Sub → CI/CDecoy webhook. Triggers when the attacker uses the stolen service account key on any GCP API.
+- [ ] **Azure Sentinel integration** — Azure AD application credential honeytokens. Azure Monitor alert rule → Logic App → CI/CDecoy webhook when the credential is used.
+
+#### Token Engine
+
+- [ ] **Per-session unique tokens** — template engine for `{{session_id}}`, `{{timestamp}}`, `{{client_ip}}`, `{{decoy_name}}` placeholders in token content. Each attacker session gets a unique credential, enabling precise attribution when the credential appears externally.
+- [ ] **Token rotation** — automatic credential rotation on schedule or post-trigger. Re-provisions via Canarytokens API, updates the decoy's honeytoken manifest, and rolls the deployment.
+- [ ] **Correlation engine** — match external trigger (Canarytoken webhook, CloudTrail event, GCP audit log) to original placement, session, and attacker. Persists correlation chain to TimescaleDB for timeline reconstruction.
+
+### Dolos — Forgery Engine (Powers Tier 3)
+
+*In Greek mythology, Dolos was Prometheus's apprentice. When Prometheus sculpted Aletheia (Truth) from clay, Dolos attempted to forge an identical copy. He ran out of clay for the feet, but the duplicate was otherwise so perfect it was nearly indistinguishable from the original — and that copy became Pseudologos, Falsehood.*
+
+Dolos is CI/CDecoy's content generation engine. It is the difference between Tier 2 and Tier 3. **Tier 3 is not a different runtime** — it is a Tier 2 decoy whose filesystem has been pre-populated by Dolos with hundreds of realistic, internally-consistent artifacts at deploy time. The attacker never talks to an LLM. They explore the same scripted Tier 2 shell, but the environment looks lived-in because Dolos filled it.
+
+**Why this is better than real-time LLM responses:**
+- No latency fingerprint — every command responds at Tier 2 speed (instant)
+- No prompt injection surface — the LLM is not in the session path
+- Consistency — the filesystem is pre-generated and self-referencing, the LLM can't contradict itself across commands
+- Testable — operators can inspect, version, and diff what Dolos generated before deploying
+- Deterministic — same seed produces same filesystem, reproducible for forensics
+
+**What Dolos generates at deploy time:**
+
+- [ ] **Patterns of life** — realistic `.bash_history` with plausible command sequences (package installs, git operations, Docker builds, SSH sessions to internal hosts). Cron job output in `/var/log/`. Systemd service files. Recent `apt` install logs. `pip freeze` output matching the decoy's persona.
+- [ ] **Home directory artifacts** — code projects with git history, `README.md` files, `Makefile`, `docker-compose.yaml`, `.gitconfig`, `.vimrc`, `.ssh/config`, `Downloads/` with plausible filenames, `.local/share/` app data.
+- [ ] **Credential artifacts** — realistic AWS credentials, SSH key pairs, database connection strings, API tokens, kubeconfig files. Valid structure and formatting, but zero-permission or non-functional. Each is a tracked honeytoken.
+- [ ] **Application state** — log files that look recent, database dumps with realistic schemas, config files with internal hostnames, `.env` files with plausible service URLs.
+- [ ] **Profile-driven content** — Dolos reads the decoy's identity profile (company name, domain, OS, users) and generates content that matches the persona. A "fintech startup" decoy gets Stripe keys and PostgreSQL dumps; a "government contractor" gets PIV certificates and LDAP configs.
+- [ ] **Breadcrumb weaving** — automatically plant cross-references between decoys. SSH decoy's `.bash_history` contains `ssh deploy@{http-decoy-hostname}`. HTTP decoy's `/config.json` contains database credentials for the MySQL decoy. Each breadcrumb is a tracked honeytoken.
+- [ ] **Unique-per-deployment generation** — every `helm install` produces a fresh set of fake credentials, hostnames, and file contents. No two deployments share the same canary material, enabling precise attribution when credentials appear in the wild.
+- [ ] **Validation engine** — verify that generated content passes format checks (AWS key structure, valid JSON/YAML, syntactically correct SQL) without being usable on real services.
+
+**Dolos implementation:**
+
+- [ ] **Dolos CLI / init container** — runs at deploy time (Helm hook or init container). Reads the decoy profile, calls the inference gateway, writes the generated filesystem to a ConfigMap or PVC that the decoy pod mounts.
+- [ ] **LLM backend** — uses the existing inference gateway (Ollama, local models). No API keys required. The LLM generates content offline — before the decoy accepts connections.
+- [ ] **Template library** — pre-built prompt templates for each content type (bash_history, git repo, Docker project, etc.). Operators can add custom templates.
+- [ ] **Content cache** — cache generated content per profile so re-deploys don't re-generate unless the profile changes. Store in PVC or ConfigMap.
+- [ ] **Guardrail filter** — scan generated content for patterns that reveal the deception (mentions of "honeypot", "decoy", "cicdecoy", model-specific phrases). Strip before deployment.
+
+### HTTP Tier 3 (Dolos-Generated Content)
+
+HTTP Tier 3 follows the same principle: Dolos pre-generates content at deploy time, and the Tier 2 route handlers serve it. The protocol layer (status codes, headers, redirects, auth flows) remains scripted. Only the *content* is richer.
+
+- [ ] **Pre-generated page content** — Dolos generates realistic blog posts, user directories, file listings, and search result pages. Stored as static HTML/JSON files, served by existing Tier 2 routes.
+- [ ] **Fake data seeding** — Dolos generates plausible API response datasets (user lists, config objects, database records). The Tier 2 API routes serve from these pre-generated datasets instead of hardcoded stubs.
+- [ ] **Consistent internal linking** — generated pages reference each other (blog post links to author profile, API pagination works across pre-generated pages).
+- [ ] **Response filtering** — extend the guardrail filter to catch infrastructure leakage in generated HTTP content.
 
 ### MySQL / PostgreSQL Decoy
 
@@ -128,7 +241,7 @@ HTTP Tier 3 uses the LLM as a **content generator** feeding into the existing Ti
 - [ ] **Honeytoken files** — seed shares with canary documents (fake credentials, financial data, PII).
 - [ ] **Access logging** — capture file enumeration patterns, download attempts, and lateral movement indicators.
 
-### SSH Decoy — Major Fidelity Features
+### SSH Decoy: Major Fidelity Features
 
 These are larger efforts that significantly improve deception quality for skilled attackers.
 
@@ -147,7 +260,7 @@ These are larger efforts that significantly improve deception quality for skille
 
 - [ ] **Container/Kubernetes attack patterns** — detect etcd abuse, kubelet exploitation, Docker socket abuse, CDK tool usage.
 - [ ] **Additional tool signatures** — Mythic C2, PoshC2, SAMRDump, procdump, container escape tools (cdk, deepce).
-- [ ] **Behavioral heuristics** — detect command chaining patterns (recon → privesc → exfil sequences) beyond individual technique classification.
+- [ ] **Behavioral heuristics** — detect command chaining patterns (recon -> privesc -> exfil sequences) beyond individual technique classification.
 - [ ] **Cloud service discovery** — detect `aws s3 ls`, `gcloud compute instances list`, `az vm list` and similar cloud enumeration.
 
 ### Hydra — Adaptive Deception Orchestration
@@ -156,22 +269,28 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 - [ ] **HydraStrategy CRD** — new custom resource defining adaptive response policies with trigger conditions, actions, and safety constraints.
 - [ ] **Decision engine** — asyncio service consuming `cicdecoy.alert.session.>`, evaluating strategies, dispatching actions.
-- [ ] **Dynamic decoy deployment** — create Decoy CRs from DecoyTemplates in response to attacker classification (scanner → advanced_threat).
+- [ ] **Dynamic decoy deployment** — create Decoy CRs from DecoyTemplates in response to attacker classification (scanner -> advanced_threat).
 - [ ] **Runtime breadcrumb injection** — NATS control messages inject files (`.ssh/known_hosts`, `.aws/credentials`, `.bash_history`) into running decoys based on attacker behavior.
 - [ ] **Contextual honeytoken placement** — generate canary credentials (AWS keys, kubeconfigs, SSH keys) tailored to observed attacker interests, tracked via HoneyToken CRs.
-- [ ] **Tier escalation** — automatically promote decoys from Tier 1→2→3 when high-value attackers are detected (patches Decoy CR, operator reconciles).
+- [ ] **Tier escalation** — automatically promote decoys from Tier 1->2->3 when high-value attackers are detected (patches Decoy CR, operator reconciles).
 - [ ] **Human approval gate** — high-risk strategies queue for operator approval before execution.
 - [ ] **TTL reaper** — auto-retire dynamic decoys after configurable duration to prevent resource sprawl.
 - [ ] **Safety constraints** — per-strategy cooldowns, global resource caps, circuit breaker, audit trail in TimescaleDB.
 - [ ] **Default strategies** — 5 example HydraStrategy manifests: scanner-breadcrumb, operator-escalate, advanced-threat-engage, c2-detected-expand, kill-chain-alert.
 
+### Validation & Documentation
+
+- [ ] **Deploy on VPS and collect real attacker data** — deploy CI/CDecoy on a public VPS to collect real-world attacker telemetry. This is the credibility artifact — nothing substitutes for real data from real adversaries. (#19)
+- [ ] **Extract Deception as Code spec** — publish the DaC concept as a standalone specification document, independent of the CI/CDecoy implementation. Publishable, citable, and referenceable by other projects. (#17)
+- [ ] **Inference gateway as Dolos backend** — the existing inference gateway becomes Dolos's LLM backend. Extract into a standalone service with prompt engine, response filter, and template cache. Runs at deploy time, not session time. (#25)
+
 ---
 
 ## v0.4.0 — Intelligence Maturity
 
-**Goal:** Transform raw honeypot data into actionable, shareable threat intelligence with advanced analytics and visualization.
+**Goal:** Transform raw honeypot data into actionable, shareable threat intelligence with advanced analytics and visualization. Begin community engagement with real data and published reports.
 
-**Target:** Q4 2026
+**Target:** Q1 2027
 
 ### STIX / TAXII
 
@@ -181,7 +300,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 ### Attacker Fingerprinting & Attribution
 
-- [ ] **Tool fingerprint library** — expanded signature database beyond the current 38 tools. Add Mythic, PoshC2, container-specific tools.
+- [ ] **Tool fingerprint library** — expanded signature database beyond the current 48 tools. Add Mythic, PoshC2, container-specific tools.
 - [ ] **Cross-session actor clustering** — identify repeat attackers across sessions using behavioral patterns, tool overlap, credential reuse, and timing.
 - [ ] **Infrastructure reuse detection** — flag shared C2 infrastructure, staging servers, and proxy chains across campaigns.
 - [ ] **TTP profile generation** — produce per-actor profiles summarizing observed techniques, tools, and objectives.
@@ -193,6 +312,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Engagement effectiveness scoring** — measure which decoy configurations generate the most intelligence per session. Compare tiers, profiles, and portal types.
 - [ ] **Dwell time analysis** — track how long attackers engage before abandoning or escalating. Correlate with decoy fidelity tier.
 - [ ] **Campaign timeline reconstruction** — link related sessions into multi-day campaign views based on shared IOCs, timing, and behavioral similarity.
+- [ ] **Campaign-level Engage reporting** — aggregate MITRE Engage activity/approach/goal mappings across sessions into campaign-level summaries. "Our DMZ deception campaign across 3 SSH and 2 HTTP decoys engaged 47 unique attackers, captured 12 novel credential sets, and mapped to 8 Engage activities." (#29)
 
 ### MITRE Caldera Integration — Detection Validation
 
@@ -225,13 +345,20 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **intel report command** — complete the `cicdecoy intel report --format md|html|pdf` implementation.
 - [ ] **intel mitre heatmap format** — complete the `--format heatmap` terminal visualization.
 
+### Community & Adoption
+
+- [ ] **Community outreach** — share the Deception as Code concept and working demo. Twitter/X thread, MITRE Engage Slack, DEF CON/BSides submission, blog series. (#20)
+- [ ] **Engage MITRE network** — with real VPS telemetry, a published threat intelligence report, and a working CALDERA plugin, reach out to MITRE contacts. Time for ATT&CKcon planning cycles. (#31)
+- [ ] **CALDERA plugin prototype** — CALDERA ability to deploy CI/CDecoy decoys, detect attacker techniques, and produce gap analysis reports. Key credibility play for MITRE engagement. (#26)
+- [ ] **First published threat intelligence report** — produce a report from real VPS attacker data showing campaign tracking, ATT&CK mapping, and intelligence findings.
+
 ---
 
 ## v0.5.0 — Enterprise Operations
 
 **Goal:** Production-harden the platform for enterprise environments with fleet management, multi-cloud deployment, and operational tooling.
 
-**Target:** Q1–Q2 2027
+**Target:** Q2-Q3 2027
 
 ### Fleet & Lifecycle Management
 
@@ -245,7 +372,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 ### Operator Improvements
 
-- [ ] **Validating webhook** — reject invalid Decoy specs at admission time (e.g., Tier 3 without inference endpoint, invalid port ranges).
+- [ ] **Validating webhook** — reject invalid Decoy specs at admission time (e.g., Tier 3 without Dolos-generated content, invalid port ranges).
 - [ ] **Mutating webhook** — inject defaults (resource limits, security context, labels) into Decoy specs.
 - [ ] **Kubernetes events** — emit events on reconciliation success/failure for audit trail and debugging.
 - [ ] **NetworkPolicy creation** — CRD supports `spec.network.allowEgressCIDRs` but operator doesn't create matching NetworkPolicies. Implement this.
@@ -254,10 +381,17 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **DecoyTemplate reconciliation** — operator should reconcile DecoyTemplate CRDs, allowing parameterized decoy creation.
 - [ ] **DecoyProfile CRD** — define and reconcile DecoyProfile as a first-class CRD (currently referenced but not defined).
 - [ ] **Status conditions** — richer status reporting with conditions for each sub-resource (deployment ready, service created, credentials provisioned).
+- [ ] **HoneyToken CRD reconciliation** — operator support for the HoneyToken CRD (currently a reserved stub).
 
 ### Decoy Management Dashboard
 
-- [ ] **Deploy/destroy/rotate from UI** — full decoy lifecycle management without CLI. Currently the DecoyFleet page is read-only.
+- [ ] **Deploy decoys from dashboard** — full decoy lifecycle management without CLI or kubectl. The dashboard becomes the primary control plane for non-GitOps workflows:
+  - Deployment wizard — guided form: select decoy type (SSH/HTTP/MySQL/K8s API) -> configure identity (hostname, OS, banner) -> set authentication (credentials, mode) -> place honeytokens (pick from templates or custom) -> select namespace -> deploy. Live validation against CRD schema.
+  - Fleet table with actions — start, stop, restart, scale, rotate credentials, destroy. Bulk operations on selected decoys.
+  - Real-time deployment status — watch pod rollout progress, see readiness probes pass, live log streaming from new decoys.
+  - Honeytoken management — place, rotate, and monitor honeytokens across decoys from a unified view. Drag-and-drop token placement onto a decoy fleet map.
+  - One-click templates — pre-built decoy configurations ("DMZ SSH honeypot", "Internal web app", "Cloud credential trap") that deploy with a single click.
+  - YAML escape hatch — switch to raw YAML editor for advanced configuration. Schema validation and diff preview before apply.
 - [ ] **Fleet overview** — visual map of deployed decoys with status, last activity, and intelligence yield.
 - [ ] **Configuration editor** — browser-based YAML editor with schema validation and autocompletion for decoy manifests.
 - [ ] **Profile builder** — interactive UI to assemble OS personality profiles (hostname, packages, users, filesystem).
@@ -270,7 +404,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Ansible playbooks** — bare-metal and VM deployment for non-Kubernetes environments.
 - [ ] **Cloud VPC integration** — automated VPC peering and route injection to place decoys on production subnets without manual network configuration.
 - [ ] **Cloud firewall coordination** — automated IP blocking via AWS Security Groups, Azure NSGs, or GCP firewall rules on critical alerts.
-- [ ] **Air-gapped deployment guide** — offline image bundles, private registry mirroring, and disconnected installation documentation.
+- [ ] **Air-gapped deployment automation** — extend the v0.2.0 Zarf package with private registry mirroring, offline Helm repo, and automated pre-flight validation. The Zarf package provides the bundle; this adds operational tooling around it.
 
 ### Operational Tooling
 
@@ -279,10 +413,11 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Log retention policies** — configurable archival to S3/GCS/Azure Blob with lifecycle rules. NATS streams currently hardcoded to 72h.
 - [ ] **Grafana dashboard templates** — pre-built dashboards for decoy health, event rates, alert volumes, pipeline latency, and SIEM forwarder throughput. Prometheus metrics are scraped but no dashboards exist.
 - [ ] **Cost estimation** — resource calculator for planning fleet deployments (CPU, memory, storage, inference GPU per decoy count and tier).
-- [ ] **Distributed tracing** — OpenTelemetry integration for request correlation across services (decoy → NATS → pipeline → dashboard).
+- [ ] **Distributed tracing** — OpenTelemetry integration for request correlation across services (decoy -> NATS -> pipeline -> dashboard).
 
 ### Multi-Tenancy & Access Control
 
+- [x] **Dashboard API-key authentication** — all API endpoints gated with `X-API-Key` header or `?api_key=` query param. Auto-generated keys on first deploy.
 - [ ] **Multi-user RBAC** — replace single shared API key with per-user authentication, role-based views (admin, analyst, read-only).
 - [ ] **OIDC/SAML integration** — SSO via Okta, Azure AD, or other identity providers.
 - [ ] **Audit logging** — who accessed what data, when. Required for compliance.
@@ -291,7 +426,13 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 ### CLI Enhancements
 
-- [ ] **TUI mode** — interactive terminal UI (bubbletea/lipgloss) for fleet browsing, session watching, and decoy configuration.
+- [ ] **TUI mode** — interactive terminal UI (bubbletea/lipgloss) with:
+  - Fleet overview panel — live decoy status, health indicators, interaction counts, sortable/filterable table.
+  - Session watcher — real-time streaming of active sessions with command preview. Select a session to drill into full terminal replay.
+  - Decoy deployment wizard — step-through flow for creating Decoy CRs: select type -> configure identity -> set credentials -> choose honeytokens -> deploy. YAML preview before apply.
+  - Honeytoken dashboard — trigger feed, placement map, credential correlation alerts.
+  - Event firehose — scrolling live feed of all NATS events with severity coloring and ATT&CK technique badges.
+  - Keyboard-driven — vim-style navigation, `/` search, `q` quit, `?` help, tab switching between panels.
 - [ ] **Shell completion** — Bash, Zsh, Fish, and PowerShell autocompletion generation (Cobra built-in, just needs wiring).
 - [ ] **Profile management** — `cicdecoy profile create/edit/list/show` for managing OS personality profiles.
 - [ ] **Fidelity testing** — `cicdecoy validate --fidelity` to probe deployed decoys and score their realism. Currently prints "not yet implemented."
@@ -305,7 +446,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 **Goal:** Stable, documented, and battle-tested release suitable for production security operations.
 
-**Target:** Q3–Q4 2027
+**Target:** Q4 2027 - Q1 2028
 
 ### Stability & Compatibility
 
@@ -375,7 +516,7 @@ Ideas under consideration for future development. These are not committed and ma
 
 - **Managed CI/CDecoy (SaaS)** — hosted deployment option for teams that don't want to run Kubernetes.
 - **Decoy marketplace** — community-contributed profiles, response databases, and protocol plugins with vetting and quality scoring.
-- **Deception mesh** — coordinated multi-decoy scenarios where decoys reference each other (e.g., SSH decoy's `/etc/hosts` points to MySQL decoy, `.env` files contain credentials for another decoy's login portal).
+- **Deception mesh** — coordinated multi-decoy scenarios where decoys reference each other (e.g., SSH decoy's `/etc/hosts` points to MySQL decoy, `.env` files contain credentials for another decoy's login portal). Dolos handles the cross-referencing automatically.
 - **Multi-cluster federation** — cross-cluster decoy placement with centralized dashboard and intelligence aggregation.
 
 ### Intelligence
@@ -387,7 +528,7 @@ Ideas under consideration for future development. These are not committed and ma
 ### Emerging Threats
 
 - **Supply chain deception** — fake package registries (npm, PyPI), container registries, and artifact repositories as honeypots.
-- **AI/LLM attack detection** — detect prompt injection, jailbreak attempts, and AI-powered reconnaissance against Tier 3 decoys.
+- **AI-powered reconnaissance detection** — detect when attackers use LLMs or automated tools to probe decoy filesystems for inconsistencies or honeypot indicators.
 - **IoT/OT protocol decoys** — Modbus, BACnet, DNP3, MQTT for industrial control system environments.
 
 ### Operational
@@ -400,22 +541,24 @@ Ideas under consideration for future development. These are not committed and ma
 
 ## Current Implementation Status
 
-For transparency, here is the completion status of each major component as of v0.1.0:
+For transparency, here is the completion status of each major component as of v0.2.0-dev:
 
 | Component | Completion | Key Strengths | Key Gaps |
 |-----------|-----------|---------------|----------|
-| **SSH Decoy** | 90% | 60+ commands, pipes, awk, COW filesystem, SCP/SFTP, port forwarding, for/while/if, globs, 3 tiers | No symlinks, no script execution, no here-documents |
-| **HTTP Decoy** | 75% | 10 login portals, attack detection, tool fingerprinting | No Tier 3 content generation, no WebSocket, no OAuth flows, no file upload |
-| **CTI Pipeline** | 90% | 70+ MITRE techniques, 38 tools, kill chain detection, Engage | No threat feeds, no cross-session correlation, no YARA |
+| **SSH Decoy** | 92% | 60+ commands, pipes, awk, COW filesystem, SCP/SFTP, port forwarding, for/while/if, globs, honeytokens, 3 tiers | No symlinks, no script execution, no here-documents |
+| **HTTP Decoy** | 80% | 10 login portals, attack detection, tool fingerprinting, honeytoken file serving | No Dolos-generated content (Tier 3), no WebSocket, no OAuth flows |
+| **CTI Pipeline** | 92% | 70+ MITRE techniques, 48 tools, kill chain detection, Engage, honeytoken enrichment, credential correlation | No threat feeds, no YARA |
 | **Session Analyzer** | 95% | Behavioral scoring, classification, dangerous progressions | No ML/anomaly detection |
-| **Dashboard Backend** | 85% | 13 API endpoints, SSE, session replay, geo data | No export, no custom queries, no decoy management |
-| **Dashboard Frontend** | 80% | 4 pages, 11 components, real-time SSE, terminal replay | No attack graph, no geo map, no export, read-only fleet |
-| **Operator** | 70% | Reconciles Decoy → Deployment+Service+Secret | No webhooks, no events, no NetworkPolicy, no Fleet/Template |
+| **Dashboard Backend** | 85% | 13 API endpoints, SSE, session replay, geo data, API-key auth | No export, no custom queries, no decoy management |
+| **Dashboard Frontend** | 85% | 5 pages (Overview, Sessions, Intelligence, Honeytokens, Fleet), 11 components, real-time SSE, terminal replay, geo table, duration histogram | No attack graph, no geo map overlay, no export |
+| **Operator** | 75% | Reconciles Decoy -> Deployment+Service+Secret, honeytoken manifest | No webhooks, no events, no NetworkPolicy, no Fleet/Template |
 | **CLI** | 65% | deploy, destroy, sessions, intel, validate, logs | rotate/fleet/profile stubbed, K8s client ~40% implemented |
 | **SIEM Forwarder** | 80% | JSON, CEF, syslog, Splunk HEC, Elasticsearch, webhook | LEEF/ECS incomplete, no dead-letter, no circuit breaker |
 | **Adapters** | 40% | Cowrie draft, Dionaea draft, T-Pot stub, common schema | No checkpoint, no backfill, T-Pot ~10% complete |
-| **Helm Chart** | 75% | Full deployment, CRDs, auto-generated secrets | No webhooks, no HPA/PDB, no Network Policy templates |
-| **Infrastructure** | 90% | docker-compose zero-config, 5 CI workflows, Makefile | No Terraform/Ansible, no air-gap guide |
+| **Helm Chart** | 80% | Full deployment, CRDs, auto-generated secrets, GHCR defaults | No webhooks, no HPA, Network Policy disabled |
+| **Infrastructure** | 98% | docker-compose zero-config, 5 CI workflows, E2E k3d, CodeQL, Trivy, golangci-lint, Prettier, Chainguard images, SBOM, cosign, OpenSSF Scorecard | No Terraform/Ansible, no Zarf package |
+| **Honeytoken System** | 85% | Shared registry, SSH+HTTP detection, env var monitoring, operator integration, CTI enrichment, credential correlation, dashboard page with drill-down, 82+ tests | No Type 2 (external monitoring), no Dolos integration, no CLI commands |
+| **Testing** | 90% | ~1,200 tests (885 Python, 131 Go, 253 Frontend, 82 honeytoken, 15 contract, 30 fuzz), 60% coverage threshold | No load testing, no chaos testing |
 
 ---
 

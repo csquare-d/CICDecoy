@@ -7,32 +7,36 @@ across an attacker's session (cwd tracking, env vars, history).
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # ── Inline SessionState (matches ssh-decoy/session.py) ──
 # We define it here so tests run standalone without importing
 # the full ssh-decoy package tree and its dependencies.
 
+
 @dataclass
 class SessionState:
     """Mutable state for a single attacker session."""
+
     session_id: str = ""
     hostname: str = "dev-workstation-01"
     username: str = "admin"
     uid: int = 1000
     cwd: str = "/home/admin"
     home_dir: str = "/home/admin"
-    env: dict = field(default_factory=lambda: {
-        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "HOME": "/home/admin",
-        "USER": "admin",
-        "SHELL": "/bin/bash",
-        "LANG": "en_US.UTF-8",
-        "TERM": "xterm-256color",
-    })
+    env: dict = field(
+        default_factory=lambda: {
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "HOME": "/home/admin",
+            "USER": "admin",
+            "SHELL": "/bin/bash",
+            "LANG": "en_US.UTF-8",
+            "TERM": "xterm-256color",
+        }
+    )
     command_history: list = field(default_factory=list)
     files_created: list = field(default_factory=list)
-    started_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    started_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     command_count: int = 0
 
     def record_command(self, cmd: str):
@@ -68,8 +72,8 @@ class SessionState:
 
 # ── Tests ───────────────────────────────────────────
 
-class TestSessionStateInit:
 
+class TestSessionStateInit:
     def test_default_state(self):
         s = SessionState(session_id="test-001")
         assert s.username == "admin"
@@ -90,7 +94,6 @@ class TestSessionStateInit:
 
 
 class TestCommandHistory:
-
     def test_record_command(self):
         s = SessionState()
         s.record_command("whoami")
@@ -115,7 +118,6 @@ class TestCommandHistory:
 
 
 class TestDirectoryNavigation:
-
     def test_cd_absolute(self):
         s = SessionState()
         result = s.change_directory("/etc")
@@ -173,7 +175,6 @@ class TestDirectoryNavigation:
 
 
 class TestEnvironmentVars:
-
     def test_set_env(self):
         s = SessionState()
         s.set_env("HISTFILE", "/dev/null")
@@ -197,7 +198,6 @@ class TestEnvironmentVars:
 
 
 class TestPrompt:
-
     def test_default_prompt(self):
         s = SessionState()
         assert s.get_prompt() == "admin@dev-workstation-01:/home/admin$ "

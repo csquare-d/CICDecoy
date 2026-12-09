@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  getApiKey,
-  setApiKey,
-  UNAUTHORIZED_EVENT,
-} from "../api/client";
+import { getApiKey, setApiKey, UNAUTHORIZED_EVENT } from "../api/client";
 
 /**
  * ApiKeyGate — renders a modal prompting for the dashboard API key.
@@ -18,46 +14,78 @@ import {
 
 const s = {
   backdrop: {
-    position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)",
-    display: "flex", alignItems: "center", justifyContent: "center",
-    zIndex: 9999, fontFamily: "var(--mono)",
+    position: "fixed",
+    inset: 0,
+    background: "rgba(0,0,0,0.85)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 9999,
+    fontFamily: "var(--mono)",
   },
   card: {
-    background: "var(--bg)", border: "1px solid var(--border-light)",
-    borderRadius: 6, padding: 32, width: 440, maxWidth: "92vw",
+    background: "var(--bg)",
+    border: "1px solid var(--border-light)",
+    borderRadius: 6,
+    padding: 32,
+    width: 440,
+    maxWidth: "92vw",
     boxShadow: "0 8px 40px rgba(0,0,0,0.6)",
   },
   title: {
-    fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em",
-    marginBottom: 6, color: "var(--text)",
+    fontSize: 16,
+    fontWeight: 700,
+    letterSpacing: "-0.01em",
+    marginBottom: 6,
+    color: "var(--text)",
   },
   brand: { color: "var(--orange)" },
   sub: {
-    fontSize: 11, color: "var(--text-muted)", marginBottom: 20,
+    fontSize: 11,
+    color: "var(--text-muted)",
+    marginBottom: 20,
     lineHeight: 1.6,
   },
   label: {
-    display: "block", fontSize: 10, fontWeight: 600,
-    letterSpacing: "0.08em", color: "var(--text-dim)",
-    textTransform: "uppercase", marginBottom: 6,
+    display: "block",
+    fontSize: 10,
+    fontWeight: 600,
+    letterSpacing: "0.08em",
+    color: "var(--text-dim)",
+    textTransform: "uppercase",
+    marginBottom: 6,
   },
   input: {
-    width: "100%", padding: "10px 12px",
-    fontFamily: "var(--mono)", fontSize: 13,
-    background: "var(--bg-hover)", color: "var(--text)",
-    border: "1px solid var(--border-light)", borderRadius: 4,
-    boxSizing: "border-box", outline: "none",
+    width: "100%",
+    padding: "10px 12px",
+    fontFamily: "var(--mono)",
+    fontSize: 13,
+    background: "var(--bg-hover)",
+    color: "var(--text)",
+    border: "1px solid var(--border-light)",
+    borderRadius: 4,
+    boxSizing: "border-box",
+    outline: "none",
   },
   row: { display: "flex", gap: 8, alignItems: "center", marginTop: 16 },
   btn: {
-    padding: "8px 18px", fontFamily: "var(--mono)", fontSize: 11,
-    fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase",
-    cursor: "pointer", borderRadius: 4,
-    background: "var(--orange)", color: "#111", border: "none",
+    padding: "8px 18px",
+    fontFamily: "var(--mono)",
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    cursor: "pointer",
+    borderRadius: 4,
+    background: "var(--orange)",
+    color: "#111",
+    border: "none",
   },
   btnDisabled: { opacity: 0.4, cursor: "not-allowed" },
   hint: {
-    fontSize: 10, color: "var(--text-muted)", marginTop: 12,
+    fontSize: 10,
+    color: "var(--text-muted)",
+    marginTop: 12,
     lineHeight: 1.6,
   },
   err: { fontSize: 11, color: "var(--red, #ff453a)", marginTop: 8 },
@@ -97,18 +125,15 @@ export default function ApiKeyGate({ children }) {
     <div style={s.backdrop} role="dialog" aria-modal="true" aria-label="API key required">
       <form style={s.card} onSubmit={submit}>
         <div style={s.title}>
-          <span style={s.brand}>CI</span>
-          /
-          <span style={s.brand}>CDecoy</span>
-          {" "}Dashboard
+          <span style={s.brand}>CI</span>/<span style={s.brand}>CDecoy</span> Dashboard
         </div>
         <div style={s.sub}>
-          This dashboard requires a shared API key. See
-          {" "}<code>DASHBOARD_API_KEY</code>{" "}
-          in your environment, or check the backend logs for the ephemeral
-          dev key.
+          This dashboard requires a shared API key. See <code>DASHBOARD_API_KEY</code> in your
+          environment, or check the backend logs for the ephemeral dev key.
         </div>
-        <label style={s.label} htmlFor="cicdecoy-api-key">API Key</label>
+        <label style={s.label} htmlFor="cicdecoy-api-key">
+          API Key
+        </label>
         <input
           id="cicdecoy-api-key"
           type="password"
@@ -131,8 +156,8 @@ export default function ApiKeyGate({ children }) {
           </button>
         </div>
         <div style={s.hint}>
-          Key is stored in this browser only (localStorage). Clear it at any
-          time from the dashboard header.
+          Key is stored in this browser only (localStorage). Clear it at any time from the dashboard
+          header.
         </div>
       </form>
     </div>

@@ -30,10 +30,9 @@ logger = logging.getLogger("cicdecoy.hifi")
 
 
 class HighFidelityEngine:
-
     def __init__(self):
-        self.responses: dict[str, dict] = {}    # command → {output, exit_code}
-        self.prefix_index: dict[str, list] = {} # first_word → [commands]
+        self.responses: dict[str, dict] = {}  # command → {output, exit_code}
+        self.prefix_index: dict[str, list] = {}  # first_word → [commands]
         self.templates: dict[str, callable] = {}
         self._loaded = False
         self._register_templates()
@@ -253,7 +252,7 @@ class HighFidelityEngine:
         for i, p in enumerate(parts):
             if p == "-c" and i + 1 < len(parts):
                 try:
-                    count = min(int(parts[i + 1]), 10)
+                    count = max(1, min(int(parts[i + 1]), 10))
                 except ValueError:
                     pass
 
@@ -262,9 +261,7 @@ class HighFidelityEngine:
         for seq in range(1, count + 1):
             t = round(random.uniform(0.3, 45.0), 1)
             times.append(t)
-            lines.append(
-                f"64 bytes from {target}: icmp_seq={seq} ttl={random.randint(48, 64)} time={t} ms"
-            )
+            lines.append(f"64 bytes from {target}: icmp_seq={seq} ttl={random.randint(48, 64)} time={t} ms")
         lines.append("")
         lines.append(f"--- {target} ping statistics ---")
         avg = round(sum(times) / len(times), 3)
@@ -282,11 +279,11 @@ class HighFidelityEngine:
         hops = random.randint(8, 16)
         for i in range(1, hops + 1):
             if i <= 2:
-                ip = f"10.0.{random.randint(0,3)}.{random.randint(1,5)}"
+                ip = f"10.0.{random.randint(0, 3)}.{random.randint(1, 5)}"
             elif i == hops:
                 ip = target
             else:
-                ip = f"{random.choice([72,104,142,216])}.{random.randint(1,254)}.{random.randint(1,254)}.{random.randint(1,254)}"
+                ip = f"{random.choice([72, 104, 142, 216])}.{random.randint(1, 254)}.{random.randint(1, 254)}.{random.randint(1, 254)}"
             t1 = round(random.uniform(0.5, 80.0), 3)
             t2 = round(t1 + random.uniform(-1, 3), 3)
             t3 = round(t1 + random.uniform(-1, 3), 3)
@@ -297,7 +294,7 @@ class HighFidelityEngine:
         if not parts:
             return ""
         target = parts[-1] if len(parts) > 1 else "localhost"
-        ip = f"{random.randint(50,200)}.{random.randint(1,254)}.{random.randint(1,254)}.{random.randint(1,254)}"
+        ip = f"{random.randint(50, 200)}.{random.randint(1, 254)}.{random.randint(1, 254)}.{random.randint(1, 254)}"
         return (
             f"Server:\t\t127.0.0.53\nServer:\t\t127.0.0.53#53\n\n"
             f"Non-authoritative answer:\n"
@@ -308,16 +305,16 @@ class HighFidelityEngine:
         if not parts:
             return ""
         target = parts[-1] if len(parts) > 1 and not parts[-1].startswith("-") else "localhost"
-        ip = f"{random.randint(50,200)}.{random.randint(1,254)}.{random.randint(1,254)}.{random.randint(1,254)}"
+        ip = f"{random.randint(50, 200)}.{random.randint(1, 254)}.{random.randint(1, 254)}.{random.randint(1, 254)}"
         qtime = random.randint(5, 80)
         return (
             f"; <<>> DiG 9.18.18-0ubuntu0.22.04.1-Ubuntu <<>> {target}\n"
             f";; global options: +cmd\n"
             f";; Got answer:\n"
-            f";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: {random.randint(10000,65000)}\n"
+            f";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: {random.randint(10000, 65000)}\n"
             f";; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n"
             f";; ANSWER SECTION:\n"
-            f"{target}.\t\t{random.randint(60,3600)}\tIN\tA\t{ip}\n\n"
+            f"{target}.\t\t{random.randint(60, 3600)}\tIN\tA\t{ip}\n\n"
             f";; Query time: {qtime} msec\n"
             f";; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)\n"
             f";; WHEN: {datetime.now(UTC).strftime('%a %b %d %H:%M:%S UTC %Y')}\n"
@@ -386,9 +383,9 @@ class HighFidelityEngine:
             return ""
         return "\n".join(sorted(results)[:100])
 
-    def _walk_fs(self, fs, path: str, name_pat: str | None,
-                 type_filter: str | None, results: list,
-                 depth: int, max_depth: int):
+    def _walk_fs(
+        self, fs, path: str, name_pat: str | None, type_filter: str | None, results: list, depth: int, max_depth: int
+    ):
         """Recursively walk filesystem for find template."""
         if depth > max_depth:
             return
@@ -745,7 +742,7 @@ class HighFidelityEngine:
             if content is None:
                 return f"strings: '{filepath}': No such file"
             # Return printable strings
-            strings = re.findall(r'[\x20-\x7e]{4,}', content)
+            strings = re.findall(r"[\x20-\x7e]{4,}", content)
             return "\n".join(strings[:50])
         except Exception as e:
             logger.debug(f"Template generation error: {e}")
@@ -764,10 +761,10 @@ class HighFidelityEngine:
             content = fs.read_file(filepath)
             if content is None:
                 return f"xxd: {filepath}: No such file or directory"
-            data = content.encode()[:256]
+            data = content[:256].encode()
             lines = []
             for offset in range(0, len(data), 16):
-                chunk = data[offset:offset + 16]
+                chunk = data[offset : offset + 16]
                 hex_part = " ".join(f"{b:02x}" for b in chunk)
                 ascii_part = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
                 lines.append(f"{offset:08x}: {hex_part:<48s}  {ascii_part}")

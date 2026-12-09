@@ -73,9 +73,7 @@ describe("DecoyFleet", () => {
     // Find the row with honeypot-alpha and check its session count
     const rows = container.querySelectorAll("[style*='grid']");
     // The row for honeypot-alpha should contain "2" for sessions
-    const alphaRow = Array.from(rows).find(
-      (r) => r.textContent.includes("honeypot-alpha")
-    );
+    const alphaRow = Array.from(rows).find((r) => r.textContent.includes("honeypot-alpha"));
     expect(alphaRow).toBeTruthy();
     expect(alphaRow.textContent).toContain("2");
   });
@@ -83,8 +81,8 @@ describe("DecoyFleet", () => {
   it("aggregates alert counts for high/critical sessions", () => {
     const { container } = render(<DecoyFleet sessions={SAMPLE_SESSIONS} stats={{}} />);
     // honeypot-alpha: 2 sessions, both high/critical => 2 alerts
-    const alphaRow = Array.from(container.querySelectorAll("[style*='grid']")).find(
-      (r) => r.textContent.includes("honeypot-alpha")
+    const alphaRow = Array.from(container.querySelectorAll("[style*='grid']")).find((r) =>
+      r.textContent.includes("honeypot-alpha"),
     );
     expect(alphaRow).toBeTruthy();
     // alert count of 2
@@ -133,9 +131,7 @@ describe("DecoyFleet", () => {
 
   it("shows empty state when filtered tier has no decoys", () => {
     const sessions = {
-      sessions: [
-        { session_id: "s1", decoy_name: "hp", decoy_tier: 1, max_severity: "low" },
-      ],
+      sessions: [{ session_id: "s1", decoy_name: "hp", decoy_tier: 1, max_severity: "low" }],
     };
     render(<DecoyFleet sessions={sessions} stats={{}} />);
     fireEvent.click(screen.getByText("T3"));

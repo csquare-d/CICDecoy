@@ -1,0 +1,45 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - govet
+    - staticcheck
+    - unused
+    - revive
+    - misspell
+    - bodyclose
+    - gosec
+  disable:
+    - depguard
+    - errcheck
+    - gocritic
+    - ineffassign
+    - prealloc
+    - noctx
+  settings:
+    staticcheck:
+      checks:
+        - "all"
+        - "-QF*"
+        - "-ST*"
+        - "-S1039"
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+    gosec:
+      excludes:
+        - G104
+        - G117
+        - G304
+        - G118
+        - G204
+        - G402
+        - G404
+
+issues:
+  max-issues-per-linter: 20
+  max-same-issues: 5

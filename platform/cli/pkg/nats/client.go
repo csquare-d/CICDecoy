@@ -48,7 +48,7 @@ func (c *Client) SubscribeCtx(ctx context.Context, subject string, handler func(
 
 	sub.Unsubscribe()
 	c.conn.Drain()
-	return nil
+	return ctx.Err()
 }
 
 func (c *Client) Close() {

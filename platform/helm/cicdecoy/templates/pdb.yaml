@@ -59,7 +59,7 @@ metadata:
     {{- include "cicdecoy.labels" . | nindent 4 }}
     app.kubernetes.io/component: operator
 spec:
-  minAvailable: {{ .Values.operator.pdb.minAvailable | default 1 | int }}
+  maxUnavailable: 1
   selector:
     matchLabels:
       {{- include "cicdecoy.selectorLabels" . | nindent 6 }}

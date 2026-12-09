@@ -44,6 +44,7 @@ The high-fidelity engine handles:
 
 # ── Replace the route() method ────────────────────────
 
+
 async def route_with_hifi(self, command, session_state, filesystem, tier):
     """
     Updated routing with high-fidelity engine inserted.
@@ -57,9 +58,7 @@ async def route_with_hifi(self, command, session_state, filesystem, tier):
     # Stage 2: Fast-path (unchanged)
     for rule in self.fast_path_rules:
         if rule["pattern"].match(command):
-            result = self._handle_fast_path(
-                command, rule["source"], session_state, filesystem
-            )
+            result = self._handle_fast_path(command, rule["source"], session_state, filesystem)
             if result is not None:
                 self.last_source = "fast_path"
                 return result

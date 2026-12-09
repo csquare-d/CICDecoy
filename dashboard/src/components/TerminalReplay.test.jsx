@@ -157,7 +157,12 @@ describe("TerminalReplay", () => {
       summary: {},
       events: [
         { timestamp: "2024-06-15T10:00:00Z", event_type: "command.exec", command: "ls" },
-        { timestamp: "2024-06-15T10:01:00Z", event_type: "command.exec", command: "pwd", delta_ms: 60000 },
+        {
+          timestamp: "2024-06-15T10:01:00Z",
+          event_type: "command.exec",
+          command: "pwd",
+          delta_ms: 60000,
+        },
       ],
     };
     render(<TerminalReplay data={dataWithGap} onClose={() => {}} />);
@@ -169,7 +174,12 @@ describe("TerminalReplay", () => {
       session_id: "s3",
       summary: {},
       events: [
-        { timestamp: "2024-06-15T10:00:00Z", event_type: "command.exec", command: "ls", delta_ms: 10000 },
+        {
+          timestamp: "2024-06-15T10:00:00Z",
+          event_type: "command.exec",
+          command: "ls",
+          delta_ms: 10000,
+        },
       ],
     };
     render(<TerminalReplay data={dataWithGapOnFirst} onClose={() => {}} />);

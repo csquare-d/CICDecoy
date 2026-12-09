@@ -6,15 +6,18 @@ paths that attackers scan for (Tomcat manager, Spring Boot actuator,
 """
 
 import hashlib
+import logging
 import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from metrics import CREDENTIALS_CAPTURED
 
 from routes import get_source_ip
+
+logger = logging.getLogger("cicdecoy.http.admin")
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
@@ -36,7 +39,7 @@ async def _handle_get(request: Request, template: str, portal: str, context: dic
         )
 
     csrf_token = secrets.token_hex(32)
-    request.app.state.sessions.store_csrf_token(session_id, csrf_token)
+    await request.app.state.sessions.store_csrf_token(session_id, csrf_token)
     ctx = {"error_message": "", "csrf_token": csrf_token, **(context or {})}
     response = templates.TemplateResponse(request, template, ctx)
     request.app.state.sessions.set_cookie(response, session_id)
@@ -61,7 +64,14 @@ async def _handle_post(
     session_id, session_data = await request.app.state.sessions.get_or_create_session(request)
 
     # Validate CSRF token
-    if not request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+    if not await request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+        await request.app.state.emitter.emit(
+            event_type="csrf.validation_failed",
+            session_id=session_id,
+            source_ip=get_source_ip(request),
+            data={"path": str(request.url.path), "portal": portal},
+            severity="medium",
+        )
         response = RedirectResponse(url=f"{redirect_path}?error=csrf", status_code=303)
         request.app.state.sessions.set_cookie(response, session_id)
         return response
@@ -72,7 +82,12 @@ async def _handle_post(
         event_type="auth.attempt",
         session_id=session_id,
         source_ip=get_source_ip(request),
-        data={"username": username, "password_sha256": hashlib.sha256(password.encode()).hexdigest(), "portal": portal, "success": False},
+        data={
+            "username": username,
+            "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
+            "portal": portal,
+            "success": False,
+        },
         severity="high",
     )
 
@@ -99,6 +114,7 @@ async def _emit_probe(request: Request, path: str, severity: str = "high") -> st
 # ---------------------------------------------------------------------------
 # Generic Admin Panel
 # ---------------------------------------------------------------------------
+
 
 @router.get("/admin/", response_class=HTMLResponse)
 @router.get("/admin/login", response_class=HTMLResponse)
@@ -127,6 +143,7 @@ async def admin_login_submit(
 # ---------------------------------------------------------------------------
 # phpMyAdmin
 # ---------------------------------------------------------------------------
+
 
 @router.get("/phpmyadmin/", response_class=HTMLResponse)
 @router.get("/pma/", response_class=HTMLResponse)
@@ -160,12 +177,22 @@ async def phpmyadmin_login_submit(
     session_id, _ = await request.app.state.sessions.get_or_create_session(request)
 
     # Validate CSRF token
-    if not request.app.state.sessions.validate_csrf_token(session_id, csrf):
+    if not await request.app.state.sessions.validate_csrf_token(session_id, csrf):
+        await request.app.state.emitter.emit(
+            event_type="csrf.validation_failed",
+            session_id=session_id,
+            source_ip=get_source_ip(request),
+            data={"path": str(request.url.path), "portal": "phpmyadmin"},
+            severity="medium",
+        )
         response = RedirectResponse(url=f"{request.url.path}?error=csrf", status_code=303)
         request.app.state.sessions.set_cookie(response, session_id)
         return response
     await request.app.state.sessions.record_credential(
-        session_id, pma_username, pma_password, portal="phpmyadmin",
+        session_id,
+        pma_username,
+        pma_password,
+        portal="phpmyadmin",
     )
     CREDENTIALS_CAPTURED.labels(portal="phpmyadmin").inc()
 
@@ -191,6 +218,7 @@ async def phpmyadmin_login_submit(
 # ---------------------------------------------------------------------------
 # Grafana
 # ---------------------------------------------------------------------------
+
 
 @router.get("/grafana/login", response_class=HTMLResponse)
 @router.get("/monitoring/", response_class=HTMLResponse)
@@ -218,6 +246,7 @@ async def grafana_login_submit(
 # Tomcat Manager
 # ---------------------------------------------------------------------------
 
+
 @router.get("/manager/html")
 async def tomcat_manager(request: Request):
     await _emit_probe(request, "/manager/html", severity="high")
@@ -232,6 +261,7 @@ async def tomcat_manager(request: Request):
 # ---------------------------------------------------------------------------
 # Spring Boot Actuator
 # ---------------------------------------------------------------------------
+
 
 @router.get("/actuator/health")
 async def actuator_health(request: Request):
@@ -252,15 +282,35 @@ async def actuator_env(request: Request):
 # .env file probe
 # ---------------------------------------------------------------------------
 
+
 @router.get("/.env")
 async def dotenv_probe(request: Request):
     await _emit_probe(request, "/.env", severity="critical")
+
+    registry = getattr(request.app.state, "honeytoken_registry", None)
+    if registry:
+        entry = registry.get_entry("/.env")
+        if entry is None:
+            logger.debug("No honeytoken entry for /.env (registry has %d entries)", registry.entries_count)
+        if entry:
+            session_id = getattr(request.state, "session_id", "unknown")
+            source_ip = get_source_ip(request)
+            await registry.on_access(
+                path="/.env",
+                session_id=session_id,
+                access_vector="http",
+                client_ip=source_ip,
+                username="anonymous",
+            )
+            return PlainTextResponse(content=entry.content)
+
     return Response(content="403 Forbidden", status_code=403, media_type="text/plain")
 
 
 # ---------------------------------------------------------------------------
 # Apache server-status / server-info
 # ---------------------------------------------------------------------------
+
 
 @router.get("/server-status")
 async def server_status_probe(request: Request):

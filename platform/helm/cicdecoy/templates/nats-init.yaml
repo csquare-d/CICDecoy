@@ -6,61 +6,24 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels: {{- include "cicdecoy.labels" . | nindent 4 }}
   annotations:
-    helm.sh/hook: post-install,post-upgrade
-    helm.sh/hook-weight: "5"
-    helm.sh/hook-delete-policy: before-hook-creation
+    app.kubernetes.io/component: nats-init
 spec:
-  backoffLimit: 3
-  activeDeadlineSeconds: 300
+  backoffLimit: 5
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 300
   template:
     spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
         fsGroup: 65532
-      initContainers:
-        - name: wait-nats
-          image: natsio/nats-box:0.19.3
-          command: ['sh', '-c']
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            runAsUser: 65532
-            capabilities:
-              drop:
-                - ALL
-          {{- if .Values.nats.auth.enabled }}
-          env:
-            - name: NATS_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "cicdecoy.natsAuthSecretName" . }}
-                  key: token
-          {{- end }}
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
-          args:
-            - |
-              # Wait for NATS TCP
-              until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
-              # Wait for JetStream to be ready (retry nats stream ls)
-              for i in $(seq 1 30); do
-                nats stream ls --server=nats://{{ include "cicdecoy.fullname" . }}-nats:4222 {{- if .Values.nats.auth.enabled }} -u "$NATS_TOKEN"{{- end }} 2>/dev/null && break
-                sleep 2
-              done
       containers:
         - name: init
           image: natsio/nats-box:0.19.3
           command: ["/bin/sh", "-c"]
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+            readOnlyRootFilesystem: false
             runAsNonRoot: true
             runAsUser: 65532
             capabilities:
@@ -73,29 +36,34 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-          {{- if .Values.nats.auth.enabled }}
           env:
+          {{- if .Values.nats.auth.enabled }}
             - name: NATS_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cicdecoy.natsAuthSecretName" . }}
                   key: token
           {{- end }}
+            - name: XDG_CONFIG_HOME
+              value: /tmp
+            - name: XDG_DATA_HOME
+              value: /tmp
           args:
             - |
-              set -e
-              API="http://{{ include "cicdecoy.fullname" . }}-nats:8222"
-
+              echo "=== nats-init: waiting for NATS ==="
               S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
-              {{- if .Values.nats.auth.enabled }}
-              AUTH="-u $NATS_TOKEN"
-              {{- else }}
-              AUTH=""
-              {{- end }}
+              # Wait for NATS TCP (up to 60s)
+              for i in $(seq 1 60); do
+                nc -z {{ include "cicdecoy.fullname" . }}-nats 4222 2>/dev/null && break
+                sleep 1
+              done
+              echo "=== nats-init: creating streams ==="
+              # NATS_TOKEN env var is already set from K8s Secret;
+              # nats CLI reads it automatically via $NATS_TOKEN
 
               add_stream() {
                 echo "Creating stream: $1"
-                nats -s $S $AUTH stream add "$1" \
+                nats -s "$S" stream add "$1" \
                   --subjects="$2" --storage=file --retention=limits \
                   --max-age="$3" --max-bytes="$4" \
                   --discard=old --replicas=1 --defaults 2>&1 \
@@ -104,7 +72,7 @@ spec:
 
               add_consumer() {
                 echo "Creating consumer: $1/$2"
-                nats -s $S $AUTH consumer add "$1" "$2" \
+                nats -s "$S" consumer add "$1" "$2" \
                   --filter="$3" --deliver="$4" --ack=explicit \
                   --max-deliver="$5" --max-pending="$6" \
                   --defaults 2>&1 \
@@ -132,7 +100,7 @@ spec:
               add_consumer PLATFORM        health-monitor            "cicdecoy.platform.health.>"   new 3 200
 
               echo "=== Done ==="
-              nats -s $S $AUTH stream ls 2>&1
+              nats -s "$S" stream ls 2>&1
           volumeMounts:
             - name: tmp
               mountPath: /tmp

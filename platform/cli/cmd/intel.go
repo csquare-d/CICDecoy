@@ -57,7 +57,10 @@ func newIntelIOCsCmd() *cobra.Command {
 
 			switch format {
 			case "json":
-				data, _ := json.MarshalIndent(iocs, "", "  ")
+				data, err := json.MarshalIndent(iocs, "", "  ")
+				if err != nil {
+					return fmt.Errorf("marshaling IOCs to JSON: %w", err)
+				}
 				if output != "" {
 					return os.WriteFile(output, data, 0600)
 				}

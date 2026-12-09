@@ -13,7 +13,8 @@ title = "CICDecoy gitleaks config"
     '''ssh-decoy/.*\.json$''',
     '''decoys/.*\.yaml$''',
     '''decoys/.*\.json$''',
-    '''tests/''',
+    '''tests/.*conftest\.py$''',
+    '''tests/.*test_.*\.py$''',
     '''\.env\.example$''',
     '''config/.*\.example''',
   ]

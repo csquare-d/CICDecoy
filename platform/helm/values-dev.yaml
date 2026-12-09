@@ -8,7 +8,16 @@ operator:
     pullPolicy: Never
 
 sshDecoy:
-  image: localhost:5000/cicdecoy-ssh:dev
+  image:
+    repository: localhost:5000/cicdecoy-ssh
+    tag: dev
+    pullPolicy: Never
+
+httpDecoy:
+  image:
+    repository: localhost:5000/cicdecoy-http-decoy
+    tag: dev
+    pullPolicy: Never
 
 inference:
   image:
@@ -43,10 +52,8 @@ timescaledb:
     size: 5Gi
     storageClass: local-path  # k3s default
 
-# Mount local config files as ConfigMaps
-# (the Makefile builds images with configs baked in,
-#  but these can be overridden via configOverrides)
-configOverrides:
-  engageAnnotations: true
-  falcoRules: true
-  profiles: true
+# configOverrides removed — these flags were never implemented in templates.
+# Config files are baked into images at build time; override via ConfigMap mounts if needed.
+
+telemetrySidecar:
+  enabled: false  # Disable in dev to avoid external image pull

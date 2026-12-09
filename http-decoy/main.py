@@ -15,8 +15,9 @@ import time
 from contextlib import asynccontextmanager
 from html import escape as html_escape
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
+from honeytoken_registry import HoneytokenRegistry
 from http_enrichment import HttpRequestClassifier
 from http_session import SessionTracker
 from metrics import (
@@ -35,10 +36,33 @@ from config import HttpDecoyConfig
 
 logger = logging.getLogger("cicdecoy.http")
 
-_REDACTED_HEADERS = frozenset({
-    "authorization", "cookie", "set-cookie", "x-api-key",
-    "proxy-authorization", "x-csrf-token",
-})
+
+class _HoneytokenEmitterAdapter:
+    """Adapt the HTTP EventEmitter to the interface HoneytokenRegistry expects.
+
+    The registry calls ``emit(event_type, session_id, data)`` but the HTTP
+    emitter needs ``emit(event_type, session_id, source_ip, data, severity)``.
+    This adapter bridges the gap, pulling ``client_ip`` from the data dict.
+    """
+
+    def __init__(self, emitter: "EventEmitter"):
+        self._emitter = emitter
+
+    async def emit(self, event_type: str, session_id: str, data: dict) -> None:
+        source_ip = data.get("client_ip", "unknown")
+        await self._emitter.emit(event_type, session_id, source_ip, data, severity="critical")
+
+
+_REDACTED_HEADERS = frozenset(
+    {
+        "authorization",
+        "cookie",
+        "set-cookie",
+        "x-api-key",
+        "proxy-authorization",
+        "x-csrf-token",
+    }
+)
 
 
 # ── Configuration ─────────────────────────────────────
@@ -61,18 +85,28 @@ async def lifespan(app: FastAPI):
     sessions = SessionTracker(config.session_secret)
     classifier = HttpRequestClassifier()
 
+    # Honeytoken registry
+    registry = HoneytokenRegistry(_HoneytokenEmitterAdapter(emitter))
+    registry.load_from_env()
+
     # Store on app.state for route access
     app.state.config = config
     app.state.sessions = sessions
     app.state.emitter = emitter
     app.state.classifier = classifier
+    app.state.honeytoken_registry = registry
 
-    await emitter.emit("decoy.online", "system", "0.0.0.0", {
-        "decoy_name": config.decoy_name,
-        "decoy_tier": config.decoy_tier,
-        "port": config.port,
-        "portals": config.login_portals,
-    })
+    await emitter.emit(
+        "decoy.online",
+        "system",
+        "0.0.0.0",
+        {
+            "decoy_name": config.decoy_name,
+            "decoy_tier": config.decoy_tier,
+            "port": config.port,
+            "portals": config.login_portals,
+        },
+    )
 
     logger.info(
         f"CI/CDecoy HTTP server online: name={config.decoy_name} "
@@ -82,9 +116,14 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await emitter.emit("decoy.offline", "system", "0.0.0.0", {
-        "decoy_name": config.decoy_name,
-    })
+    await emitter.emit(
+        "decoy.offline",
+        "system",
+        "0.0.0.0",
+        {
+            "decoy_name": config.decoy_name,
+        },
+    )
     await emitter.close()
     logger.info("HTTP decoy server stopped")
 
@@ -116,6 +155,19 @@ async def decoy_middleware(request: Request, call_next):
 
     # Reject rate-limited sessions with nginx-style 429
     if session_data.get("_rate_limited"):
+        source_ip = session_data.get("source_ip", "unknown")
+        emitter: EventEmitter = request.app.state.emitter
+        await emitter.emit(
+            "http.rate_limited",
+            session_id,
+            source_ip,
+            {
+                "method": request.method,
+                "path": request.url.path,
+                "user_agent": session_data.get("user_agent", ""),
+            },
+            severity="low",
+        )
         response = HTMLResponse(
             content=(
                 "<html>\r\n<head><title>429 Too Many Requests</title></head>\r\n"
@@ -171,8 +223,7 @@ async def decoy_middleware(request: Request, call_next):
     for tag in classification.get("tags", []):
         if tag in ("sqli", "xss", "path-traversal", "log4shell", "ssti", "template-injection"):
             INJECTION_ATTEMPTS.labels(type=tag).inc()
-        if tag in ("config-exposure", "source-exposure", "git-dump", "database-dump",
-                    "admin-panel", "debug-endpoint"):
+        if tag in ("config-exposure", "source-exposure", "git-dump", "database-dump", "admin-panel", "debug-endpoint"):
             SENSITIVE_PATH_PROBES.labels(path_category=tag).inc()
 
     # Log the request
@@ -185,35 +236,48 @@ async def decoy_middleware(request: Request, call_next):
 
     # Emit telemetry for the request (with enrichment + source_port)
     emitter: EventEmitter = request.app.state.emitter
-    await emitter.emit("http.request", session_id, source_ip, {
-        "method": request.method,
-        "path": request.url.path,
-        "user_agent": session_data["user_agent"],
-        "headers": {k: v for k, v in request.headers.items()
-                    if k.lower() not in _REDACTED_HEADERS},
-        "source_port": source_port,
-        "enrichment": classification,
-    }, severity=classification["severity"])
+    await emitter.emit(
+        "http.request",
+        session_id,
+        source_ip,
+        {
+            "method": request.method,
+            "path": request.url.path,
+            "user_agent": session_data["user_agent"],
+            "headers": {k: v for k, v in request.headers.items() if k.lower() not in _REDACTED_HEADERS},
+            "source_port": source_port,
+            "enrichment": classification,
+        },
+        severity=classification["severity"],
+    )
 
     # Process request
     response = await call_next(request)
 
     # Track request metrics AFTER response (so we have status_code)
     path_group = normalize_path_group(request.url.path)
+    status_group = f"{response.status_code // 100}xx"
     HTTP_REQUESTS.labels(
         method=request.method,
         path_group=path_group,
-        status_code=str(response.status_code),
+        status_code=status_group,
     ).inc()
     REQUEST_LATENCY.labels(method=request.method).observe(time.monotonic() - start)
 
     # Set Server header to look like nginx
     response.headers["Server"] = config.server_header
-    # Standard security headers
+    # Standard security headers — real web servers include these;
+    # missing them is a fingerprinting tell for honeypot detection.
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+    )
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    # X-Powered-By spoofing — configurable via HTTP_POWERED_BY env var
+    if config.powered_by:
+        response.headers["X-Powered-By"] = config.powered_by
 
     # Set session cookie
     sessions.set_cookie(response, session_id)
@@ -223,7 +287,11 @@ async def decoy_middleware(request: Request, call_next):
 
 @app.middleware("http")
 async def limit_request_size(request: Request, call_next):
-    """Reject requests with bodies larger than MAX_REQUEST_BODY."""
+    """Reject requests with bodies larger than MAX_REQUEST_BODY.
+
+    Checks Content-Length when present *and* enforces the limit on the
+    actual body for chunked transfers that omit the header.
+    """
     content_length = request.headers.get("content-length")
     if content_length:
         try:
@@ -232,6 +300,31 @@ async def limit_request_size(request: Request, call_next):
             return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
         if cl < 0 or cl > MAX_REQUEST_BODY:
             return JSONResponse(status_code=413, content={"detail": "Request too large"})
+    elif request.method in ("POST", "PUT", "PATCH"):
+        # No Content-Length header (chunked transfer) — read body with limit
+        body = await request.body()
+        if len(body) > MAX_REQUEST_BODY:
+            return JSONResponse(status_code=413, content={"detail": "Request too large"})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def cors_preflight(request: Request, call_next):
+    """Handle CORS preflight (OPTIONS) requests like a real web server.
+
+    Registered last so it runs first (outermost middleware). Real servers
+    respond to OPTIONS before hitting app logic; missing this is a tell.
+    """
+    if request.method == "OPTIONS":
+        return Response(
+            status_code=204,
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+                "Access-Control-Max-Age": "86400",
+            },
+        )
     return await call_next(request)
 
 
@@ -240,6 +333,7 @@ async def limit_request_size(request: Request, call_next):
 # or a sidecar auth proxy. Prometheus metrics may expose operational details.
 try:
     from prometheus_client import make_asgi_app
+
     metrics_app = make_asgi_app()
     app.mount("/metrics", metrics_app)
 except ImportError:
@@ -252,6 +346,7 @@ except ImportError:
 
 try:
     from routes.login import router as login_router
+
     app.include_router(login_router)
     logger.debug("Mounted routes.login")
 except ImportError:
@@ -259,6 +354,7 @@ except ImportError:
 
 try:
     from routes.login_extra import router as login_extra_router
+
     app.include_router(login_extra_router)
     logger.debug("Mounted routes.login_extra")
 except ImportError:
@@ -266,6 +362,7 @@ except ImportError:
 
 try:
     from routes.api import router as api_router
+
     app.include_router(api_router)
     logger.debug("Mounted routes.api")
 except ImportError:
@@ -273,6 +370,7 @@ except ImportError:
 
 try:
     from routes.admin import router as admin_router
+
     app.include_router(admin_router)
     logger.debug("Mounted routes.admin")
 except ImportError:
@@ -280,6 +378,7 @@ except ImportError:
 
 try:
     from routes.discovery import router as discovery_router
+
     app.include_router(discovery_router)
     logger.debug("Mounted routes.discovery")
 except ImportError:

@@ -17,7 +17,7 @@ function renderHeader(props = {}) {
   return render(
     <MemoryRouter initialEntries={["/"]}>
       <Header {...props} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 }
 
@@ -87,7 +87,7 @@ describe("Header", () => {
     const dots = container.querySelectorAll("span span");
     // Find status dots by their small round size (6px)
     const statusDots = Array.from(dots).filter(
-      (el) => el.style.width === "6px" && el.style.borderRadius === "50%"
+      (el) => el.style.width === "6px" && el.style.borderRadius === "50%",
     );
     expect(statusDots.length).toBe(2);
     statusDots.forEach((dot) => {
@@ -100,7 +100,7 @@ describe("Header", () => {
       stats: { db_connected: true, nats_connected: true },
     });
     const statusDots = Array.from(container.querySelectorAll("span span")).filter(
-      (el) => el.style.width === "6px" && el.style.borderRadius === "50%"
+      (el) => el.style.width === "6px" && el.style.borderRadius === "50%",
     );
     expect(statusDots.length).toBe(2);
     statusDots.forEach((dot) => {
@@ -113,7 +113,7 @@ describe("Header", () => {
       stats: { db_connected: false, nats_connected: true },
     });
     const statusDots = Array.from(container.querySelectorAll("span span")).filter(
-      (el) => el.style.width === "6px" && el.style.borderRadius === "50%"
+      (el) => el.style.width === "6px" && el.style.borderRadius === "50%",
     );
     // NATS dot (first) should glow, DB dot (second) should not
     expect(statusDots[0].style.boxShadow).not.toBe("none"); // NATS
@@ -124,7 +124,7 @@ describe("Header", () => {
     render(
       <MemoryRouter initialEntries={["/sessions"]}>
         <Header stats={{}} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     const sessionsLink = screen.getByText("SESSIONS").closest("a");
     const overviewLink = screen.getByText("OVERVIEW").closest("a");

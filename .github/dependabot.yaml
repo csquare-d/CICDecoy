@@ -20,6 +20,36 @@ updates:
     schedule:
       interval: weekly
 
+  - package-ecosystem: pip
+    directory: /ssh-decoy
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /http-decoy
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /cti
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /dashboard
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /inference
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /platform/operator
+    schedule:
+      interval: weekly
+
   - package-ecosystem: npm
     directory: /dashboard
     schedule:

@@ -2,7 +2,10 @@ package output
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,6 +21,7 @@ type WebhookConfig struct {
 	URL           string
 	Headers       map[string]string // Additional headers (e.g. auth tokens)
 	TLSSkipVerify bool
+	SigningKey     string // HMAC-SHA256 key for request signing (env: WEBHOOK_SIGNING_KEY)
 }
 
 type WebhookSink struct {
@@ -60,6 +64,14 @@ func NewWebhook(cfg WebhookConfig, logger *slog.Logger) (*WebhookSink, error) {
 	return sink, nil
 }
 
+// sign computes an HMAC-SHA256 signature of body using the configured signing key.
+// The returned string follows the GitHub webhook signature format: sha256=<hex>.
+func (w *WebhookSink) sign(body []byte) string {
+	mac := hmac.New(sha256.New, []byte(w.cfg.SigningKey))
+	mac.Write(body)
+	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
 // Send delivers each record as an individual HTTP POST.
 // Unlike Splunk HEC and Elasticsearch which have native batch APIs,
 // generic webhooks don't have a standard batching mechanism.
@@ -81,6 +93,11 @@ func (w *WebhookSink) Send(records []Record) []Result {
 		// Apply custom headers (auth tokens, API keys, etc.)
 		for k, v := range w.cfg.Headers {
 			req.Header.Set(k, v)
+		}
+
+		// Sign the request body with HMAC-SHA256 when a signing key is configured
+		if w.cfg.SigningKey != "" {
+			req.Header.Set("X-Signature-256", w.sign(rec.Data))
 		}
 
 		resp, err := w.client.Do(req)

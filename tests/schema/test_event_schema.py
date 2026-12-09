@@ -12,17 +12,28 @@ from conftest import make_nats_event, make_session_row
 
 # ── Event factory produces valid schema ─────────────
 
+
 class TestEventSchema:
     """Validate that make_nats_event matches decoy_events table columns."""
 
     REQUIRED_FIELDS = {
-        "event_id", "timestamp", "decoy_name", "decoy_tier",
-        "session_id", "event_type",
+        "event_id",
+        "timestamp",
+        "decoy_name",
+        "decoy_tier",
+        "session_id",
+        "event_type",
     }
 
     OPTIONAL_FIELDS = {
-        "source_ip", "source_port", "geo", "mitre_techniques",
-        "tool_signatures", "severity", "tags", "raw_data",
+        "source_ip",
+        "source_port",
+        "geo",
+        "mitre_techniques",
+        "tool_signatures",
+        "severity",
+        "tags",
+        "raw_data",
     }
 
     VALID_EVENT_TYPES = {"connection", "auth", "command", "alert", "session"}
@@ -93,6 +104,7 @@ class TestEventSchema:
 
 # ── JSON serialization round-trip ───────────────────
 
+
 class TestSerialization:
     """Events must survive JSON encode/decode without data loss."""
 
@@ -121,8 +133,7 @@ class TestSerialization:
 
     def test_session_row_jsonb_round_trip(self):
         row = make_session_row()
-        for field in ("commands", "mitre_techniques", "tools_detected",
-                      "attack_phases", "geo", "honeytokens_accessed"):
+        for field in ("commands", "mitre_techniques", "tools_detected", "attack_phases", "geo", "honeytokens_accessed"):
             val = row[field]
             if isinstance(val, str):
                 decoded = json.loads(val)
@@ -132,13 +143,22 @@ class TestSerialization:
 
 # ── Session row schema ──────────────────────────────
 
+
 class TestSessionSchema:
     """Validate make_session_row matches decoy_sessions table."""
 
     REQUIRED_COLUMNS = {
-        "session_id", "decoy_name", "decoy_tier", "source_ip",
-        "start_time", "auth_username", "auth_attempts", "command_count",
-        "mitre_techniques", "max_severity", "kill_chain_detected",
+        "session_id",
+        "decoy_name",
+        "decoy_tier",
+        "source_ip",
+        "start_time",
+        "auth_username",
+        "auth_attempts",
+        "command_count",
+        "mitre_techniques",
+        "max_severity",
+        "kill_chain_detected",
     }
 
     def test_has_required_columns(self):
@@ -168,6 +188,7 @@ class TestSessionSchema:
 
 
 # ── NATS subject naming ────────────────────────────
+
 
 class TestNATSSubjects:
     """Validate NATS subject hierarchy matches the spec."""

@@ -102,7 +102,13 @@ describe("Overview", () => {
   it("renders MITRE heatmap with technique data", () => {
     const mitre = {
       techniques: [
-        { technique_id: "T1059", technique_name: "Scripting", tactic: "execution", total: 10, actors: 2 },
+        {
+          technique_id: "T1059",
+          technique_name: "Scripting",
+          tactic: "execution",
+          total: 10,
+          actors: 2,
+        },
       ],
     };
     render(<Overview stats={{}} mitre={mitre} />);

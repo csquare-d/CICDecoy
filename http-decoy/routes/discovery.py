@@ -5,13 +5,18 @@ Serves robots.txt, sitemap.xml, .well-known endpoints, favicon,
 and honeypot probe paths that attackers commonly scan for.
 """
 
+import logging
+import posixpath
 from html import escape as html_escape
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from honeytoken_registry import HoneytokenRegistry
 
 from routes import get_source_ip as _get_source_ip
+
+logger = logging.getLogger("cicdecoy.http.discovery")
 
 router = APIRouter()
 
@@ -36,7 +41,9 @@ def _nginx_error(request: Request, status_code: int, message: str) -> HTMLRespon
     config = getattr(request.app.state, "config", None)
     server_header = html_escape(config.server_header) if config else "nginx/1.24.0"
     html = _NGINX_ERROR_HTML.format(
-        status_code=status_code, message=message, server_header=server_header,
+        status_code=status_code,
+        message=message,
+        server_header=server_header,
     )
     return HTMLResponse(content=html, status_code=status_code)
 
@@ -58,6 +65,7 @@ def bad_gateway_handler(request: Request) -> HTMLResponse:
 
 # ── robots.txt ───────────────────────────────────────────
 
+
 def _sanitize_hostname(raw: str) -> str:
     """Strip CR/LF to prevent CRLF injection via hostname."""
     return raw.replace("\r", "").replace("\n", "")
@@ -78,6 +86,7 @@ async def robots_txt(request: Request):
 
 # ── sitemap.xml ──────────────────────────────────────────
 
+
 @router.get("/sitemap.xml", response_class=PlainTextResponse)
 async def sitemap_xml(request: Request):
     hostname = html_escape(_sanitize_hostname(request.app.state.config.hostname))
@@ -95,6 +104,7 @@ async def sitemap_xml(request: Request):
 
 # ── .well-known ──────────────────────────────────────────
 
+
 @router.get("/.well-known/security.txt", response_class=PlainTextResponse)
 async def security_txt(request: Request):
     hostname = _sanitize_hostname(request.app.state.config.hostname)
@@ -110,32 +120,39 @@ async def security_txt(request: Request):
 async def openid_configuration(request: Request):
     hostname = _sanitize_hostname(request.app.state.config.hostname)
     base = f"https://{hostname}"
-    return JSONResponse({
-        "issuer": base,
-        "authorization_endpoint": f"{base}/oauth2/authorize",
-        "token_endpoint": f"{base}/oauth2/token",
-        "userinfo_endpoint": f"{base}/oauth2/userinfo",
-        "jwks_uri": f"{base}/.well-known/jwks.json",
-        "response_types_supported": ["code", "token", "id_token"],
-        "subject_types_supported": ["public"],
-        "id_token_signing_alg_values_supported": ["RS256"],
-        "scopes_supported": ["openid", "profile", "email"],
-        "token_endpoint_auth_methods_supported": [
-            "client_secret_basic",
-            "client_secret_post",
-        ],
-    })
+    return JSONResponse(
+        {
+            "issuer": base,
+            "authorization_endpoint": f"{base}/oauth2/authorize",
+            "token_endpoint": f"{base}/oauth2/token",
+            "userinfo_endpoint": f"{base}/oauth2/userinfo",
+            "jwks_uri": f"{base}/.well-known/jwks.json",
+            "response_types_supported": ["code", "token", "id_token"],
+            "subject_types_supported": ["public"],
+            "id_token_signing_alg_values_supported": ["RS256"],
+            "scopes_supported": ["openid", "profile", "email"],
+            "token_endpoint_auth_methods_supported": [
+                "client_secret_basic",
+                "client_secret_post",
+            ],
+        }
+    )
 
 
 # ── Favicon ──────────────────────────────────────────────
 
+
 @router.get("/favicon.ico")
-async def favicon():
+async def favicon(request: Request):
+    session_id, _ = await request.app.state.sessions.get_or_create_session(request)
     ico_path = STATIC_DIR / "favicon.ico"
-    return FileResponse(ico_path, media_type="image/x-icon")
+    response = FileResponse(ico_path, media_type="image/x-icon")
+    request.app.state.sessions.set_cookie(response, session_id)
+    return response
 
 
 # ── Common probe paths (critical / high severity) ───────
+
 
 async def _emit_probe(request: Request, event_type: str, severity: str, path: str):
     """Emit a telemetry event for a probe attempt."""
@@ -154,7 +171,47 @@ async def _emit_probe(request: Request, event_type: str, severity: str, path: st
     )
 
 
+_CONTENT_TYPES = {
+    ".php": "text/html",
+    ".json": "application/json",
+    ".yml": "text/yaml",
+    ".yaml": "text/yaml",
+    ".sql": "text/plain",
+    ".env": "text/plain",
+}
+
+
+async def _serve_honeytoken(request: Request, path: str) -> Response | None:
+    """If a honeytoken is registered for *path*, serve it and fire an event."""
+    registry: HoneytokenRegistry | None = getattr(
+        request.app.state,
+        "honeytoken_registry",
+        None,
+    )
+    if registry is None:
+        return None
+
+    entry = registry.get_entry(path)
+    if entry is None:
+        logger.debug("No honeytoken entry for path %s (registry has %d entries)", path, registry.entries_count)
+        return None
+
+    session_id = getattr(request.state, "session_id", "unknown")
+    source_ip = _get_source_ip(request)
+    await registry.on_access(
+        path=path,
+        session_id=session_id,
+        access_vector="http",
+        client_ip=source_ip,
+        username="anonymous",
+    )
+    ext = posixpath.splitext(path)[1]
+    media_type = _CONTENT_TYPES.get(ext, "text/plain")
+    return Response(content=entry.content, media_type=media_type)
+
+
 # --- Git / SVN exposure probes ---
+
 
 @router.get("/.git/config", response_class=HTMLResponse)
 async def git_config(request: Request):
@@ -176,51 +233,75 @@ async def svn_entries(request: Request):
 
 # --- Database dump probes ---
 
-@router.get("/backup.sql", response_class=HTMLResponse)
+
+@router.get("/backup.sql")
 async def backup_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/backup.sql")
+    honeytoken_resp = await _serve_honeytoken(request, "/backup.sql")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
-@router.get("/dump.sql", response_class=HTMLResponse)
+@router.get("/dump.sql")
 async def dump_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/dump.sql")
+    honeytoken_resp = await _serve_honeytoken(request, "/dump.sql")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
-@router.get("/db.sql", response_class=HTMLResponse)
+@router.get("/db.sql")
 async def db_sql(request: Request):
     await _emit_probe(request, "probe.db_dump", "critical", "/db.sql")
+    honeytoken_resp = await _serve_honeytoken(request, "/db.sql")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
 # --- Config file probes ---
 
-@router.get("/config.php", response_class=HTMLResponse)
+
+@router.get("/config.php")
 async def config_php(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.php")
+    honeytoken_resp = await _serve_honeytoken(request, "/config.php")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
-@router.get("/wp-config.php", response_class=HTMLResponse)
+@router.get("/wp-config.php")
 async def wp_config_php(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/wp-config.php")
+    honeytoken_resp = await _serve_honeytoken(request, "/wp-config.php")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
-@router.get("/config.yml", response_class=HTMLResponse)
+@router.get("/config.yml")
 async def config_yml(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.yml")
+    honeytoken_resp = await _serve_honeytoken(request, "/config.yml")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
-@router.get("/config.json", response_class=HTMLResponse)
+@router.get("/config.json")
 async def config_json(request: Request):
     await _emit_probe(request, "probe.config_exposure", "high", "/config.json")
+    honeytoken_resp = await _serve_honeytoken(request, "/config.json")
+    if honeytoken_resp is not None:
+        return honeytoken_resp
     return forbidden_handler(request)
 
 
 # --- Miscellaneous probes ---
+
 
 @router.get("/.DS_Store", response_class=HTMLResponse)
 async def ds_store(request: Request):

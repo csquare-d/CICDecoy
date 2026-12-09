@@ -8,13 +8,13 @@ construction, profile loading, prompt injection sanitization, and edge cases.
 import json
 import os
 import tempfile
-import unicodedata
 from unittest.mock import patch
 
 import pytest
 from prompt_engine import PromptEngine, _sanitize_prompt_field
 
 # -- Fixtures -------------------------------------------------------
+
 
 @pytest.fixture
 def engine():
@@ -74,6 +74,7 @@ def sample_profile():
 @pytest.fixture
 def session_context():
     """Minimal mock matching the SessionContext pydantic model interface."""
+
     class _Ctx:
         hostname = "web-prod-01"
         username = "admin"
@@ -93,6 +94,7 @@ def session_context():
                 {"name": ".bashrc", "type": "file", "owner": "admin", "size": 3771},
             ]
         }
+
     return _Ctx()
 
 
@@ -100,8 +102,8 @@ def session_context():
 #  Profile Loading
 # ===================================================================
 
-class TestProfileLoading:
 
+class TestProfileLoading:
     @pytest.mark.asyncio
     async def test_load_profiles_from_directory(self, engine, sample_profile):
         """Profiles should be loaded from JSON files in the profiles dir."""
@@ -164,8 +166,7 @@ class TestProfileLoading:
 
     @pytest.mark.asyncio
     async def test_load_prompt_overrides(self, engine, sample_profile):
-        with tempfile.TemporaryDirectory() as profiles_dir, \
-             tempfile.TemporaryDirectory() as prompts_dir:
+        with tempfile.TemporaryDirectory() as profiles_dir, tempfile.TemporaryDirectory() as prompts_dir:
             with open(os.path.join(prompts_dir, "custom.txt"), "w") as f:
                 f.write("Custom prompt template content")
 
@@ -180,8 +181,8 @@ class TestProfileLoading:
 #  System Prompt Construction
 # ===================================================================
 
-class TestSystemPrompt:
 
+class TestSystemPrompt:
     def test_includes_hostname(self, engine, sample_profile):
         engine.profiles["web-server"] = sample_profile
         prompt = engine.build_system_prompt("web-server", "web-prod-01", "admin")
@@ -268,8 +269,8 @@ class TestSystemPrompt:
 #  User Prompt Construction
 # ===================================================================
 
-class TestUserPrompt:
 
+class TestUserPrompt:
     def test_includes_command(self, engine, session_context):
         prompt = engine.build_user_prompt("ls -la", session_context)
         assert "ls -la" in prompt
@@ -326,10 +327,7 @@ class TestUserPrompt:
 
     def test_cwd_contents_capped_at_30(self, engine, session_context):
         session_context.filesystem_snapshot = {
-            "cwd_contents": [
-                {"name": f"file{i}.txt", "type": "file", "owner": "admin", "size": 100}
-                for i in range(50)
-            ]
+            "cwd_contents": [{"name": f"file{i}.txt", "type": "file", "owner": "admin", "size": 100} for i in range(50)]
         }
         prompt = engine.build_user_prompt("ls", session_context)
         assert "file0.txt" in prompt
@@ -350,8 +348,8 @@ class TestUserPrompt:
 #  Prompt Injection Sanitization
 # ===================================================================
 
-class TestSanitizePromptField:
 
+class TestSanitizePromptField:
     def test_normal_string_unchanged(self):
         assert _sanitize_prompt_field("hello world") == "hello world"
 

@@ -132,13 +132,19 @@ describe("API client", () => {
   it("injectTestSession POSTs with default event count", async () => {
     const spy = mockFetch({ ok: true });
     await injectTestSession();
-    expect(spy).toHaveBeenCalledWith("/api/test/inject-session?event_count=10", { method: "POST", headers: {} });
+    expect(spy).toHaveBeenCalledWith("/api/test/inject-session?event_count=10", {
+      method: "POST",
+      headers: {},
+    });
   });
 
   it("injectTestSession accepts custom event count", async () => {
     const spy = mockFetch({ ok: true });
     await injectTestSession(25);
-    expect(spy).toHaveBeenCalledWith("/api/test/inject-session?event_count=25", { method: "POST", headers: {} });
+    expect(spy).toHaveBeenCalledWith("/api/test/inject-session?event_count=25", {
+      method: "POST",
+      headers: {},
+    });
   });
 
   // ── Error handling ──

@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+// DefaultSplunkBatchSize is the maximum number of events per HTTP POST.
+// Splunk HEC has a default content-length limit of ~1 MB; keeping batches
+// bounded prevents oversized payloads that would be rejected.
+const DefaultSplunkBatchSize = 200
+
 // SplunkConfig holds configuration for Splunk HEC output.
 type SplunkConfig struct {
 	Endpoint      string // "https://splunk:8088"
@@ -19,13 +24,15 @@ type SplunkConfig struct {
 	Index         string // Target index
 	Source        string // Source identifier
 	TLSSkipVerify bool
+	MaxBatchSize  int // Max events per HTTP POST (0 = DefaultSplunkBatchSize)
 }
 
 type SplunkHECSink struct {
-	cfg    SplunkConfig
-	client *http.Client
-	url    string
-	logger *slog.Logger
+	cfg          SplunkConfig
+	client       *http.Client
+	url          string
+	logger       *slog.Logger
+	maxBatchSize int
 }
 
 func NewSplunkHEC(cfg SplunkConfig, logger *slog.Logger) (*SplunkHECSink, error) {
@@ -52,11 +59,17 @@ func NewSplunkHEC(cfg SplunkConfig, logger *slog.Logger) (*SplunkHECSink, error)
 		},
 	}
 
+	maxBatch := cfg.MaxBatchSize
+	if maxBatch <= 0 {
+		maxBatch = DefaultSplunkBatchSize
+	}
+
 	sink := &SplunkHECSink{
-		cfg:    cfg,
-		client: client,
-		url:    cfg.Endpoint + "/services/collector/event",
-		logger: logger.With("sink", "splunk_hec"),
+		cfg:          cfg,
+		client:       client,
+		url:          cfg.Endpoint + "/services/collector/event",
+		logger:       logger.With("sink", "splunk_hec"),
+		maxBatchSize: maxBatch,
 	}
 
 	if cfg.TLSSkipVerify {
@@ -66,13 +79,20 @@ func NewSplunkHEC(cfg SplunkConfig, logger *slog.Logger) (*SplunkHECSink, error)
 	return sink, nil
 }
 
+// Send delivers records to Splunk HEC using newline-delimited JSON batching.
+// Large record sets are chunked into sub-batches of maxBatchSize to stay
+// within Splunk's content-length limits. Errors are tagged as retryable
+// (5xx / 429) or permanent (4xx) so the consumer can make informed retry
+// decisions.
 func (s *SplunkHECSink) Send(records []Record) []Result {
 	results := make([]Result, len(records))
 
-	// Splunk HEC supports batched events in a single POST.
-	// Each event is a JSON object on its own line (no array wrapper).
-	var buf bytes.Buffer
-	validIndices := []int{}
+	// Pre-serialize all records into HEC JSON payloads.
+	type serialized struct {
+		index   int
+		payload []byte
+	}
+	var valid []serialized
 
 	for i, rec := range records {
 		hecEvent := map[string]interface{}{
@@ -88,22 +108,51 @@ func (s *SplunkHECSink) Send(records []Record) []Result {
 			continue
 		}
 
-		buf.Write(payload)
-		buf.WriteByte('\n')
-		validIndices = append(validIndices, i)
+		valid = append(valid, serialized{index: i, payload: payload})
 	}
 
-	if len(validIndices) == 0 {
+	if len(valid) == 0 {
 		return results
 	}
 
-	// Send the batch
+	// Chunk into sub-batches of maxBatchSize and send each chunk
+	// as a single HTTP POST with newline-delimited JSON.
+	for start := 0; start < len(valid); start += s.maxBatchSize {
+		end := start + s.maxBatchSize
+		if end > len(valid) {
+			end = len(valid)
+		}
+		chunk := valid[start:end]
+
+		// Build parallel slices for sendBatch.
+		indices := make([]int, len(chunk))
+		payloads := make([][]byte, len(chunk))
+		for j, item := range chunk {
+			indices[j] = item.index
+			payloads[j] = item.payload
+		}
+
+		s.sendBatch(records, indices, payloads, results)
+	}
+
+	return results
+}
+
+// sendBatch posts a single newline-delimited JSON batch to Splunk HEC
+// and writes per-record results.
+func (s *SplunkHECSink) sendBatch(records []Record, indices []int, payloads [][]byte, results []Result) {
+	var buf bytes.Buffer
+	for _, p := range payloads {
+		buf.Write(p)
+		buf.WriteByte('\n')
+	}
+
 	req, err := http.NewRequest("POST", s.url, &buf)
 	if err != nil {
-		for _, idx := range validIndices {
+		for _, idx := range indices {
 			results[idx] = Result{NATSMsg: records[idx].NATSMsg, Err: err}
 		}
-		return results
+		return
 	}
 
 	req.Header.Set("Authorization", "Splunk "+s.cfg.Token)
@@ -111,33 +160,53 @@ func (s *SplunkHECSink) Send(records []Record) []Result {
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		for _, idx := range validIndices {
+		for _, idx := range indices {
 			results[idx] = Result{NATSMsg: records[idx].NATSMsg, Err: err}
 		}
-		return results
+		return
 	}
 	defer resp.Body.Close()
-	io.ReadAll(resp.Body) // drain
+	body, _ := io.ReadAll(resp.Body)
 
 	if resp.StatusCode >= 400 {
-		sendErr := fmt.Errorf("splunk HEC returned %d", resp.StatusCode)
-		s.logger.Warn("splunk HEC error", "status", resp.StatusCode)
-		for _, idx := range validIndices {
+		retryable := resp.StatusCode >= 500 || resp.StatusCode == 429
+		sendErr := &SplunkHECError{
+			StatusCode: resp.StatusCode,
+			Body:       string(body),
+			Retryable:  retryable,
+		}
+		s.logger.Warn("splunk HEC error",
+			"status", resp.StatusCode,
+			"retryable", retryable,
+			"batch_size", len(indices),
+		)
+		for _, idx := range indices {
 			results[idx] = Result{NATSMsg: records[idx].NATSMsg, Err: sendErr}
 		}
-		return results
+		return
 	}
 
 	// Splunk HEC batch is all-or-nothing — if it accepted the POST,
 	// all events in the batch were ingested.
-	for _, idx := range validIndices {
+	for _, idx := range indices {
 		results[idx] = Result{NATSMsg: records[idx].NATSMsg, Err: nil}
 	}
-
-	return results
 }
 
 func (s *SplunkHECSink) Close() error {
 	s.client.CloseIdleConnections()
 	return nil
+}
+
+// SplunkHECError is a structured error returned by the Splunk HEC sink.
+// The Retryable field indicates whether the consumer should retry (5xx, 429)
+// or treat the error as permanent (4xx).
+type SplunkHECError struct {
+	StatusCode int
+	Body       string
+	Retryable  bool
+}
+
+func (e *SplunkHECError) Error() string {
+	return fmt.Sprintf("splunk HEC returned %d", e.StatusCode)
 }
