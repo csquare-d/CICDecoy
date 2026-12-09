@@ -6,12 +6,11 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels: {{- include "cicdecoy.labels" . | nindent 4 }}
   annotations:
-    helm.sh/hook: post-install,post-upgrade
-    helm.sh/hook-weight: "5"
-    helm.sh/hook-delete-policy: before-hook-creation
+    app.kubernetes.io/component: nats-init
 spec:
-  backoffLimit: 3
-  activeDeadlineSeconds: 300
+  backoffLimit: 5
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 300
   template:
     spec:
       securityContext:
