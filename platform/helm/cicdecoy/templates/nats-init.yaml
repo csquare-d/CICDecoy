@@ -53,10 +53,8 @@ spec:
             - |
               # Wait for NATS TCP
               until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
-              {{- if .Values.nats.auth.enabled }}
-              export NATS_PASSWORD="$NATS_TOKEN"
-              {{- end }}
-              # Wait for JetStream to be ready
+              # NATS_TOKEN env var is already set from K8s Secret;
+              # nats CLI reads it automatically via --token / $NATS_TOKEN
               for i in $(seq 1 30); do
                 nats stream ls -s "nats://{{ include "cicdecoy.fullname" . }}-nats:4222" 2>/dev/null && break
                 sleep 2
@@ -97,9 +95,8 @@ spec:
             - |
               echo "=== nats-init starting ==="
               S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
-              {{- if .Values.nats.auth.enabled }}
-              export NATS_PASSWORD="$NATS_TOKEN"
-              {{- end }}
+              # NATS_TOKEN env var is already set from K8s Secret;
+              # nats CLI reads it automatically via $NATS_TOKEN
 
               add_stream() {
                 echo "Creating stream: $1"
