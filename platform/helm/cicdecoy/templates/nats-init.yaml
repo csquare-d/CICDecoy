@@ -18,48 +18,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         fsGroup: 65532
-      initContainers:
-        - name: wait-nats
-          image: natsio/nats-box:0.19.3
-          command: ['sh', '-c']
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
-            runAsNonRoot: true
-            runAsUser: 65532
-            capabilities:
-              drop:
-                - ALL
-          env:
-          {{- if .Values.nats.auth.enabled }}
-            - name: NATS_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "cicdecoy.natsAuthSecretName" . }}
-                  key: token
-          {{- end }}
-            - name: XDG_CONFIG_HOME
-              value: /tmp
-            - name: XDG_DATA_HOME
-              value: /tmp
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
-          args:
-            - |
-              # Wait for NATS TCP
-              until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 1; done
-              # NATS_TOKEN env var is already set from K8s Secret;
-              # nats CLI reads it automatically via --token / $NATS_TOKEN
-              for i in $(seq 1 30); do
-                nats stream ls -s "nats://{{ include "cicdecoy.fullname" . }}-nats:4222" 2>/dev/null && break
-                sleep 2
-              done
-              exit 0
       containers:
         - name: init
           image: natsio/nats-box:0.19.3
@@ -93,8 +51,14 @@ spec:
               value: /tmp
           args:
             - |
-              echo "=== nats-init starting ==="
+              echo "=== nats-init: waiting for NATS ==="
               S="nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
+              # Wait for NATS TCP (up to 60s)
+              for i in $(seq 1 60); do
+                nc -z {{ include "cicdecoy.fullname" . }}-nats 4222 2>/dev/null && break
+                sleep 1
+              done
+              echo "=== nats-init: creating streams ==="
               # NATS_TOKEN env var is already set from K8s Secret;
               # nats CLI reads it automatically via $NATS_TOKEN
 
