@@ -1,6 +1,6 @@
 module github.com/cicdecoy/cli
 
-go 1.26.12
+go 1.26.0
 
 require (
 	github.com/fatih/color v1.19.0

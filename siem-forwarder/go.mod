@@ -1,6 +1,6 @@
 module github.com/cicdecoy/siem-forwarder
 
-go 1.26.12
+go 1.26.0
 
 require (
 	github.com/nats-io/nats.go v1.52.0
