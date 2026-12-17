@@ -175,7 +175,7 @@ function matchesSearch(session, term) {
   return false;
 }
 
-export default function Sessions({ sessions: sessionsData, refresh }) {
+export default function Sessions({ sessions: sessionsData, refresh: _refresh }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState(null);
   const [replayData, setReplayData] = useState(null);
@@ -224,7 +224,7 @@ export default function Sessions({ sessions: sessionsData, refresh }) {
 
   const clearSearch = useCallback(() => updateParams({ q: null }), [updateParams]);
 
-  const rawList = sessionsData?.sessions || [];
+  const rawList = useMemo(() => sessionsData?.sessions || [], [sessionsData]);
 
   // Filter by search query
   const searchFiltered = useMemo(() => {

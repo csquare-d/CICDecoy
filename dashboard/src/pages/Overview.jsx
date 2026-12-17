@@ -305,7 +305,7 @@ export default function Overview({ stats, mitre, sseEvents = [], eventCount = 0 
   }, [sseEvents]);
 
   const timeSeries = useMemo(() => bucketByMinute(sseEvents), [sseEvents]);
-  const techniques = mitre?.techniques || [];
+  const techniques = useMemo(() => mitre?.techniques || [], [mitre]);
   const tacticData = useMemo(() => groupByTactic(techniques), [techniques]);
   const st = stats || {};
   const eventTrend = eventTrendRef.current.length >= 2 ? eventTrendRef.current : undefined;

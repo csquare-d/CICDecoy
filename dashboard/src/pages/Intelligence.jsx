@@ -22,7 +22,7 @@ const LazyHistChart = React.lazy(() => import("../components/IntelligenceHistCha
  *   histogram  — from /api/duration-histogram
  */
 
-const SEV_ORDER = ["critical", "high", "medium", "low", "info"];
+const _SEV_ORDER = ["critical", "high", "medium", "low", "info"];
 
 const s = {
   page: { animation: "fadeIn 0.3s ease" },
@@ -287,9 +287,9 @@ export default function Intelligence({ killChains, topIPs, engage, geo, histogra
   const kcSessions = killChains?.sessions || [];
   const ips = topIPs?.ips || [];
   const engageData = engage?.engage || [];
-  const countries = geo?.countries || [];
-  const hist = histogram || {};
-  const buckets = hist.buckets || [];
+  const countries = useMemo(() => geo?.countries || [], [geo]);
+  const hist = useMemo(() => histogram || {}, [histogram]);
+  const buckets = useMemo(() => hist.buckets || [], [hist]);
 
   // Top 10 countries for horizontal bar chart
   const topCountries = useMemo(

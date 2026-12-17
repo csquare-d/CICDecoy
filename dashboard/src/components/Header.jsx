@@ -161,7 +161,9 @@ const Header = forwardRef(function Header({ stats }, ref) {
     setRecentSearches(updated);
     try {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
-    } catch {}
+    } catch {
+      /* localStorage may be unavailable */
+    }
   }
 
   useImperativeHandle(ref, () => ({
@@ -202,7 +204,9 @@ const Header = forwardRef(function Header({ stats }, ref) {
     applyTheme(theme);
     try {
       window.localStorage.setItem(THEME_KEY, theme);
-    } catch {}
+    } catch {
+      /* localStorage may be unavailable */
+    }
   }, [theme]);
 
   async function handleInject() {

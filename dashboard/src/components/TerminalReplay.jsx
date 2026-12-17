@@ -208,7 +208,7 @@ function ResponseBlock({ text }) {
 
 // -- Main component --
 
-export default function TerminalReplay({ data, onClose }) {
+export default function TerminalReplay({ data, onClose: _onClose }) {
   const termRef = useRef(null);
   const summary = data?.summary || {};
   const events = data?.events || [];

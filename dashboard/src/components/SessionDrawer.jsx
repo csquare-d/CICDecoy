@@ -391,7 +391,7 @@ export default function SessionDrawer({ open, session, replayData, loading, onCl
   }, [open]);
 
   const triageLabel = session?.triage_status || "pending";
-  const tColor = triageColor(triageLabel);
+  const _tColor = triageColor(triageLabel);
 
   return (
     <>

@@ -2,7 +2,6 @@ import { useState } from "react";
 import StatCard from "../components/StatCard";
 import { SkeletonCard, SkeletonTable } from "../components/Skeleton";
 import TierBadge from "../components/TierBadge";
-import StatusIndicator from "../components/StatusIndicator";
 
 /**
  * DecoyFleet page -- card grid layout with fleet overview stats
@@ -242,7 +241,7 @@ function DecoyCard({ decoy }) {
   );
 }
 
-export default function DecoyFleet({ sessions, stats }) {
+export default function DecoyFleet({ sessions, stats: _stats }) {
   const [filter, setFilter] = useState("All");
   const sessionList = sessions?.sessions || [];
   const fleet = deriveFleet(sessionList);

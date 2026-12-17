@@ -132,7 +132,7 @@ const s = {
     gridTemplateColumns: "repeat(5, 1fr)",
     gap: 10,
   },
-  alertCard: (bg, fg) => ({
+  alertCard: (bg, _fg) => ({
     background: bg,
     borderRadius: 6,
     padding: "8px 16px",
