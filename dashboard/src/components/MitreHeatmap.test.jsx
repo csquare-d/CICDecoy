@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import MitreHeatmap from "./MitreHeatmap";
 
 const SAMPLE_TECHNIQUES = [
@@ -37,50 +37,32 @@ describe("MitreHeatmap", () => {
     expect(screen.getByText(/No MITRE technique data yet/)).toBeInTheDocument();
   });
 
-  it("renders all technique IDs", () => {
+  it("renders all technique IDs in cells", () => {
     render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
     expect(screen.getByText("T1059")).toBeInTheDocument();
     expect(screen.getByText("T1078")).toBeInTheDocument();
     expect(screen.getByText("T1021")).toBeInTheDocument();
   });
 
-  it("renders technique names", () => {
+  it("groups techniques by tactic with tactic headers", () => {
     render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
+    expect(screen.getByText("execution")).toBeInTheDocument();
+    expect(screen.getByText("persistence")).toBeInTheDocument();
+    expect(screen.getByText("lateral movement")).toBeInTheDocument();
+  });
+
+  it("shows tooltip with technique name on hover", () => {
+    render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
+    const cell = screen.getByText("T1059").closest("div");
+    fireEvent.mouseEnter(cell);
     expect(screen.getByText("Command and Scripting Interpreter")).toBeInTheDocument();
-    expect(screen.getByText("Valid Accounts")).toBeInTheDocument();
-    expect(screen.getByText("Remote Services")).toBeInTheDocument();
   });
 
-  it("renders totals for each technique", () => {
+  it("renders correct number of tactic groups", () => {
     render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
-    expect(screen.getByText("15")).toBeInTheDocument();
-    expect(screen.getByText("8")).toBeInTheDocument();
-    expect(screen.getByText("4")).toBeInTheDocument();
-  });
-
-  it("renders actor counts with ip suffix", () => {
-    render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
-    expect(screen.getByText("3 IPs")).toBeInTheDocument();
-    expect(screen.getByText("2 IPs")).toBeInTheDocument();
-    expect(screen.getByText("1 IPs")).toBeInTheDocument();
-  });
-
-  it("scales bars relative to the maximum total", () => {
-    const { container } = render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
-    // The highest total (15) should produce a 100% bar
-    // Find bar elements -- they use inline style with width as percentage
-    const bars = container.querySelectorAll("[style*='width']");
-    const barWidths = Array.from(bars)
-      .map((el) => el.style.width)
-      .filter((w) => w.endsWith("%"));
-
-    expect(barWidths).toContain("100%");
-  });
-
-  it("renders correct number of rows", () => {
-    const { container } = render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
-    // Each technique gets one row div (direct children of the wrapper)
-    const rows = container.firstChild.children;
-    expect(rows).toHaveLength(3);
+    // 3 unique tactics shown as headers
+    expect(screen.getByText("execution")).toBeInTheDocument();
+    expect(screen.getByText("persistence")).toBeInTheDocument();
+    expect(screen.getByText("lateral movement")).toBeInTheDocument();
   });
 });

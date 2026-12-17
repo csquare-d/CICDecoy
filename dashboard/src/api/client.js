@@ -76,6 +76,20 @@ async function post(path) {
   return r.json();
 }
 
+async function patch(path, body) {
+  const r = await fetch(BASE + path, {
+    method: "PATCH",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (r.status === 401) {
+    handleUnauthorized();
+    throw new Error(`API ${path} returned 401`);
+  }
+  if (!r.ok) throw new Error(`API ${path} returned ${r.status}`);
+  return r.json();
+}
+
 /**
  * Append the API key as a query param. Used by EventSource (SSE), which
  * cannot set custom headers in browsers.
@@ -129,6 +143,18 @@ export const fetchEvents = (limit = 100, severity = null) => {
 export const fetchHoneytokens = (limit = 50) => get(`/api/honeytokens?limit=${limit}`);
 export const fetchHoneytokenEvents = (tokenName) =>
   get(`/api/honeytokens/${encodeURIComponent(tokenName)}/events`);
+
+// ── Session kill chain (single session) ──
+export const fetchSessionKillChain = (id) =>
+  get(`/api/sessions/${encodeURIComponent(id)}/kill-chain`);
+
+// ── Session triage ──
+export const fetchSessionTriage = (id) => get(`/api/sessions/${encodeURIComponent(id)}/triage`);
+export const updateSessionTriage = (id, body) =>
+  patch(`/api/sessions/${encodeURIComponent(id)}/triage`, body);
+
+// ── Health ──
+export const fetchHealth = () => get("/api/health/sensors");
 
 // ── Test injection ──
 export const injectTestEvent = () => post("/api/test/inject");

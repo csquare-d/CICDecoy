@@ -10,9 +10,9 @@ describe("Footer", () => {
 
   it("shows connected status when both services are up", () => {
     render(<Footer stats={{ db_connected: true, nats_connected: true }} />);
-    expect(screen.getByText(/streaming/)).toBeInTheDocument();
-    expect(screen.getByText(/connected/)).toBeInTheDocument();
-    // Ensure we don't show the down states
+    // Both NATS and DB show "connected"
+    const connectedElements = screen.getAllByText(/connected/);
+    expect(connectedElements.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/disconnected/)).not.toBeInTheDocument();
     expect(screen.queryByText(/offline/)).not.toBeInTheDocument();
   });
@@ -26,7 +26,9 @@ describe("Footer", () => {
   it("handles mixed service states", () => {
     render(<Footer stats={{ db_connected: true, nats_connected: false }} />);
     expect(screen.getByText(/disconnected/)).toBeInTheDocument();
-    expect(screen.getByText(/connected/)).toBeInTheDocument();
+    // DB shows "connected" — use getAllByText since "disconnected" also contains "connected"
+    const connectedElements = screen.getAllByText(/connected/);
+    expect(connectedElements.length).toBeGreaterThanOrEqual(2);
   });
 
   it("defaults to disconnected when stats is undefined", () => {

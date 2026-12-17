@@ -95,7 +95,7 @@ describe("TerminalReplay", () => {
 
   it("renders the Session Replay divider", () => {
     render(<TerminalReplay data={SAMPLE_DATA} onClose={() => {}} />);
-    expect(screen.getByText("---- Session Replay ----")).toBeInTheDocument();
+    expect(screen.getByText("--- session replay ---")).toBeInTheDocument();
   });
 
   it("renders connection.new as lifecycle event", () => {
@@ -146,7 +146,7 @@ describe("TerminalReplay", () => {
   it("handles missing data gracefully", () => {
     const minimalData = { session_id: "s1", summary: {}, events: [] };
     render(<TerminalReplay data={minimalData} onClose={() => {}} />);
-    expect(screen.getByText("---- Session Replay ----")).toBeInTheDocument();
+    expect(screen.getByText("--- session replay ---")).toBeInTheDocument();
     // decoy_name falls back to "--"
     expect(screen.getAllByText("--").length).toBeGreaterThanOrEqual(1);
   });

@@ -126,7 +126,14 @@ describe("Honeytokens", () => {
   it("shows zero stat cards in empty state", () => {
     render(<Honeytokens honeytokens={null} />);
     const zeros = screen.getAllByText("0");
-    expect(zeros.length).toBe(4);
+    expect(zeros.length).toBe(3); // Total, Triggered, Untriggered (Coverage shows "0%")
+    expect(screen.getByText("0%")).toBeInTheDocument();
+  });
+
+  it("shows setup instructions in empty state", () => {
+    render(<Honeytokens honeytokens={null} />);
+    expect(screen.getByText(/tripwires inside your decoys/)).toBeInTheDocument();
+    expect(screen.getByText(/spec.filesystem.honeytokens:/)).toBeInTheDocument();
   });
 
   // ── Populated state ──────────────────────────────────
@@ -139,9 +146,9 @@ describe("Honeytokens", () => {
 
   it("renders type badges for each token", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    expect(screen.getByText("aws-key")).toBeInTheDocument();
-    expect(screen.getByText("ssh-key")).toBeInTheDocument();
-    expect(screen.getByText("env-var")).toBeInTheDocument();
+    expect(screen.getByText("AWS")).toBeInTheDocument();
+    expect(screen.getByText("SSH")).toBeInTheDocument();
+    expect(screen.getByText("ENV")).toBeInTheDocument();
   });
 
   it("renders file paths", () => {
@@ -161,56 +168,57 @@ describe("Honeytokens", () => {
     expect(screen.getByText("3 configured")).toBeInTheDocument();
   });
 
-  it("shows correct trigger counts in token rows", () => {
+  it("shows trigger counts on token cards", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    // Total triggers stat card shows 4 (3 + 0 + 1)
-    expect(screen.getByText("4")).toBeInTheDocument();
-    // Token row trigger counts are rendered in styled spans
-    const triggerSpans = screen.getAllByText("3");
-    expect(triggerSpans.length).toBeGreaterThanOrEqual(1);
+    // aws-creds has 3 triggers — appears as large number and in meta
+    const threes = screen.getAllByText("3");
+    expect(threes.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows triggered and planted status badges", () => {
+    render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
+    // aws-creds and env-secrets are triggered, ssh-key-root is planted
+    // "Triggered" also appears as a stat card label, so 2 badges + 1 label = 3
+    const triggered = screen.getAllByText("Triggered");
+    const planted = screen.getAllByText("Planted");
+    expect(triggered.length).toBe(3);
+    expect(planted.length).toBe(1);
   });
 
   // ── Stat cards ───────────────────────────────────────
   it("computes total tokens stat", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    expect(screen.getByText("TOTAL TOKENS")).toBeInTheDocument();
+    expect(screen.getByText("Total Tokens")).toBeInTheDocument();
   });
 
-  it("computes unique attackers from source_ips", () => {
+  it("computes triggered and untriggered counts", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    // 10.0.0.1, 10.0.0.2, 10.0.0.3 = 3 unique
-    expect(screen.getByText("UNIQUE ATTACKERS")).toBeInTheDocument();
+    expect(screen.getAllByText("Triggered").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Untriggered")).toBeInTheDocument();
   });
 
-  it("displays source IPs in token row", () => {
+  it("computes coverage percentage", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    expect(screen.getByText("10.0.0.1, 10.0.0.2")).toBeInTheDocument();
-    expect(screen.getByText("10.0.0.3")).toBeInTheDocument();
+    expect(screen.getByText("Coverage")).toBeInTheDocument();
+    // 2 out of 3 triggered = 67%
+    expect(screen.getByText("67%")).toBeInTheDocument();
   });
 
-  it("shows dashes for tokens with no triggers", () => {
-    render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    // ssh-key-root has no IPs, should show "--"
-    const dashes = screen.getAllByText("--");
-    expect(dashes.length).toBeGreaterThanOrEqual(1);
-  });
-
-  // ── Detail panel (click to open) ─────────────────────
+  // ── Detail panel (click to expand) ──────────────────
   it("does not show detail panel initially", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
     expect(screen.queryByText("TRIGGER EVENTS")).not.toBeInTheDocument();
-    expect(screen.queryByText("CLOSE")).not.toBeInTheDocument();
   });
 
-  it("shows loading state when a token row is clicked", async () => {
+  it("shows loading state when a token card is clicked", async () => {
     // Make the fetch hang so we can see loading state
     mockFetchEvents.mockImplementationOnce(
       () => new Promise((resolve) => setTimeout(() => resolve({ events: [] }), 5000)),
     );
 
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     expect(screen.getByText("Loading trigger events...")).toBeInTheDocument();
     expect(screen.getByText("loading...")).toBeInTheDocument();
@@ -218,8 +226,8 @@ describe("Honeytokens", () => {
 
   it("fetches events when a token is clicked", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(mockFetchEvents).toHaveBeenCalledWith("aws-creds");
@@ -228,20 +236,19 @@ describe("Honeytokens", () => {
 
   it("shows detail panel with events after loading", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("TRIGGER EVENTS")).toBeInTheDocument();
       expect(screen.getByText("2 events")).toBeInTheDocument();
-      expect(screen.getByText("CLOSE")).toBeInTheDocument();
     });
   });
 
-  it("shows event details in the detail panel", async () => {
+  it("shows event details in the expanded panel", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("10.0.0.1")).toBeInTheDocument();
@@ -252,51 +259,37 @@ describe("Honeytokens", () => {
     });
   });
 
-  it("shows token metadata in the detail header", async () => {
+  it("shows token metadata in the expanded detail", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
-      expect(screen.getByText("TRIGGERS")).toBeInTheDocument();
-      expect(screen.getByText("UNIQUE IPs")).toBeInTheDocument();
-      expect(screen.getByText("FIRST SEEN")).toBeInTheDocument();
-      // "SESSIONS" appears in both stat card and detail panel — use getAllByText
-      expect(screen.getAllByText("SESSIONS").length).toBe(2);
+      expect(screen.getByText("Triggers")).toBeInTheDocument();
+      expect(screen.getByText("Unique IPs")).toBeInTheDocument();
+      expect(screen.getByText("First seen")).toBeInTheDocument();
+      expect(screen.getByText("Sessions")).toBeInTheDocument();
     });
-  });
-
-  it("closes detail panel when CLOSE button is clicked", async () => {
-    render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
-
-    await waitFor(() => {
-      expect(screen.getByText("CLOSE")).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText("CLOSE"));
-    expect(screen.queryByText("TRIGGER EVENTS")).not.toBeInTheDocument();
   });
 
   it("closes detail panel when same token is clicked again", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("TRIGGER EVENTS")).toBeInTheDocument();
     });
 
     // Click same token again to toggle off
-    fireEvent.click(row);
+    fireEvent.click(card);
     expect(screen.queryByText("TRIGGER EVENTS")).not.toBeInTheDocument();
   });
 
   it("closes detail panel on ESC key", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("TRIGGER EVENTS")).toBeInTheDocument();
@@ -308,19 +301,19 @@ describe("Honeytokens", () => {
 
   it("caches events and does not re-fetch on second click", async () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
+    const card = screen.getByText("aws-creds").closest("[role='button']");
 
     // First click
-    fireEvent.click(row);
+    fireEvent.click(card);
     await waitFor(() => {
       expect(mockFetchEvents).toHaveBeenCalledTimes(1);
     });
 
-    // Close
-    fireEvent.click(screen.getByText("CLOSE"));
+    // Close by clicking again
+    fireEvent.click(card);
 
     // Second click — should use cache
-    fireEvent.click(row);
+    fireEvent.click(card);
     await waitFor(() => {
       expect(screen.getByText("TRIGGER EVENTS")).toBeInTheDocument();
     });
@@ -331,15 +324,15 @@ describe("Honeytokens", () => {
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
 
     // Click first token
-    const row1 = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row1);
+    const card1 = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card1);
     await waitFor(() => {
       expect(mockFetchEvents).toHaveBeenCalledWith("aws-creds");
     });
 
     // Click second token
-    const row2 = screen.getByText("env-secrets").closest("div[style]");
-    fireEvent.click(row2);
+    const card2 = screen.getByText("env-secrets").closest("[role='button']");
+    fireEvent.click(card2);
     await waitFor(() => {
       expect(mockFetchEvents).toHaveBeenCalledWith("env-secrets");
     });
@@ -354,8 +347,8 @@ describe("Honeytokens", () => {
     );
 
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("ssh-key-root").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("ssh-key-root").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("No trigger events recorded")).toBeInTheDocument();
@@ -368,8 +361,8 @@ describe("Honeytokens", () => {
     mockFetchEvents.mockImplementationOnce(() => Promise.reject(new Error("Network error")));
 
     render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
-    const row = screen.getByText("aws-creds").closest("div[style]");
-    fireEvent.click(row);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    fireEvent.click(card);
 
     await waitFor(() => {
       expect(screen.getByText("No trigger events recorded")).toBeInTheDocument();
@@ -378,19 +371,18 @@ describe("Honeytokens", () => {
     warnSpy.mockRestore();
   });
 
-  // ── IP truncation ────────────────────────────────────
-  it("truncates long IP lists with +N more", () => {
-    const manyIPs = {
-      honeytokens: [
-        {
-          ...SAMPLE_HONEYTOKENS.honeytokens[0],
-          source_ips: ["1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4", "5.5.5.5"],
-          unique_ips: 5,
-        },
-      ],
-      total: 1,
-    };
-    render(<Honeytokens honeytokens={manyIPs} />);
-    expect(screen.getByText("+2 more")).toBeInTheDocument();
+  // ── Accessibility ───────────────────────────────────
+  it("has proper ARIA labels on token cards", () => {
+    render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
+    const buttons = screen.getAllByRole("button");
+    // Token card buttons should have aria-labels
+    const tokenButtons = buttons.filter((b) => b.getAttribute("aria-label")?.includes("aws-creds"));
+    expect(tokenButtons.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("supports keyboard navigation on token cards", () => {
+    render(<Honeytokens honeytokens={SAMPLE_HONEYTOKENS} />);
+    const card = screen.getByText("aws-creds").closest("[role='button']");
+    expect(card).toHaveAttribute("tabindex", "0");
   });
 });

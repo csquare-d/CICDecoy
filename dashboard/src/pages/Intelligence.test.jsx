@@ -14,26 +14,23 @@ function renderIntelligence(props = {}) {
 describe("Intelligence", () => {
   it("renders stat cards with zero counts when data is empty", () => {
     renderIntelligence();
-    // "KILL CHAINS DETECTED" appears in both the StatCard label and panel title
-    expect(screen.getAllByText("KILL CHAINS DETECTED").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("UNIQUE ATTACKER IPs")).toBeInTheDocument();
-    expect(screen.getByText("COUNTRIES (7D)")).toBeInTheDocument();
+    expect(screen.getByText("Kill Chains Detected")).toBeInTheDocument();
+    expect(screen.getByText("Unique Attacker IPs")).toBeInTheDocument();
+    expect(screen.getByText("Countries (7d)")).toBeInTheDocument();
   });
 
-  it("renders panel titles", () => {
+  it("renders section titles", () => {
     renderIntelligence();
-    expect(screen.getAllByText(/KILL CHAINS DETECTED/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/TOP ATTACKER IPs/)).toBeInTheDocument();
-    expect(screen.getByText("ENGAGE EFFECTIVENESS")).toBeInTheDocument();
-    expect(screen.getByText(/SOURCE GEOGRAPHY/)).toBeInTheDocument();
-    expect(screen.getByText("SESSION DURATION")).toBeInTheDocument();
+    expect(screen.getByText("Top Attackers")).toBeInTheDocument();
+    expect(screen.getByText("Kill Chains")).toBeInTheDocument();
+    expect(screen.getByText("Source Geography")).toBeInTheDocument();
+    expect(screen.getByText("Session Duration")).toBeInTheDocument();
   });
 
   it("shows empty states when no data is provided", () => {
     renderIntelligence();
     expect(screen.getByText("No kill chain sessions detected yet")).toBeInTheDocument();
-    expect(screen.getByText("No IP data yet")).toBeInTheDocument();
-    expect(screen.getByText("No Engage data yet")).toBeInTheDocument();
+    expect(screen.getByText("No attacker data yet")).toBeInTheDocument();
     expect(screen.getByText("No geo data yet")).toBeInTheDocument();
     expect(screen.getByText("No duration data yet")).toBeInTheDocument();
   });
@@ -66,7 +63,7 @@ describe("Intelligence", () => {
     expect(screen.getByText("execution")).toBeInTheDocument();
   });
 
-  it("renders top attacker IPs", () => {
+  it("renders top attacker IPs in table", () => {
     const topIPs = {
       ips: [
         { source_ip: "203.0.113.1", events: 50, sessions: 3, max_severity: "critical" },
@@ -76,8 +73,8 @@ describe("Intelligence", () => {
     renderIntelligence({ topIPs });
     expect(screen.getByText("203.0.113.1")).toBeInTheDocument();
     expect(screen.getByText("198.51.100.2")).toBeInTheDocument();
-    expect(screen.getByText("50 evt")).toBeInTheDocument();
-    expect(screen.getByText("3 sess")).toBeInTheDocument();
+    expect(screen.getByText("50")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
   });
 
   it("renders engage effectiveness data", () => {
@@ -99,7 +96,7 @@ describe("Intelligence", () => {
     expect(screen.getByText("85%")).toBeInTheDocument();
   });
 
-  it("renders geo data", () => {
+  it("renders geo data in table with flags", () => {
     const geo = {
       countries: [
         {
@@ -114,8 +111,8 @@ describe("Intelligence", () => {
     renderIntelligence({ geo });
     expect(screen.getByText("CN")).toBeInTheDocument();
     expect(screen.getByText("China")).toBeInTheDocument();
-    expect(screen.getByText("25 sess")).toBeInTheDocument();
-    expect(screen.getByText("8 IPs")).toBeInTheDocument();
+    expect(screen.getByText("25")).toBeInTheDocument();
+    expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByText("2m 0s")).toBeInTheDocument();
   });
 
@@ -169,9 +166,8 @@ describe("Intelligence", () => {
         ],
       },
     });
-    // "KILL CHAINS DETECTED" appears in both the StatCard and panel title
-    expect(screen.getAllByText("KILL CHAINS DETECTED").length).toBe(2);
-    expect(screen.getByText("UNIQUE ATTACKER IPs")).toBeInTheDocument();
-    expect(screen.getByText("COUNTRIES (7D)")).toBeInTheDocument();
+    expect(screen.getByText("Kill Chains Detected")).toBeInTheDocument();
+    expect(screen.getByText("Unique Attacker IPs")).toBeInTheDocument();
+    expect(screen.getByText("Countries (7d)")).toBeInTheDocument();
   });
 });

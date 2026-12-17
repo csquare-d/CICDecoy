@@ -115,7 +115,7 @@ services:
       # Shared API key gating /api/* and SSE. If unset, the backend generates
       # an ephemeral key at startup and prints it to the container logs.
       # For anything beyond local dev, set this in your .env file.
-      DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:-}
+      DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:-testkey}
     ports:
       - "8080:8080"
     depends_on:

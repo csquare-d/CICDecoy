@@ -15,7 +15,7 @@ const BG = {
 };
 
 /** Colored dot only */
-export function SeverityDot({ severity, size = 8 }) {
+export function SeverityDot({ severity, size = 6 }) {
   const color = COLORS[severity] || COLORS.info;
   return (
     <span
@@ -25,7 +25,6 @@ export function SeverityDot({ severity, size = 8 }) {
         height: size,
         borderRadius: "50%",
         backgroundColor: color,
-        boxShadow: `0 0 6px ${color}80`,
         flexShrink: 0,
       }}
     />
@@ -39,7 +38,7 @@ export default function SeverityBadge({ severity, style: extra }) {
     <span
       style={{
         fontFamily: "var(--mono)",
-        fontSize: 9,
+        fontSize: 10,
         fontWeight: 600,
         padding: "2px 6px",
         borderRadius: 3,

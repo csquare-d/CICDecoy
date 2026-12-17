@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import Overview from "./Overview";
+
+function renderWithRouter(ui) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
 
 describe("Overview", () => {
   it("renders stat cards with data from stats prop", () => {
@@ -12,7 +17,7 @@ describe("Overview", () => {
       high_sev_24h: 5,
       kill_chains: 1,
     };
-    render(<Overview stats={stats} mitre={null} sseEvents={[]} eventCount={0} />);
+    renderWithRouter(<Overview stats={stats} mitre={null} sseEvents={[]} eventCount={0} />);
     expect(screen.getByText("42")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("150")).toBeInTheDocument();
@@ -21,36 +26,36 @@ describe("Overview", () => {
   });
 
   it("renders stat card labels", () => {
-    render(<Overview stats={{}} />);
-    expect(screen.getByText("SESSIONS (TOTAL)")).toBeInTheDocument();
-    expect(screen.getByText("ACTIVE NOW")).toBeInTheDocument();
-    expect(screen.getByText("EVENTS / 24H")).toBeInTheDocument();
-    expect(screen.getByText("UNIQUE IPs / 24H")).toBeInTheDocument();
-    expect(screen.getByText("HIGH/CRIT (24H)")).toBeInTheDocument();
-    expect(screen.getByText("KILL CHAINS")).toBeInTheDocument();
+    renderWithRouter(<Overview stats={{}} />);
+    expect(screen.getByText("Sessions")).toBeInTheDocument();
+    expect(screen.getByText("Active Now")).toBeInTheDocument();
+    expect(screen.getByText("Events / 24h")).toBeInTheDocument();
+    expect(screen.getByText("Unique IPs / 24h")).toBeInTheDocument();
+    expect(screen.getByText("High / Crit (24h)")).toBeInTheDocument();
+    expect(screen.getByText("Techniques")).toBeInTheDocument();
   });
 
   it("renders fallback dashes when stats is null", () => {
-    render(<Overview stats={null} />);
+    renderWithRouter(<Overview stats={null} />);
     // StatCards with null/undefined values show "--"
     const dashes = screen.getAllByText("--");
-    expect(dashes.length).toBeGreaterThanOrEqual(6);
+    expect(dashes.length).toBeGreaterThanOrEqual(5);
   });
 
-  it("renders the ALERT FEED panel", () => {
-    render(<Overview stats={{}} />);
-    expect(screen.getByText("ALERT FEED")).toBeInTheDocument();
-    expect(screen.getByText(/LIVE/)).toBeInTheDocument();
+  it("renders the LIVE EVENT FEED panel", () => {
+    renderWithRouter(<Overview stats={{}} />);
+    expect(screen.getByText("LIVE EVENT FEED")).toBeInTheDocument();
+    expect(screen.getAllByText(/LIVE/).length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders the MITRE ATT&CK panel", () => {
-    render(<Overview stats={{}} />);
+    renderWithRouter(<Overview stats={{}} />);
     expect(screen.getByText(/MITRE ATT&CK/)).toBeInTheDocument();
   });
 
   it("shows empty alert message when no SSE events", () => {
-    render(<Overview stats={{}} sseEvents={[]} />);
-    expect(screen.getByText(/No alerts yet/)).toBeInTheDocument();
+    renderWithRouter(<Overview stats={{}} sseEvents={[]} />);
+    expect(screen.getByText(/Listening for events/)).toBeInTheDocument();
   });
 
   it("renders alert feed items from SSE events", () => {
@@ -75,7 +80,7 @@ describe("Overview", () => {
         },
       },
     ];
-    render(<Overview stats={{}} sseEvents={sseEvents} />);
+    renderWithRouter(<Overview stats={{}} sseEvents={sseEvents} />);
     expect(screen.getByText("hp-alpha")).toBeInTheDocument();
     expect(screen.getByText("hp-beta")).toBeInTheDocument();
     expect(screen.getByText("command.exec")).toBeInTheDocument();
@@ -94,9 +99,9 @@ describe("Overview", () => {
         },
       },
     ];
-    render(<Overview stats={{}} sseEvents={sseEvents} />);
+    renderWithRouter(<Overview stats={{}} sseEvents={sseEvents} />);
     expect(screen.queryByText("hp-info")).not.toBeInTheDocument();
-    expect(screen.getByText(/No alerts yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Listening for events/)).toBeInTheDocument();
   });
 
   it("renders MITRE heatmap with technique data", () => {
@@ -111,13 +116,12 @@ describe("Overview", () => {
         },
       ],
     };
-    render(<Overview stats={{}} mitre={mitre} />);
+    renderWithRouter(<Overview stats={{}} mitre={mitre} />);
     expect(screen.getByText("T1059")).toBeInTheDocument();
-    expect(screen.getByText("Scripting")).toBeInTheDocument();
   });
 
   it("renders MITRE empty state when no techniques", () => {
-    render(<Overview stats={{}} mitre={{ techniques: [] }} />);
+    renderWithRouter(<Overview stats={{}} mitre={{ techniques: [] }} />);
     expect(screen.getByText(/No MITRE technique data yet/)).toBeInTheDocument();
   });
 });

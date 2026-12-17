@@ -18,9 +18,9 @@ describe("TierBadge", () => {
     expect(screen.getByText("T3 ADAPTIVE")).toBeInTheDocument();
   });
 
-  it("renders UNKNOWN for unrecognized tier numbers", () => {
+  it("falls back to BEACON for unrecognized tier numbers", () => {
     render(<TierBadge tier={9} />);
-    expect(screen.getByText("T9 UNKNOWN")).toBeInTheDocument();
+    expect(screen.getByText("T9 BEACON")).toBeInTheDocument();
   });
 
   it("applies distinct colors per tier", () => {

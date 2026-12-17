@@ -1,35 +1,38 @@
 const MAP = {
   active: { color: "var(--green)", label: "ONLINE" },
+  healthy: { color: "var(--green)", label: "HEALTHY" },
   rotating: { color: "var(--amber)", label: "ROTATING" },
-  degraded: { color: "var(--orange)", label: "DEGRADED" },
+  degraded: { color: "var(--amber)", label: "DEGRADED" },
   offline: { color: "var(--red)", label: "OFFLINE" },
+  unhealthy: { color: "var(--red)", label: "UNHEALTHY" },
 };
 
 export default function StatusIndicator({ status }) {
-  const { color, label } = MAP[status] || MAP.active;
+  const entry = MAP[status] || MAP.active;
+
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 5,
-        fontSize: 10,
+        gap: 6,
+        fontSize: "var(--text-xs)",
         fontWeight: 600,
         letterSpacing: "0.06em",
-        color,
+        color: entry.color,
         fontFamily: "var(--mono)",
       }}
     >
       <span
         style={{
-          width: 6,
-          height: 6,
+          width: 8,
+          height: 8,
           borderRadius: "50%",
-          backgroundColor: color,
-          animation: status === "active" ? "pulse 2s ease-in-out infinite" : "none",
+          backgroundColor: entry.color,
+          flexShrink: 0,
         }}
       />
-      {label}
+      {entry.label}
     </span>
   );
 }

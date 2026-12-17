@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import SessionList from "./SessionList";
 
 const SAMPLE_SESSIONS = [
@@ -9,7 +10,9 @@ const SAMPLE_SESSIONS = [
     auth_username: "root",
     decoy_name: "honeypot-alpha",
     command_count: 12,
+    duration_seconds: 120,
     max_severity: "critical",
+    triage_status: "new",
     mitre_techniques: [{ technique_id: "T1059" }, { technique_id: "T1078" }],
     attack_phases: ["execution", "persistence"],
     kill_chain_detected: true,
@@ -20,65 +23,71 @@ const SAMPLE_SESSIONS = [
     auth_username: "admin",
     decoy_name: "honeypot-beta",
     command_count: 3,
+    duration_seconds: 45,
     max_severity: "low",
+    triage_status: "reviewed",
     mitre_techniques: [],
     attack_phases: [],
     kill_chain_detected: false,
   },
 ];
 
+function renderWithRouter(ui) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
 describe("SessionList", () => {
-  // ── Empty state ──
+  // -- Empty state --
   it("renders empty state message when sessions is empty", () => {
-    render(<SessionList sessions={[]} onSelect={() => {}} />);
+    renderWithRouter(<SessionList sessions={[]} onSelect={() => {}} />);
     expect(screen.getByText(/No sessions yet/)).toBeInTheDocument();
   });
 
   it("renders empty state when sessions prop is omitted", () => {
-    render(<SessionList onSelect={() => {}} />);
+    renderWithRouter(<SessionList onSelect={() => {}} />);
     expect(screen.getByText(/No sessions yet/)).toBeInTheDocument();
   });
 
-  // ── Full table mode ──
+  // -- Full table mode --
   it("renders table headers in full mode", () => {
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
-    expect(screen.getByText("Source IP")).toBeInTheDocument();
-    expect(screen.getByText("User")).toBeInTheDocument();
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
+    expect(screen.getByText("Session")).toBeInTheDocument();
     expect(screen.getByText("Decoy")).toBeInTheDocument();
+    expect(screen.getByText("Source IP")).toBeInTheDocument();
     expect(screen.getByText("Cmds")).toBeInTheDocument();
     expect(screen.getByText("Severity")).toBeInTheDocument();
+    expect(screen.getByText("Duration")).toBeInTheDocument();
+    expect(screen.getByText("Status")).toBeInTheDocument();
   });
 
   it("renders session data in full table mode", () => {
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
     expect(screen.getByText("192.168.1.100")).toBeInTheDocument();
-    expect(screen.getByText("root")).toBeInTheDocument();
     expect(screen.getByText("honeypot-alpha")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("10.0.0.55")).toBeInTheDocument();
-    expect(screen.getByText("admin")).toBeInTheDocument();
   });
 
-  it("renders MITRE technique chips in full mode", () => {
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
-    expect(screen.getByText("T1059")).toBeInTheDocument();
-    expect(screen.getByText("T1078")).toBeInTheDocument();
+  it("renders truncated session IDs", () => {
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
+    expect(screen.getByText("sess-001")).toBeInTheDocument();
   });
 
-  it("renders attack phase chips in full mode", () => {
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
-    expect(screen.getByText("execution")).toBeInTheDocument();
-    expect(screen.getByText("persistence")).toBeInTheDocument();
+  it("renders decoy name as badge", () => {
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
+    expect(screen.getByText("honeypot-alpha")).toBeInTheDocument();
+    expect(screen.getByText("honeypot-beta")).toBeInTheDocument();
   });
 
-  it("renders KILL CHAIN flag for detected sessions", () => {
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
-    expect(screen.getByText("KILL CHAIN")).toBeInTheDocument();
+  it("renders triage status badges", () => {
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} />);
+    expect(screen.getByText("New")).toBeInTheDocument();
+    expect(screen.getByText("Reviewed")).toBeInTheDocument();
   });
 
   it("calls onSelect with session_id when a row is clicked", () => {
     const onSelect = vi.fn();
-    render(<SessionList sessions={SAMPLE_SESSIONS} onSelect={onSelect} />);
+    renderWithRouter(<SessionList sessions={SAMPLE_SESSIONS} onSelect={onSelect} />);
     const row = screen.getByText("192.168.1.100").closest("tr");
     fireEvent.click(row);
     expect(onSelect).toHaveBeenCalledWith("sess-001");
@@ -86,14 +95,13 @@ describe("SessionList", () => {
 
   it("renders -- for missing source_ip", () => {
     const sessions = [{ ...SAMPLE_SESSIONS[0], source_ip: null }];
-    render(<SessionList sessions={sessions} onSelect={() => {}} />);
-    // Should show "--" for missing IP (at least one instance in compact or table)
+    renderWithRouter(<SessionList sessions={sessions} onSelect={() => {}} />);
     expect(screen.getAllByText("--").length).toBeGreaterThanOrEqual(1);
   });
 
-  // ── Compact mode ──
+  // -- Compact mode --
   it("renders compact sidebar items in compact mode", () => {
-    render(
+    renderWithRouter(
       <SessionList
         sessions={SAMPLE_SESSIONS}
         compact={true}
@@ -102,22 +110,20 @@ describe("SessionList", () => {
       />,
     );
     expect(screen.getByText("192.168.1.100")).toBeInTheDocument();
-    expect(screen.getByText("root")).toBeInTheDocument();
     expect(screen.getByText("12 cmds")).toBeInTheDocument();
-    // Should NOT render table headers in compact mode
     expect(screen.queryByText("Source IP")).not.toBeInTheDocument();
   });
 
-  it("shows KC flag in compact mode for kill chain sessions", () => {
-    render(
+  it("shows decoy badge in compact mode", () => {
+    renderWithRouter(
       <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={() => {}} />,
     );
-    expect(screen.getByText("KC")).toBeInTheDocument();
+    expect(screen.getByText("honeypot-alpha")).toBeInTheDocument();
   });
 
   it("calls onSelect when compact item is clicked", () => {
     const onSelect = vi.fn();
-    render(
+    renderWithRouter(
       <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={onSelect} />,
     );
     fireEvent.click(screen.getByText("192.168.1.100"));
@@ -125,7 +131,7 @@ describe("SessionList", () => {
   });
 
   it("highlights the active session in compact mode", () => {
-    const { container } = render(
+    const { container } = renderWithRouter(
       <SessionList
         sessions={SAMPLE_SESSIONS}
         compact={true}
@@ -141,10 +147,20 @@ describe("SessionList", () => {
   });
 
   it("renders correct command count for each session", () => {
-    render(
+    renderWithRouter(
       <SessionList sessions={SAMPLE_SESSIONS} compact={true} activeId={null} onSelect={() => {}} />,
     );
     expect(screen.getByText("12 cmds")).toBeInTheDocument();
     expect(screen.getByText("3 cmds")).toBeInTheDocument();
+  });
+
+  // -- Sort headers --
+  it("calls onSort when a column header is clicked", () => {
+    const onSort = vi.fn();
+    renderWithRouter(
+      <SessionList sessions={SAMPLE_SESSIONS} onSelect={() => {}} onSort={onSort} />,
+    );
+    fireEvent.click(screen.getByText("Source IP"));
+    expect(onSort).toHaveBeenCalledWith("source_ip");
   });
 });

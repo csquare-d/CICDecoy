@@ -1,13 +1,11 @@
 import { useState, useCallback, useEffect } from "react";
 import StatCard from "../components/StatCard";
+import { SkeletonCard, SkeletonTable } from "../components/Skeleton";
 import { fetchHoneytokenEvents } from "../api/client";
 
 /**
- * Honeytokens page.
- *
- * Props:
- *   honeytokens — { honeytokens: [...], total, offset, limit } from /api/honeytokens
- *   stats       — optional stats summary
+ * Honeytokens page -- card-based layout with summary stats,
+ * token cards, and expandable trigger history.
  */
 
 function timeAgo(iso) {
@@ -28,219 +26,250 @@ function formatTimestamp(iso) {
   }
 }
 
+const TYPE_LABELS = {
+  "aws-key": "AWS",
+  "ssh-key": "SSH",
+  "api-key": "API",
+  "api-token": "API",
+  "env-var": "ENV",
+  "database-cred": "DB",
+  kubeconfig: "K8S",
+  file: "FILE",
+};
+
 const TYPE_COLORS = {
   "aws-key": "#FF9900",
   "ssh-key": "#22C55E",
   "env-var": "#8B5CF6",
   "database-cred": "#3B82F6",
   "api-token": "#F59E0B",
+  "api-key": "#F59E0B",
   kubeconfig: "#06B6D4",
   file: "#6B7280",
 };
 
 const SEVERITY_COLORS = {
   critical: "var(--red)",
-  high: "#FF6B35",
-  medium: "var(--orange)",
+  high: "var(--orange)",
+  medium: "var(--amber)",
   low: "var(--text-muted)",
   info: "var(--text-dim)",
 };
 
-const s = {
-  page: { animation: "fadeIn 0.3s ease" },
-  statsRow: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 16 },
-  panel: {
-    background: "var(--bg-panel)",
-    border: "1px solid var(--border)",
-    borderRadius: 6,
-    padding: 14,
+const styles = {
+  page: {
+    animation: "fadeIn 0.3s ease",
+    padding: "0 0 24px 0",
   },
-  panelTitle: {
+  statsRow: {
+    display: "grid",
+    gridTemplateColumns: "repeat(4, 1fr)",
+    gap: 14,
+    marginBottom: 20,
+  },
+  sectionTitle: {
     fontSize: 10,
-    fontWeight: 700,
-    letterSpacing: "0.1em",
+    fontWeight: 600,
+    letterSpacing: "0.06em",
     color: "var(--text-dim)",
-    marginBottom: 12,
+    textTransform: "uppercase",
+    marginBottom: 10,
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  panelBody: { maxHeight: 460, overflowY: "auto" },
-  headerRow: {
-    display: "grid",
-    gridTemplateColumns: "160px 90px 1fr 120px 70px 90px 140px",
+  cardList: {
+    display: "flex",
+    flexDirection: "column",
     gap: 8,
-    padding: "6px 0",
-    fontSize: 10,
-    fontWeight: 700,
-    letterSpacing: "0.05em",
-    color: "var(--text-dim)",
-    borderBottom: "1px solid var(--border)",
-    marginBottom: 2,
-    textTransform: "uppercase",
   },
-  tokenRow: {
-    display: "grid",
-    gridTemplateColumns: "160px 90px 1fr 120px 70px 90px 140px",
-    gap: 8,
-    padding: "7px 0",
-    fontSize: 11,
-    alignItems: "center",
-    borderBottom: "1px solid rgba(28,28,30,0.4)",
+  tokenCard: {
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--panel-radius)",
+    overflow: "hidden",
+  },
+  tokenCardHeader: {
+    padding: "14px 18px",
     cursor: "pointer",
-    transition: "background 0.1s",
   },
-  tokenName: { fontFamily: "var(--mono)", fontSize: 11, color: "var(--text)", fontWeight: 600 },
-  badge: (color) => ({
+  tokenTopRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  tokenName: {
+    fontSize: 13,
+    fontWeight: 500,
+    color: "var(--text-bright)",
+    lineHeight: 1.2,
+  },
+  typeBadge: (color) => ({
     display: "inline-block",
-    padding: "2px 7px",
+    padding: "2px 6px",
     borderRadius: 3,
-    fontSize: 9,
-    fontWeight: 700,
+    fontSize: 10,
+    fontWeight: 600,
     letterSpacing: "0.05em",
-    background: `${color}22`,
+    background: `${color}1A`,
     color,
     textTransform: "uppercase",
-  }),
-  path: {
     fontFamily: "var(--mono)",
-    fontSize: 10,
+    lineHeight: 1.4,
+  }),
+  tokenPath: {
+    fontFamily: "var(--mono)",
+    fontSize: 11,
     color: "var(--text-dim)",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+    marginTop: 4,
   },
-  decoy: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--cyan)" },
-  triggers: (n) => ({
+  tokenBottomRow: {
+    display: "flex",
+    gap: 16,
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  metaItem: {
+    fontSize: 11,
+    color: "var(--text-dim)",
+    display: "flex",
+    alignItems: "center",
+    gap: 4,
+  },
+  statusDot: (triggered) => ({
+    width: 6,
+    height: 6,
+    borderRadius: "50%",
+    background: triggered ? "var(--red)" : "var(--green)",
+    flexShrink: 0,
+  }),
+  statusText: (triggered) => ({
+    fontSize: 11,
+    color: triggered ? "var(--red)" : "var(--green)",
+  }),
+  metaLabel: {
+    color: "var(--text-dim)",
+    fontSize: 11,
+  },
+  metaValue: {
+    color: "var(--text-muted)",
     fontFamily: "var(--mono)",
     fontSize: 11,
-    fontWeight: n > 0 ? 700 : 400,
-    color: n > 0 ? "var(--red)" : "var(--text-muted)",
-  }),
-  lastTriggered: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)" },
-  ips: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-muted)" },
-  detailPanel: {
-    background: "var(--bg-panel)",
-    border: "1px solid var(--border)",
-    borderRadius: 6,
-    padding: 14,
-    marginTop: 12,
   },
-  detailHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 12,
+  expandedSection: {
+    borderTop: "1px solid var(--border)",
+    padding: "14px 18px",
   },
-  detailName: { fontFamily: "var(--mono)", fontSize: 14, fontWeight: 600, color: "var(--text)" },
-  detailMeta: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)", marginTop: 4 },
-  detailStats: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    gap: 8,
-    marginBottom: 14,
-    padding: "8px 0",
+  triggerTable: {
+    width: "100%",
+    borderCollapse: "collapse",
+    fontSize: 11,
+  },
+  th: {
+    textAlign: "left",
+    padding: "6px 10px",
+    fontSize: 10,
+    fontWeight: 600,
+    letterSpacing: "0.05em",
+    color: "var(--text-dim)",
+    textTransform: "uppercase",
     borderBottom: "1px solid var(--border)",
+    background: "var(--bg-row)",
   },
-  detailStat: {
-    textAlign: "center",
-  },
-  detailStatValue: {
+  td: {
+    padding: "6px 10px",
+    borderBottom: "1px solid var(--border)",
     fontFamily: "var(--mono)",
-    fontSize: 16,
-    fontWeight: 700,
+    fontSize: 11,
     color: "var(--text)",
   },
-  detailStatLabel: {
+  tdDim: {
+    padding: "6px 10px",
+    borderBottom: "1px solid var(--border)",
     fontFamily: "var(--mono)",
-    fontSize: 9,
-    color: "var(--text-dim)",
-    letterSpacing: "0.05em",
-    marginTop: 2,
-  },
-  closeBtn: {
-    background: "none",
-    border: "1px solid var(--border)",
-    borderRadius: 4,
-    color: "var(--text-dim)",
-    fontSize: 10,
-    padding: "3px 8px",
-    cursor: "pointer",
-  },
-  eventRow: {
-    display: "grid",
-    gridTemplateColumns: "160px 120px 100px 80px 1fr",
-    gap: 8,
-    padding: "6px 0",
     fontSize: 11,
-    alignItems: "center",
-    borderBottom: "1px solid rgba(28,28,30,0.4)",
+    color: "var(--text-dim)",
   },
-  eventLabel: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-dim)" },
-  eventIP: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--orange)" },
-  eventVector: { fontFamily: "var(--mono)", fontSize: 10, color: "var(--purple)" },
-  eventSeverity: (sev) => ({
+  severityCell: (sev) => ({
+    padding: "6px 10px",
+    borderBottom: "1px solid var(--border)",
     fontFamily: "var(--mono)",
-    fontSize: 9,
-    fontWeight: 700,
+    fontSize: 11,
+    fontWeight: 600,
     color: SEVERITY_COLORS[sev] || "var(--text-muted)",
     textTransform: "uppercase",
   }),
-  eventCmd: {
-    fontFamily: "var(--mono)",
-    fontSize: 10,
-    color: "var(--text-muted)",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
   loading: {
-    padding: "30px 20px",
+    padding: "20px 18px",
     textAlign: "center",
     color: "var(--text-dim)",
     fontSize: 11,
-    fontFamily: "var(--mono)",
   },
-  empty: { padding: "30px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 11 },
+  emptyState: {
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--panel-radius)",
+    padding: "48px 24px",
+    textAlign: "center",
+  },
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: "var(--text)",
+    marginBottom: 8,
+  },
+  emptyDesc: {
+    fontSize: 12,
+    color: "var(--text-dim)",
+    lineHeight: 1.6,
+    maxWidth: 420,
+    margin: "0 auto",
+  },
+  emptyCode: {
+    display: "inline-block",
+    background: "var(--bg-row)",
+    border: "1px solid var(--border)",
+    borderRadius: 4,
+    padding: "8px 14px",
+    fontFamily: "var(--mono)",
+    fontSize: 10,
+    color: "var(--text)",
+    marginTop: 14,
+    textAlign: "left",
+    lineHeight: 1.7,
+  },
 };
 
 export default function Honeytokens({ honeytokens: honeytokensData, stats: _stats }) {
-  const [selectedToken, setSelectedToken] = useState(null);
+  const [expandedToken, setExpandedToken] = useState(null);
   const [tokenEvents, setTokenEvents] = useState(null);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsCache, setEventsCache] = useState({});
 
   const tokens = honeytokensData?.honeytokens || [];
 
-  // Compute stats from token array
   const totalTokens = tokens.length;
-  const totalTriggers = tokens.reduce((sum, t) => sum + (t.trigger_count || 0), 0);
+  const triggeredTokens = tokens.filter((t) => (t.trigger_count || 0) > 0).length;
+  const untriggeredTokens = totalTokens - triggeredTokens;
+  const coveragePct = totalTokens > 0 ? Math.round((triggeredTokens / totalTokens) * 100) : 0;
 
-  const allIPs = new Set();
-  tokens.forEach((t) => {
-    (t.source_ips || []).forEach((ip) => allIPs.add(ip));
-  });
-  const uniqueAttackers = allIPs.size;
-
-  const totalSessions = tokens.reduce((sum, t) => sum + (t.unique_sessions || 0), 0);
-
-  const openTokenDetail = useCallback(
+  const toggleTokenDetail = useCallback(
     async (tokenName) => {
-      // Toggle off if clicking the same token
-      if (tokenName === selectedToken) {
-        setSelectedToken(null);
+      if (tokenName === expandedToken) {
+        setExpandedToken(null);
         setTokenEvents(null);
         return;
       }
-
-      setSelectedToken(tokenName);
-
-      // Check cache first
+      setExpandedToken(tokenName);
       if (eventsCache[tokenName]) {
         setTokenEvents(eventsCache[tokenName]);
         return;
       }
-
       setEventsLoading(true);
       setTokenEvents(null);
       try {
@@ -254,226 +283,194 @@ export default function Honeytokens({ honeytokens: honeytokensData, stats: _stat
         setEventsLoading(false);
       }
     },
-    [selectedToken, eventsCache],
+    [expandedToken, eventsCache],
   );
 
-  const closeDetail = useCallback(() => {
-    setSelectedToken(null);
-    setTokenEvents(null);
-  }, []);
-
-  // ESC to close detail panel
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === "Escape" && selectedToken) closeDetail();
+      if (e.key === "Escape" && expandedToken) {
+        setExpandedToken(null);
+        setTokenEvents(null);
+      }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [selectedToken, closeDetail]);
+  }, [expandedToken]);
+
+  if (honeytokensData === null) {
+    return (
+      <div style={styles.page}>
+        <div style={styles.statsRow}>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+        <SkeletonTable rows={5} />
+      </div>
+    );
+  }
 
   if (tokens.length === 0) {
     return (
-      <div style={s.page}>
-        <div style={s.statsRow}>
-          <StatCard label="TOTAL TOKENS" value={0} accent="var(--text-dim)" />
-          <StatCard label="TOTAL TRIGGERS" value={0} accent="var(--green)" />
-          <StatCard label="UNIQUE ATTACKERS" value={0} accent="var(--green)" />
-          <StatCard label="SESSIONS" value={0} accent="var(--green)" />
+      <div style={styles.page}>
+        <div style={styles.statsRow}>
+          <StatCard label="Total Tokens" value={0} />
+          <StatCard label="Triggered" value={0} />
+          <StatCard label="Untriggered" value={0} />
+          <StatCard label="Coverage" value="0%" />
         </div>
-        <div style={s.panel}>
-          <div style={s.panelTitle}>HONEYTOKENS</div>
-          <div style={s.empty}>
-            No honeytokens configured. Add honeytokens to your Decoy CRD&apos;s
-            spec.filesystem.honeytokens to start monitoring.
+        <div style={styles.emptyState} role="status" aria-label="No honeytokens configured">
+          <div style={styles.emptyTitle}>No honeytokens configured</div>
+          <div style={styles.emptyDesc}>
+            Honeytokens act as tripwires inside your decoys. When an attacker accesses a planted
+            credential, you get an immediate alert with source details.
+          </div>
+          <div style={styles.emptyCode}>
+            {"spec.filesystem.honeytokens:"}
+            <br />
+            {"  - name: aws-creds"}
+            <br />
+            {"    type: aws-key"}
+            <br />
+            {"    path: /home/admin/.aws/credentials"}
           </div>
         </div>
       </div>
     );
   }
 
-  const selected = selectedToken ? tokens.find((t) => t.token_name === selectedToken) : null;
   const events = tokenEvents?.events || [];
 
   return (
-    <div style={s.page}>
-      {/* Stats row */}
-      <div style={s.statsRow}>
-        <StatCard label="TOTAL TOKENS" value={totalTokens} accent="var(--cyan)" />
-        <StatCard
-          label="TOTAL TRIGGERS"
-          value={totalTriggers}
-          accent={totalTriggers > 0 ? "var(--red)" : "var(--green)"}
-        />
-        <StatCard
-          label="UNIQUE ATTACKERS"
-          value={uniqueAttackers}
-          accent={uniqueAttackers > 0 ? "var(--red)" : "var(--green)"}
-        />
-        <StatCard
-          label="SESSIONS"
-          value={totalSessions}
-          accent={totalSessions > 0 ? "var(--orange)" : "var(--green)"}
-        />
+    <div style={styles.page}>
+      <div style={styles.statsRow} role="region" aria-label="Honeytoken statistics">
+        <StatCard label="Total Tokens" value={totalTokens} />
+        <StatCard label="Triggered" value={triggeredTokens} />
+        <StatCard label="Untriggered" value={untriggeredTokens} />
+        <StatCard label="Coverage" value={`${coveragePct}%`} sub="tokens triggered" />
       </div>
 
-      {/* Token table */}
-      <div style={s.panel}>
-        <div style={s.panelTitle}>
-          HONEYTOKENS
-          <span style={{ color: "var(--text-muted)" }}>{tokens.length} configured</span>
-        </div>
+      <div style={styles.sectionTitle}>
+        <span>HONEYTOKENS</span>
+        <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>
+          {tokens.length} configured
+        </span>
+      </div>
 
-        <div style={s.headerRow}>
-          <span>Token Name</span>
-          <span>Type</span>
-          <span>Path</span>
-          <span>Decoy</span>
-          <span>Triggers</span>
-          <span>Last Triggered</span>
-          <span>Source IPs</span>
-        </div>
+      <div style={styles.cardList} role="list" aria-label="Honeytoken list">
+        {tokens.map((token) => {
+          const typeColor = TYPE_COLORS[token.token_type] || "#6B7280";
+          const typeLabel =
+            TYPE_LABELS[token.token_type] || token.token_type?.toUpperCase() || "--";
+          const isTriggered = (token.trigger_count || 0) > 0;
+          const isExpanded = expandedToken === token.token_name;
 
-        <div style={s.panelBody}>
-          {tokens.map((token) => {
-            const typeColor = TYPE_COLORS[token.token_type] || "#6B7280";
-            const ips = token.source_ips || [];
-            const displayIPs = ips.slice(0, 3).join(", ");
-            const moreCount = ips.length > 3 ? ips.length - 3 : 0;
-
-            return (
+          return (
+            <div
+              key={token.token_name}
+              style={styles.tokenCard}
+              role="listitem"
+              aria-expanded={isExpanded}
+            >
               <div
-                key={token.token_name}
-                style={{
-                  ...s.tokenRow,
-                  background:
-                    selectedToken === token.token_name ? "var(--bg-hover)" : "transparent",
+                style={styles.tokenCardHeader}
+                onClick={() => toggleTokenDetail(token.token_name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleTokenDetail(token.token_name);
+                  }
                 }}
-                onClick={() => openTokenDetail(token.token_name)}
-                onMouseOver={(e) => {
-                  if (selectedToken !== token.token_name)
-                    e.currentTarget.style.background = "var(--bg-hover)";
-                }}
-                onMouseOut={(e) => {
-                  if (selectedToken !== token.token_name)
-                    e.currentTarget.style.background = "transparent";
-                }}
+                tabIndex={0}
+                role="button"
+                aria-label={`${token.token_name}, ${token.token_type}, ${isTriggered ? "triggered" : "active"}`}
               >
-                <span style={s.tokenName}>{token.token_name}</span>
-                <span>
-                  <span style={s.badge(typeColor)}>{token.token_type}</span>
-                </span>
-                <span style={s.path} title={token.path}>
+                {/* Top row: name + type badge */}
+                <div style={styles.tokenTopRow}>
+                  <span style={styles.tokenName}>{token.token_name}</span>
+                  <span style={styles.typeBadge(typeColor)}>{typeLabel}</span>
+                </div>
+
+                {/* Middle: file path */}
+                <div style={styles.tokenPath} title={token.path}>
                   {token.path}
-                </span>
-                <span style={s.decoy}>{token.decoy_name || "--"}</span>
-                <span style={s.triggers(token.trigger_count || 0)}>{token.trigger_count || 0}</span>
-                <span style={s.lastTriggered}>{timeAgo(token.last_triggered)}</span>
-                <span style={s.ips}>
-                  {ips.length === 0 ? "--" : displayIPs}
-                  {moreCount > 0 && (
-                    <span style={{ color: "var(--text-dim)" }}> +{moreCount} more</span>
+                </div>
+
+                {/* Bottom row: decoy, status, triggers, last trigger */}
+                <div style={styles.tokenBottomRow}>
+                  {token.decoy_name && (
+                    <span style={styles.metaItem}>
+                      <span style={styles.metaValue}>{token.decoy_name}</span>
+                    </span>
                   )}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Detail panel */}
-      {selected && (
-        <div style={s.detailPanel}>
-          <div style={s.detailHeader}>
-            <div>
-              <div style={s.detailName}>{selected.token_name}</div>
-              <div style={s.detailMeta}>
-                <span style={s.badge(TYPE_COLORS[selected.token_type] || "#6B7280")}>
-                  {selected.token_type}
-                </span>
-                <span style={{ marginLeft: 10 }}>{selected.path}</span>
-                {selected.decoy_name && (
-                  <span style={{ marginLeft: 10, color: "var(--cyan)" }}>
-                    @ {selected.decoy_name}
+                  <span style={styles.metaItem}>
+                    <span style={styles.statusDot(isTriggered)} />
+                    <span style={styles.statusText(isTriggered)}>
+                      {isTriggered ? "Triggered" : "Active"}
+                    </span>
                   </span>
-                )}
-              </div>
-            </div>
-            <button style={s.closeBtn} onClick={closeDetail}>
-              CLOSE
-            </button>
-          </div>
-
-          {/* Token detail stats */}
-          <div style={s.detailStats}>
-            <div style={s.detailStat}>
-              <div style={s.detailStatValue}>{selected.trigger_count || 0}</div>
-              <div style={s.detailStatLabel}>TRIGGERS</div>
-            </div>
-            <div style={s.detailStat}>
-              <div style={s.detailStatValue}>{selected.unique_ips || 0}</div>
-              <div style={s.detailStatLabel}>UNIQUE IPs</div>
-            </div>
-            <div style={s.detailStat}>
-              <div style={s.detailStatValue}>{selected.unique_sessions || 0}</div>
-              <div style={s.detailStatLabel}>SESSIONS</div>
-            </div>
-            <div style={s.detailStat}>
-              <div style={{ ...s.detailStatValue, fontSize: 10 }}>
-                {selected.first_triggered ? formatTimestamp(selected.first_triggered) : "--"}
-              </div>
-              <div style={s.detailStatLabel}>FIRST SEEN</div>
-            </div>
-          </div>
-
-          <div style={s.panelTitle}>
-            TRIGGER EVENTS
-            <span style={{ color: "var(--text-muted)" }}>
-              {eventsLoading ? "loading..." : `${events.length} events`}
-            </span>
-          </div>
-
-          {eventsLoading ? (
-            <div style={s.loading}>Loading trigger events...</div>
-          ) : events.length === 0 ? (
-            <div style={s.empty}>No trigger events recorded</div>
-          ) : (
-            <div style={{ maxHeight: 300, overflowY: "auto" }}>
-              <div
-                style={{
-                  ...s.eventRow,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: "var(--text-dim)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  borderBottom: "1px solid var(--border)",
-                }}
-              >
-                <span>Timestamp</span>
-                <span>Source IP</span>
-                <span>Access Vector</span>
-                <span>Severity</span>
-                <span>Command</span>
-              </div>
-              {events.map((evt) => (
-                <div key={evt.event_id} style={s.eventRow}>
-                  <span style={s.eventLabel} title={formatTimestamp(evt.timestamp)}>
-                    {timeAgo(evt.timestamp)}
+                  <span style={styles.metaItem}>
+                    <span style={styles.metaLabel}>Triggers:</span>
+                    <span style={styles.metaValue}>{token.trigger_count || 0}</span>
                   </span>
-                  <span style={s.eventIP}>{evt.source_ip || "--"}</span>
-                  <span style={s.eventVector}>
-                    {evt.data?.access_vector || evt.data?.access_type || "--"}
-                  </span>
-                  <span style={s.eventSeverity(evt.severity)}>{evt.severity || "--"}</span>
-                  <span style={s.eventCmd} title={evt.data?.command}>
-                    {evt.data?.command || "--"}
+                  <span style={styles.metaItem}>
+                    <span style={styles.metaLabel}>Last:</span>
+                    <span style={styles.metaValue}>{timeAgo(token.last_triggered)}</span>
                   </span>
                 </div>
-              ))}
+              </div>
+
+              {/* Expanded trigger history */}
+              {isExpanded && (
+                <div style={styles.expandedSection} role="region" aria-label="Trigger history">
+                  <div style={styles.sectionTitle}>
+                    <span>TRIGGER HISTORY</span>
+                    <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>
+                      {eventsLoading ? "loading..." : `${events.length} events`}
+                    </span>
+                  </div>
+
+                  {eventsLoading ? (
+                    <div style={styles.loading}>Loading trigger events...</div>
+                  ) : events.length === 0 ? (
+                    <div style={styles.loading}>No trigger events recorded</div>
+                  ) : (
+                    <div style={{ maxHeight: 280, overflowY: "auto" }}>
+                      <table style={styles.triggerTable}>
+                        <thead>
+                          <tr>
+                            <th style={styles.th}>IP</th>
+                            <th style={styles.th}>Time</th>
+                            <th style={styles.th}>Access Vector</th>
+                            <th style={styles.th}>Severity</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {events.map((evt) => (
+                            <tr key={evt.event_id}>
+                              <td style={styles.td}>{evt.source_ip || "--"}</td>
+                              <td style={styles.tdDim} title={formatTimestamp(evt.timestamp)}>
+                                {timeAgo(evt.timestamp)}
+                              </td>
+                              <td style={styles.tdDim}>
+                                {evt.data?.access_vector || evt.data?.access_type || "--"}
+                              </td>
+                              <td style={styles.severityCell(evt.severity)}>
+                                {evt.severity || "--"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }

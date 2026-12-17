@@ -127,6 +127,12 @@ These are quick wins that reduce the risk of an attacker detecting the honeypot.
   - **Multi-IP decoys with Multus CNI:** use [Multus](https://github.com/k8snetworkplumbingwg/multus-cni) to attach additional network interfaces to decoy pods, allowing a single decoy to listen on multiple IPs across VLANs. Includes NetworkAttachmentDefinition examples for macvlan and ipvlan.
   - **Node IP mode:** simpler alternative where decoys use `hostNetwork: true` or `NodePort` services to appear on the node's real IP, blending into the existing network topology.
   - **Example topologies:** DMZ honeypot cluster, internal lateral-movement trap network, multi-VLAN sensor grid.
+- [ ] **Elastic Stack exemplar deployment** — reference deployment that runs CI/CDecoy without the built-in dashboard, forwarding all event data to an external Elastic Stack (Elasticsearch + Kibana). Demonstrates that CI/CDecoy's value is in the decoys and pipeline, not the UI -- operators can plug into whatever tools their SOC already uses. Includes:
+  - **Docker Compose overlay** (`docker-compose.elastic.yaml`) that adds Elasticsearch, Kibana, and configures the SIEM forwarder with `SIEM_TYPE=elastic` and Data Streams enabled. Dashboard service disabled.
+  - **Kibana saved objects** — pre-built index pattern, dashboard, and visualizations for CI/CDecoy events: session timeline, severity breakdown, MITRE technique heatmap, top attacker IPs, honeytoken trigger log.
+  - **Filebeat/Logstash alternative** — optional config for environments that ingest via Filebeat or Logstash instead of the direct Elasticsearch sink. Includes sample pipeline configs.
+  - **Splunk equivalent** — matching Splunk app with saved searches, dashboards, and HEC configuration for teams running Splunk instead of Elastic.
+  - **Documentation** — step-by-step guide: deploy CI/CDecoy core (decoys + pipeline + NATS + TimescaleDB), configure SIEM forwarder, import Kibana objects, verify events flow end-to-end. No CI/CDecoy dashboard required.
 
 ---
 
@@ -178,16 +184,33 @@ Thinkst's Canarytokens (both the hosted service at canarytokens.org and self-hos
 - [ ] **Token rotation** — automatic credential rotation on schedule or post-trigger. Re-provisions via Canarytokens API, updates the decoy's honeytoken manifest, and rolls the deployment.
 - [ ] **Correlation engine** — match external trigger (Canarytoken webhook, CloudTrail event, GCP audit log) to original placement, session, and attacker. Persists correlation chain to TimescaleDB for timeline reconstruction.
 
-### Dolos — Forgery Engine (Powers Tier 3)
+### Revised Fidelity Model
+
+The original three-tier model (Beacon / Scripted / Adaptive) needs refinement. What was called "Tier 3" conflated two distinct concepts: LLM-enhanced content generation and dedicated deception infrastructure. These are now separate tiers.
+
+| Tier | Name | Runtime | Content | Infrastructure | Use Case |
+|------|------|---------|---------|----------------|----------|
+| **1** | **Beacon** | Port listener only | None | Single container | Wide coverage, low cost. Credential capture and connection logging. |
+| **2** | **Scripted** | Scripted command responses | Static response database | Single container | Interactive engagement. 300+ commands, pipes, filesystem, SFTP/SCP. |
+| **2+** | **Enhanced** | Scripted (same as Tier 2) | Dolos-generated at deploy time | Single container + init | Tier 2 runtime with a lived-in environment. LLM generates artifacts before the decoy accepts connections. |
+| **3** | **Deception Environment** | Real software | Dolos-generated + real data | Dedicated VPC / namespace | An entire fake network of real services. Bastion hosts, databases, web apps, CI/CD, Kubernetes clusters. Everything real, everything instrumented, everything sandboxed. |
+
+**Tier 2+ (Enhanced)** is a Tier 2 decoy that Dolos has enriched. Same scripted shell, same container, same resource footprint — but the filesystem contains realistic bash history, credential files, code projects, and config files that make it look lived-in. The LLM runs once at deploy time and never again.
+
+**Tier 3 (Deception Environment)** is dedicated deception infrastructure. Not a single honeypot with better responses — an entire isolated network that an attacker can navigate, explore, and believe is real. Think a full VPC of fake resources. The attacker SSHes into a bastion, finds database credentials in `.env`, connects to a real PostgreSQL instance with real tables, finds a kubeconfig, pivots to a real (sandboxed) Kubernetes API, and every step produces intelligence. The deception is in the placement and monitoring, not the emulation — the software is real, the network is fake. The deception mesh coordinates the whole environment so the attacker experiences a coherent network.
+
+Much of the work described below builds toward Tier 3, but Tier 2+ is the nearer-term milestone and delivers significant fidelity improvement with minimal infrastructure overhead.
+
+### Dolos — Forgery Engine (Powers Tier 2+)
 
 *In Greek mythology, Dolos was Prometheus's apprentice. When Prometheus sculpted Aletheia (Truth) from clay, Dolos attempted to forge an identical copy. He ran out of clay for the feet, but the duplicate was otherwise so perfect it was nearly indistinguishable from the original — and that copy became Pseudologos, Falsehood.*
 
-Dolos is CI/CDecoy's content generation engine. It is the difference between Tier 2 and Tier 3. **Tier 3 is not a different runtime** — it is a Tier 2 decoy whose filesystem has been pre-populated by Dolos with hundreds of realistic, internally-consistent artifacts at deploy time. The attacker never talks to an LLM. They explore the same scripted Tier 2 shell, but the environment looks lived-in because Dolos filled it.
+Dolos is CI/CDecoy's content generation engine. It transforms a Tier 2 decoy into a Tier 2+ by pre-populating its filesystem with realistic, internally-consistent artifacts at deploy time. The attacker never talks to an LLM. They explore the same scripted shell, but the environment looks lived-in because Dolos filled it.
 
-**Why this is better than real-time LLM responses:**
-- No latency fingerprint — every command responds at Tier 2 speed (instant)
+**Why deploy-time generation, not runtime LLM:**
+- No latency fingerprint — every command responds at Tier 2 speed
 - No prompt injection surface — the LLM is not in the session path
-- Consistency — the filesystem is pre-generated and self-referencing, the LLM can't contradict itself across commands
+- Consistency — the filesystem is pre-generated and self-referencing
 - Testable — operators can inspect, version, and diff what Dolos generated before deploying
 - Deterministic — same seed produces same filesystem, reproducible for forensics
 
@@ -210,9 +233,72 @@ Dolos is CI/CDecoy's content generation engine. It is the difference between Tie
 - [ ] **Content cache** — cache generated content per profile so re-deploys don't re-generate unless the profile changes. Store in PVC or ConfigMap.
 - [ ] **Guardrail filter** — scan generated content for patterns that reveal the deception (mentions of "honeypot", "decoy", "cicdecoy", model-specific phrases). Strip before deployment.
 
-### HTTP Tier 3 (Dolos-Generated Content)
+**Tier 3 — Deception Environment infrastructure:**
 
-HTTP Tier 3 follows the same principle: Dolos pre-generates content at deploy time, and the Tier 2 route handlers serve it. The protocol layer (status codes, headers, redirects, auth flows) remains scripted. Only the *content* is richer.
+CI/CDecoy's role in Tier 3 is not building databases and web applications — that software already exists. The role is encoding the domain knowledge of what a convincing deception environment looks like for a specific type of organization and making it deployable in one command. The hard part of deception at scale is not infrastructure. It's knowing what services a fake defense contractor network should have, what data the database should contain, what the user accounts look like, and what an attacker expects to find. That's expertise most organizations don't have. CI/CDecoy packages that expertise as deployable profiles.
+
+**Core infrastructure (persona-agnostic):**
+
+- [ ] **Deception environment provisioner** — deploy an isolated network of real services from a profile. Each resource is real software running on VMs, cloud instances, or containers. Networking between them works. Credentials found on one host authenticate to another. Provisioned via Terraform (cloud), Ansible (bare metal/VM), or docker-compose (local/lab). One command to deploy, one command to tear down.
+- [ ] **Isolation and containment framework** — network policies, egress firewalls, seccomp profiles, and resource limits that ensure the deception environment cannot reach production systems. All outbound connection attempts are logged as intelligence (C2 callbacks, exfiltration attempts, lateral movement probes). The environment is real software in a cage.
+- [ ] **Full-take monitoring** — every network packet, every file write, every process execution, every database query within the deception environment is captured and fed to the CTI pipeline. The monitoring is invisible to the attacker because it's at the infrastructure layer, not the application layer.
+- [ ] **Snapshot, capture, and reset** — after attacker engagement, snapshot the full state (files modified, data accessed, queries run, tools dropped, processes spawned), emit the diff as intelligence, and reset to baseline. Dropped malware is captured for analysis. The environment is reusable.
+- [ ] **Application component catalog** — pre-built, instrumented deployments of common applications (PostgreSQL, MySQL, MongoDB, WordPress, GitLab, Jenkins, Grafana, Jira, Confluence, internal wikis, CI/CD dashboards, Kubernetes API). Each runs real software. Dolos populates it with persona-appropriate content. Persona profiles compose from this catalog.
+
+**Persona profiles — reference architectures:**
+
+Each profile is a complete blueprint for a deception environment targeting a specific organization type. It defines the network topology, application stack, data schemas, user accounts, credential distribution, honeytoken placement, and expected attacker behavior. Shipped as a Terraform module + Dolos content profile + Ansible playbooks (or cloud-native equivalents). The operator doesn't need to know what a convincing target environment looks like from an attacker's perspective — the profile encodes that expertise.
+
+- [ ] **SaaS company** — Internal tooling network: GitLab with repositories and CI pipelines, PostgreSQL with a multi-tenant customer database (Dolos-generated), Grafana with application dashboards, Slack webhook endpoints, AWS credentials in `.env` files, Kubernetes cluster with microservices. Attacker expectation: lateral movement from compromised developer workstation to production data. Breadcrumbs lead from code repos to database credentials to customer PII.
+- [ ] **Small defense contractor (DIB)** — Classified-adjacent network: CUI file shares with realistic ITAR-marked documents (Dolos-generated), VPN concentrator decoy, Active Directory stub with security clearance groups, Jenkins CI building firmware images, SFTP server with engineering drawings. Attacker expectation: APT targeting intellectual property and classified material. Breadcrumbs lead from engineering workstations to file shares to export-controlled data.
+- [ ] **Financial services** — Trading floor support network: Bloomberg terminal stubs, FIX protocol endpoints, PostgreSQL with transaction ledger schemas (Dolos-generated), SWIFT message archives, internal compliance portals, HSM key management stubs. Attacker expectation: access to transaction systems, wire transfer capabilities, and customer financial data. Breadcrumbs lead from trader workstations to payment systems.
+- [ ] **Critical infrastructure operator** — OT/IT convergence network: historian database with SCADA telemetry (Dolos-generated), HMI web interface stubs, engineering workstations with PLC programming tools, VPN bridge between IT and OT segments, Modbus/DNP3 protocol endpoints. Attacker expectation: access to industrial control systems. Breadcrumbs lead from IT network through VPN to OT assets.
+- [ ] **DIB manufacturer** — Manufacturing network: MES (Manufacturing Execution System) database with production schedules, CAD file server with engineering drawings (Dolos-generated), ERP system stubs, quality control databases, supplier portal with procurement data. Attacker expectation: supply chain intelligence and manufacturing IP. Breadcrumbs lead from business network to manufacturing systems.
+- [ ] **Small hospital / healthcare org** — Clinical network: Epic/Cerner-style EHR database stubs with HL7 FHIR endpoints, PACS imaging server stubs, pharmacy management system, Active Directory with clinical role groups, VPN for remote physicians. Dolos generates realistic (but entirely synthetic) patient records, lab results, and clinical notes. Attacker expectation: PHI exfiltration and ransomware deployment. Breadcrumbs lead from administrative workstations to clinical systems to patient data.
+- [ ] **Government agency** — Administrative network: SharePoint/Confluence with policy documents, LDAP directory with organizational hierarchy, email gateway stubs, PKI/CAC authentication endpoints, classified network boundary markers. Dolos generates realistic inter-office communications and policy documents. Attacker expectation: espionage and persistent access. Breadcrumbs lead from public-facing services to internal administrative systems.
+- [ ] **Cloud-native startup** — AWS/GCP-centric environment: IAM roles and policies, S3 buckets with application data, Lambda functions, RDS instances, ECS/EKS workloads, Terraform state files, GitHub Actions CI/CD. All running in a sandboxed cloud account or simulated locally. Dolos generates realistic cloud resource configurations and application logs. Attacker expectation: cloud credential theft and privilege escalation.
+- [ ] **Custom persona builder** — for organizations that don't match a standard profile, provide a guided framework: define your critical assets, describe your network topology, and CI/CDecoy generates a deception environment profile. Partially automated via D2KB advisor, partially manual configuration.
+
+**Deployment scales:**
+
+Each profile ships at multiple scales. Same design at every scale — same credential chains, same breadcrumb paths, same attacker experience. The difference is how many services run and how much compute they consume.
+
+| Scale | Compute | What's running | Use case |
+|-------|---------|----------------|----------|
+| **XS** | 1 VM / 2 vCPU / 4GB | Bastion + 1 app + 1 database | Lab, training, proof of concept |
+| **S** | 2-3 VMs / 8 vCPU / 16GB | Bastion + web app + database + file share | Small team, single subnet |
+| **M** | 4-6 VMs / 16 vCPU / 32GB | DMZ + internal + data tier. Multiple apps, multiple credential chains | Production deployment, segmented network |
+| **L** | 8-12 VMs / 32 vCPU / 64GB | Full network: DMZ, internal services, data tier, CI/CD, management. Multiple lateral movement paths | Dedicated deception program |
+| **XL** | 12+ VMs / 48+ vCPU / 96GB+ | Multi-segment: OT/IT boundary, cloud hybrid, or multi-site topology | Advanced operations, multi-zone |
+
+The goal is not reproducing a large enterprise. A well-designed S deployment is convincing enough that an attacker spends time exploring and generating intelligence rather than immediately recognizing it as fake.
+
+**Tier 3 in a Box:**
+
+- [ ] **Deployment wizard (CLI)** — `cicdecoy tier3 deploy` walks the operator through: select profile, select scale, select provider (AWS / Azure / GCP / self-hosted), provide credentials. Generates a Terraform plan, shows the resource list and estimated monthly cost, deploys on confirmation. Monitoring agent connects back to the control plane automatically. Zero to a fully instrumented deception environment in one command.
+- [ ] **Deployment wizard (dashboard)** — same workflow from the dashboard UI. Step-by-step form with live Terraform plan preview and cost estimate.
+- [ ] **Provider adapters** — profiles are cloud-agnostic. Same profile deploys to AWS (VPC + EC2 + RDS), Azure (VNet + VMs + Azure SQL), GCP (VPC + Compute + Cloud SQL), or self-hosted (docker-compose + VMs via libvirt/Vagrant). Operator brings credentials, CI/CDecoy handles the rest.
+- [ ] **Cost estimator** — show estimated monthly cost before deploying, based on profile, scale, and provider. "This S defense contractor profile will cost approximately $127/month on AWS us-east-1."
+- [ ] **Teardown and lifecycle** — `cicdecoy tier3 destroy` removes all provisioned resources. `cicdecoy tier3 status` shows what's running, current cost, last engagement. `cicdecoy tier3 reset` snapshots state and resets after engagement.
+
+**Persona profile contents (each includes):**
+
+- Network topology diagram (what services, what subnets, how they connect)
+- Terraform module provisioning the network, compute, and services
+- Dolos content profile generating persona-appropriate data for every component
+- Honeytoken placement map (what canaries, where, monitoring what exfiltration path)
+- Credential graph (what credentials exist where, what they unlock, how they chain)
+- Expected attacker TTP mapping (what MITRE techniques target this persona, what the pipeline should detect)
+- Deception mesh configuration (how decoys reference each other, breadcrumb chains)
+- Ansible playbooks for bare-metal/VM provisioning where Terraform doesn't apply
+- Detection validation playbook (Caldera adversary profile to test the environment)
+
+- [ ] **Production topology sync** — periodic sync of production infrastructure topology (service names, network layout, database schemas, Kubernetes resource types) to keep the deception environment current. When production adds a service, the deception environment gets a matching twin. Prevents drift that would reveal the deception to an attacker who has already seen the real network.
+- [ ] **Community-contributed persona profiles** — persona profiles are versioned YAML/Terraform in the repository. Organizations with domain expertise (healthcare IT teams, defense contractors, financial services engineers) contribute profiles via pull request. Reviewed by maintainers for realism and completeness. This is where the open source model is uniquely powerful — no single vendor has domain expertise across all these verticals.
+
+### HTTP Tier 2+ (Dolos-Generated Content)
+
+HTTP Tier 2+ follows the same principle: Dolos pre-generates content at deploy time, and the Tier 2 route handlers serve it. The protocol layer (status codes, headers, redirects, auth flows) remains scripted. Only the *content* is richer.
 
 - [ ] **Pre-generated page content** — Dolos generates realistic blog posts, user directories, file listings, and search result pages. Stored as static HTML/JSON files, served by existing Tier 2 routes.
 - [ ] **Fake data seeding** — Dolos generates plausible API response datasets (user lists, config objects, database records). The Tier 2 API routes serve from these pre-generated datasets instead of hardcoded stubs.
@@ -272,11 +358,21 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Dynamic decoy deployment** — create Decoy CRs from DecoyTemplates in response to attacker classification (scanner -> advanced_threat).
 - [ ] **Runtime breadcrumb injection** — NATS control messages inject files (`.ssh/known_hosts`, `.aws/credentials`, `.bash_history`) into running decoys based on attacker behavior.
 - [ ] **Contextual honeytoken placement** — generate canary credentials (AWS keys, kubeconfigs, SSH keys) tailored to observed attacker interests, tracked via HoneyToken CRs.
-- [ ] **Tier escalation** — automatically promote decoys from Tier 1->2->3 when high-value attackers are detected (patches Decoy CR, operator reconciles).
+- [ ] **Tier escalation** — automatically promote decoys from Tier 1 -> 2 -> 2+ when high-value attackers are detected (patches Decoy CR, operator reconciles). Tier 3 promotion requires pre-provisioned deception environments and routes the attacker's session into one.
 - [ ] **Human approval gate** — high-risk strategies queue for operator approval before execution.
 - [ ] **TTL reaper** — auto-retire dynamic decoys after configurable duration to prevent resource sprawl.
 - [ ] **Safety constraints** — per-strategy cooldowns, global resource caps, circuit breaker, audit trail in TimescaleDB.
 - [ ] **Default strategies** — 5 example HydraStrategy manifests: scanner-breadcrumb, operator-escalate, advanced-threat-engage, c2-detected-expand, kill-chain-alert.
+
+### Deception Mesh — Coordinated Decoy Networks
+
+Current honeypots are islands. Even in a fleet, each decoy operates independently. When an attacker scans from decoy A, the results are hardcoded or empty — neither is convincing. The deception mesh makes decoys aware of each other so the attacker experiences a coherent, navigable fake network.
+
+- [ ] **Fleet-aware service discovery** — decoys query the operator for the current fleet topology. When an attacker runs nmap from SSH decoy A, scan results show HTTP decoy B and MySQL decoy C with correct ports and banners — dynamically generated from actual deployed decoys, not hardcoded.
+- [ ] **Cross-decoy breadcrumb weaving** — the SSH decoy's `.ssh/config` lists the HTTP decoy's hostname. The HTTP decoy's `/config.json` has database credentials that work on the MySQL decoy. Each cross-reference is a tracked honeytoken. Dolos generates these automatically at deploy time based on fleet composition.
+- [ ] **Session context propagation** — when an attacker SSH-tunnels from decoy A to decoy B, their session context carries over: source IP, credentials used, files accessed. The pipeline correlates both sessions as a single multi-hop engagement. Implemented via NATS control messages between decoy pods.
+- [ ] **Dynamic topology updates** — when a new decoy joins or leaves the fleet, running decoys update their filesystem artifacts (hosts file, SSH config, nmap responses) within seconds. The network the attacker sees is always consistent with reality.
+- [ ] **Multi-hop kill chain detection** — the pipeline detects when an attacker traverses multiple decoys in sequence and constructs a full lateral movement graph. Triggers higher-severity alerts than single-decoy engagement.
 
 ### Validation & Documentation
 
@@ -314,11 +410,29 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Campaign timeline reconstruction** — link related sessions into multi-day campaign views based on shared IOCs, timing, and behavioral similarity.
 - [ ] **Campaign-level Engage reporting** — aggregate MITRE Engage activity/approach/goal mappings across sessions into campaign-level summaries. "Our DMZ deception campaign across 3 SSH and 2 HTTP decoys engaged 47 unique attackers, captured 12 novel credential sets, and mapped to 8 Engage activities." (#29)
 
+### Attacker-Perspective Replay and Believability Scoring
+
+Every deception tool reports what it detected. None report what the attacker experienced and whether they believed it. This is the missing feedback loop for deception operators.
+
+- [ ] **First-person replay** — reconstruct the session from the attacker's perspective: exactly what the terminal rendered, the response latency they experienced, where the filesystem was consistent versus where it had gaps. Renders as a playable terminal recording (asciinema-compatible) with timing preserved.
+- [ ] **Believability scoring** — per-session and per-decoy metric based on behavioral signals. Did the attacker escalate privileges (believed the shell was real)? Did they run honeypot fingerprinting commands and leave (detected the deception)? Did response latency spike during certain commands (timing fingerprint)? Score: 0-100 with breakdown by category (filesystem consistency, response timing, protocol compliance, behavioral engagement).
+- [ ] **Deception breakpoint analysis** — identify the exact moment an attacker stops believing. Correlate with the command that triggered disengagement. "73% of attackers who fingerprinted this decoy ran `cat /proc/cpuinfo` and disconnected within 10 seconds when the output didn't match the SSH banner's claimed OS." Directly actionable for improving decoy fidelity.
+- [ ] **Comparative believability** — A/B test decoy configurations by comparing believability scores across deployments. "Tier 2+ decoys with Dolos-generated home directories score 78/100 believability. Plain Tier 2 decoys score 41/100. Tier 3 deception environments score 95/100."
+
 ### MITRE Caldera Integration — Detection Validation
 
 - [ ] **Caldera operation correlation** — ingest Caldera operation results and correlate with CTI pipeline detections. "Caldera executed T1003.008 against decoy-db-03 — did the pipeline detect it?" Identifies blind spots in the enrichment engine.
 - [ ] **Detection coverage report** — for each technique in a Caldera adversary profile, report whether the CTI pipeline detected it, at what severity, and with what latency. Produces a gap analysis matrix.
 - [ ] **Caldera plugin or API adapter** — lightweight integration that pushes Caldera operation metadata to a NATS subject for correlation by the CTI pipeline.
+
+### Session-to-Adversary-Emulation Conversion
+
+Honeypots capture firsthand recordings of what attackers do when they think nobody is watching. That data is more valuable than the alerts it generates — it can directly improve defensive testing. No deception vendor does this today.
+
+- [ ] **Caldera adversary profile generator** — automatically convert captured sessions into Caldera adversary profiles. Each session becomes a sequence of abilities with realistic timing. Command sequences, tool usage, and decision points are preserved. Output: a deployable Caldera YAML that replays the attacker's exact behavior against production defenses.
+- [ ] **Atomic Red Team test generator** — convert individual techniques observed in sessions into Atomic Red Team test definitions. Each observed command maps to an atomic test with the exact syntax the attacker used, not a generic example.
+- [ ] **Sigma rule generator** — from observed attacker behavior, generate Sigma detection rules that would catch the same activity on production hosts. "This attacker ran `curl http://169.254.169.254/latest/meta-data/` — here's a Sigma rule for IMDS access attempts."
+- [ ] **Adversary emulation library** — curated collection of generated profiles from real deployments (anonymized). Published as a versioned dataset. The equivalent of Atomic Red Team tests, but derived from real attacker behavior rather than threat reports.
 
 ### Dashboard Enhancements — Visualization
 
@@ -345,12 +459,53 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **intel report command** — complete the `cicdecoy intel report --format md|html|pdf` implementation.
 - [ ] **intel mitre heatmap format** — complete the `--format heatmap` terminal visualization.
 
+### Attack Playbook Library
+
+The inverse of D2KB. Instead of "how do I deploy deception," this answers "what are attackers actually doing once they land on a honeypot?" Curated from real CI/CDecoy telemetry.
+
+- [ ] **Playbook catalog** — documented attack sequences observed in real deployments: common command chains, tool progressions, timing patterns, and decision points where attackers choose to escalate or abandon. Published as a versioned dataset in the repository.
+- [ ] **Behavioral baselines** — statistical profiles of attacker behavior by category: automated scanners (fast, shallow, predictable), manual operators (slow, deep, adaptive), red team tools (signature-heavy, technique-diverse). Used by the anomaly detection engine and useful as standalone reference material.
+- [ ] **TTP frequency analysis** — which MITRE techniques appear most often in honeypot sessions, which co-occur, and which sequences predict escalation. Published as periodic reports from real deployment data.
+- [ ] **Credential reuse patterns** — how often exfiltrated credentials are used, time-to-use distributions, and which credential types (SSH keys vs passwords vs API tokens) are most targeted.
+
+### Deception Telemetry Standard
+
+Every honeypot has its own log format. CI/CDecoy can define the standard.
+
+- [ ] **Open event schema specification** — formalize the internal event schema (currently implicit in pipeline.py) as a published JSON Schema and Protocol Buffer definition. Versioned, documented, with field semantics and example payloads for each event type.
+- [ ] **STIX extension for deception** — propose a STIX 2.1 extension for deception-specific observed data: decoy identity, fidelity tier, attacker belief state, honeytoken interaction chains. Submit to OASIS for consideration.
+- [ ] **Community adoption tooling** — provide schema validation libraries (Python, Go, JS) and example producers so other honeypot projects can emit CI/CDecoy-compatible events without adopting the full platform.
+
+### Collaborative Deception Intelligence
+
+Every honeypot operator sees their own data in isolation. The deception community has no shared understanding of what works, what gets fingerprinted, and what attackers actually do. Open source makes data sharing possible in a way commercial vendors cannot.
+
+- [ ] **Opt-in telemetry channel** — anonymized, aggregated telemetry from CI/CDecoy deployments. Operators choose what to share: decoy configurations, engagement durations, technique frequencies, fingerprinting detection rates. No raw session data, no IPs, no credentials. Data flows to a public aggregation endpoint or federated peer-to-peer sync.
+- [ ] **Deception effectiveness benchmarks** — from aggregated telemetry, publish statistical findings: "Decoys with realistic bash_history engage attackers 3x longer than empty home directories." "Tier 2 SSH decoys detect 40% more techniques than Tier 1." "OpenCanary gets fingerprinted within 30 seconds by 60% of attackers; Cowrie with custom responses lasts 4 minutes." These are the metrics the deception community lacks.
+- [ ] **Behavioral prediction models** — from aggregated session data, build models that predict attacker next-actions. "Attackers who run whoami followed by cat /etc/passwd within 5 seconds have a 70% probability of attempting credential dump within 2 minutes." This is intelligence that only deception platforms produce — traditional detection never sees pre-compromise behavior because attackers don't behave naturally when they know they're being watched.
+- [ ] **Community defense feed** — publish a structured feed of observed attacker behavioral patterns (not IOCs, which are low-value and ephemeral). Consumable as a STIX feed, a JSON API, or a CI/CDecoy-native subscription. The more deployments contribute, the better the feed gets. Network effects.
+
 ### Community & Adoption
 
 - [ ] **Community outreach** — share the Deception as Code concept and working demo. Twitter/X thread, MITRE Engage Slack, DEF CON/BSides submission, blog series. (#20)
 - [ ] **Engage MITRE network** — with real VPS telemetry, a published threat intelligence report, and a working CALDERA plugin, reach out to MITRE contacts. Time for ATT&CKcon planning cycles. (#31)
 - [ ] **CALDERA plugin prototype** — CALDERA ability to deploy CI/CDecoy decoys, detect attacker techniques, and produce gap analysis reports. Key credibility play for MITRE engagement. (#26)
 - [ ] **First published threat intelligence report** — produce a report from real VPS attacker data showing campaign tracking, ATT&CK mapping, and intelligence findings.
+
+### Deception Deployment Knowledge Base (D2KB)
+
+Most organizations want to deploy deception but don't know how. The security industry has decades of investment in detection and response tooling, but deception remains a craft skill held by a small number of practitioners. There are no widely adopted frameworks for deciding what to deploy, where to place it, or how to measure whether it's working. Open source honeypots exist but documentation is scattered across abandoned wikis, conference talks, and GitHub issues. The result: teams that would benefit from deception don't adopt it because the barrier to entry is expertise, not technology.
+
+D2KB addresses this by codifying deception deployment knowledge into a structured, queryable knowledge base with an optional conversational interface.
+
+- [ ] **Honeypot catalog** — structured dataset covering open source honeypots (Cowrie, Dionaea, OpenCanary, HoneyDB, T-Pot, Glutton, Conpot, Heralding, Mailoney, etc.) with: protocols supported, fidelity level, resource requirements, deployment methods (Docker/K8s/systemd/cloud function), maintenance burden, known fingerprinting weaknesses, MITRE ATT&CK technique coverage, and CI/CDecoy adapter availability where applicable.
+- [ ] **Placement rule engine** — maps network segment types (DMZ, internal server VLAN, cloud VPC, OT/ICS network, developer workstation subnet) to recommended honeypot types with rationale. Accounts for existing infrastructure, threat model, and resource constraints. "You have a flat network with 3 database servers and no east-west segmentation -- place a MySQL honeypot on the same subnet as production databases to detect lateral movement."
+- [ ] **Threat model mappings** — link common adversary profiles (ransomware operators, APT groups, insider threats, red teams) to specific decoy configurations that target their expected TTPs. "Ransomware operators typically scan for open RDP, SMB, and SSH. Deploy decoys on these protocols with credential capture enabled."
+- [ ] **Deployment guide library** — step-by-step deployment guides for each cataloged honeypot across common environments. Not just "docker run" -- covers network placement, firewall rules, log forwarding, monitoring, and what to do when the honeypot captures activity.
+- [ ] **Conversational advisor (optional)** — RAG-based chat interface over the knowledge base, powered by the existing inference gateway (Ollama). Self-hosted, air-gap friendly. Answers questions like "What should I deploy to detect lateral movement in my AWS VPC?" with specific, actionable recommendations including deployment configs. Ships as a separate Helm chart with its own vector store.
+- [ ] **Continuous assessment mode** — connects to the running CI/CDecoy deployment, reads the current decoy inventory and network topology, and surfaces coverage gaps: "You have SSH decoys on 3 subnets but no HTTP decoys. Web-based recon on your internal network would bypass all deception." Runs on a schedule or on-demand.
+- [ ] **Manifest generation** — the advisor can produce ready-to-apply Decoy CRD YAML or docker-compose snippets directly from a conversation. "Deploy a Tier 2 SSH honeypot mimicking an Ubuntu bastion host on the DMZ subnet" produces a complete, deployable manifest.
+- [ ] **Community-contributed knowledge** — the catalog and placement rules are stored as versioned YAML/JSON files in the repository. External contributors can add honeypot entries, deployment guides, and placement rules via pull requests without touching application code.
 
 ---
 
@@ -372,7 +527,7 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 ### Operator Improvements
 
-- [ ] **Validating webhook** — reject invalid Decoy specs at admission time (e.g., Tier 3 without Dolos-generated content, invalid port ranges).
+- [ ] **Validating webhook** — reject invalid Decoy specs at admission time (e.g., Tier 2+ without Dolos-generated content, invalid port ranges).
 - [ ] **Mutating webhook** — inject defaults (resource limits, security context, labels) into Decoy specs.
 - [ ] **Kubernetes events** — emit events on reconciliation success/failure for audit trail and debugging.
 - [ ] **NetworkPolicy creation** — CRD supports `spec.network.allowEgressCIDRs` but operator doesn't create matching NetworkPolicies. Implement this.
@@ -405,6 +560,23 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Cloud VPC integration** — automated VPC peering and route injection to place decoys on production subnets without manual network configuration.
 - [ ] **Cloud firewall coordination** — automated IP blocking via AWS Security Groups, Azure NSGs, or GCP firewall rules on critical alerts.
 - [ ] **Air-gapped deployment automation** — extend the v0.2.0 Zarf package with private registry mirroring, offline Helm repo, and automated pre-flight validation. The Zarf package provides the bundle; this adds operational tooling around it.
+
+### Deception-Informed Defense Hardening
+
+Honeypots tell you exactly what attackers try first, what they look for, and what they escalate to. Use that data to automatically generate actionable hardening guidance for real infrastructure — not generic best practices, but specific, evidence-based recommendations derived from observed attacker behavior against your decoys.
+
+- [ ] **Hardening recommendation engine** — analyze accumulated session data and generate specific, prioritized recommendations: "Attackers attempted to read /etc/shadow within the first 60 seconds in 83% of sessions. Ensure production Linux hosts have file integrity monitoring on /etc/shadow with sub-60-second alerting. Here is the auditd rule, the OSSEC config, and the Falco rule."
+- [ ] **Detection rule generation** — from observed attacker commands, automatically generate detection rules for production deployment: Sigma rules for SIEM, Falco rules for Kubernetes, auditd rules for Linux, Sysmon configs for Windows. Each rule includes the real attacker command that inspired it and the CI/CDecoy session ID for provenance.
+- [ ] **Attack surface prioritization** — rank which assets/services/credentials attackers target most aggressively. "SSH keys at /home/deploy/.ssh/id_rsa were accessed in 4 of 7 sessions that progressed beyond initial recon. Rotate this credential type on a 7-day cycle on production hosts." Prioritization is evidence-based, not assumption-based.
+- [ ] **Hardening validation loop** — after a recommendation is implemented on production, the platform verifies the detection actually fires by running the corresponding adversary emulation test (from the session-to-emulation pipeline). Closes the loop: deception captures behavior, generates a fix, and verifies the fix works.
+
+### Testing Maturity
+
+- [ ] **Mutation testing (Python)** — integrate [mutmut](https://github.com/boxed/mutmut) or [cosmic-ray](https://github.com/sixty-north/cosmic-ray) into CI for the Python services (SSH decoy, HTTP decoy, CTI pipeline, inference). Mutation testing measures whether tests actually catch bugs, not just whether they execute code — a test suite with 90% line coverage but weak assertions passes mutants silently. Target: <30% mutant survival rate on critical modules (command_router, pipeline enrichment, response_filter, honeytoken registry). Run as a nightly or weekly CI job (too slow for per-PR).
+- [ ] **Mutation testing (Go)** — integrate [gremlins](https://github.com/go-gremlins/gremlins) or [ooze](https://github.com/gtramontina/ooze) for the Go services (CLI, SIEM forwarder, operator, adapters). Same philosophy: verify that the existing Go test suite catches real faults, not just exercises code paths.
+- [ ] **Mutation testing (Frontend)** — integrate [Stryker](https://stryker-mutator.io/) for the React dashboard. Focus on components with business logic (session triage, kill chain timeline, honeytoken drill-down) rather than pure display components.
+- [ ] **Load testing** — k6 or Locust scripts simulating concurrent attacker sessions against the full stack (SSH connections, event pipeline throughput, dashboard API under load). Establish baseline performance numbers and regression thresholds.
+- [ ] **Chaos testing** — fault injection (network partitions, NATS outages, TimescaleDB restarts, inference timeout) to verify graceful degradation. The decoy should never crash or reveal itself as fake under infrastructure failure.
 
 ### Operational Tooling
 
@@ -457,8 +629,25 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Materialized views** — pre-aggregated stats for faster dashboard loads on large datasets.
 - [ ] **Query cursor pagination** — replace offset-based pagination with cursor-based for consistent performance at scale.
 
+### Decoy-as-a-Sensor
+
+Most teams already run honeypots. They won't rip them out to adopt CI/CDecoy. Meet them where they are.
+
+- [ ] **Universal honeypot agent** — lightweight single binary (~10MB) that sits next to any existing honeypot (Cowrie, Dionaea, OpenCanary, T-Pot, Conpot), tails its logs, normalizes them into the CI/CDecoy event schema, and publishes to NATS. Instant CTI pipeline, MITRE mapping, kill chain detection, and SIEM forwarding for honeypots that currently just dump JSON to disk. Supports file tailing, syslog ingestion, and direct log parsing. Configurable per-honeypot parsers shipped as YAML rulesets.
+- [ ] **Cloud function decoys** — lightweight decoy agents that run as AWS Lambda functions, GCP Cloud Run services, or Azure Functions for environments where Kubernetes isn't available. Each function listens on a specific protocol, captures interactions, and publishes events to the NATS bus over a secure WebSocket tunnel. Expands the deployable surface beyond Kubernetes.
+- [ ] **systemd service decoys** — single-binary decoy agents for bare-metal and VM environments. Install via apt/yum package or curl one-liner. Runs as a systemd service, connects to the NATS bus, participates in the full pipeline. No container runtime required.
+
+### CI/CD Pipeline Deception
+
+Supply chain compromise is where the industry is heading. Deception should cover build pipelines, not just production networks.
+
+- [ ] **CI/CD canary credentials** — plant honeytoken credentials in CI/CD systems (GitHub Actions secrets, GitLab CI variables, Jenkins credentials store, AWS SSM Parameter Store). If an attacker compromises a build pipeline and uses the credentials, CI/CDecoy detects it. Implemented as a GitHub App, GitLab webhook integration, and Jenkins plugin that plants and monitors tokens.
+- [ ] **Source code honeytokens** — plant fake credentials in source repositories (`.env.example` with real-looking but monitored AWS keys, database connection strings, API tokens). Triggers when the credentials are used anywhere. Detects both repository compromise and credential scanning by automated tools.
+- [ ] **Container image honeytokens** — embed monitored credentials in container images pushed to registries. Detects when images are pulled and credentials extracted by attackers who gain registry access.
+
 ### Integration Ecosystem
 
+- [ ] **Incident response automation** — when a kill chain is detected, automatically create an incident in the SOC's ticketing system (Jira, ServiceNow, PagerDuty incident). Includes the full session timeline, MITRE mapping, honeytoken correlation, and recommended response actions. Configurable per alert severity and type.
 - [ ] **SOAR connectors** — Splunk SOAR, Palo Alto XSOAR, and Tines playbook templates for automated investigation and response.
 - [ ] **NDR integration** — bidirectional integration with Zeek and Suricata for network-level correlation.
 - [ ] **Identity provider integration** — Okta/Azure AD for honeytoken credential generation that mimics real org credential patterns.
@@ -477,6 +666,20 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 - [ ] **Network interface realism** — MAC addresses, TX/RX byte counters should be plausible and session-consistent.
 - [ ] **Multiple concurrent channels** — support parallel SSH channels (interactive shell + SFTP + port forward) in one connection.
 - [ ] **Tab completion for created files** — files created during session should appear in tab completion. Currently hardcoded at boot.
+
+### Deception Quality Assurance
+
+- [ ] **Honeypot fingerprint resistance scanner** — automated tool that probes deployed decoys using known honeypot detection techniques (Shodan honeypot tags, SSH banner analysis, timing fingerprinting, protocol compliance checks, missing expected services). Reports which decoys would be identified as fake by an attacker using publicly available tools. Produces a per-decoy realism score.
+- [ ] **Purple team playbook runner** — built-in adversary simulation that runs 10-15 canned attack playbooks (recon, credential theft, lateral movement, exfiltration) against your own decoys. Verifies detection coverage without requiring external tools like Caldera. Output: "Playbook 'ransomware-recon' executed 8 techniques, your fleet detected 6 (75%)."
+- [ ] **Decoy network topology visualization** — visual map showing how decoys relate to each other and to real infrastructure. The SSH bastion decoy's `.ssh/config` lists the HTTP decoy's hostname. The HTTP decoy's config has credentials for the MySQL decoy. Shows breadcrumb trails and coverage gaps — subnets without deception are blank areas on the map.
+- [ ] **Continuous realism monitoring** — scheduled probes that verify decoys still respond realistically after updates, config changes, or infrastructure drift. Alert when a decoy's realism score drops below a threshold.
+
+### Compliance & Reporting
+
+- [ ] **Regulatory compliance mappings** — pre-built mappings for NIST 800-53 (SC-26 Honeypots, SC-30 Concealment and Misdirection, SC-35 Honeyclients), MITRE D3FEND, and ISO 27001 Annex A. When an auditor asks "show me your deception controls," export a report that maps CI/CDecoy's capabilities to control requirements with evidence (deployment configs, event logs, detection metrics).
+- [ ] **Scheduled intelligence reports** — automated weekly/monthly PDF generation: decoy uptime, events captured, honeytokens triggered, MITRE coverage, mean time to detect, top attacker IPs, campaign summaries. Delivered via email or webhook.
+- [ ] **Session replay export** — download terminal sessions as self-contained HTML files that play back in any browser without a server. Useful for incident reports, threat briefings, and training. The replay data already exists; this packages it as a shareable artifact.
+- [ ] **Audit trail** — immutable log of all administrative actions (decoy deployments, config changes, triage updates, data exports) for compliance and forensic purposes.
 
 ### Research & Training
 
@@ -510,32 +713,35 @@ Hydra is a closed-loop adaptive orchestrator that consumes CTI pipeline intellig
 
 ## Beyond v1.0
 
-Ideas under consideration for future development. These are not committed and may change based on community feedback and adoption patterns.
+The long-term vision: CI/CDecoy becomes the platform where deception captures attacker behavior, that behavior feeds offensive testing, testing validates detection, detection informs hardening, and hardening guides deception placement. A closed loop where every component makes the others better.
 
 ### Platform Evolution
 
 - **Managed CI/CDecoy (SaaS)** — hosted deployment option for teams that don't want to run Kubernetes.
 - **Decoy marketplace** — community-contributed profiles, response databases, and protocol plugins with vetting and quality scoring.
-- **Deception mesh** — coordinated multi-decoy scenarios where decoys reference each other (e.g., SSH decoy's `/etc/hosts` points to MySQL decoy, `.env` files contain credentials for another decoy's login portal). Dolos handles the cross-referencing automatically.
 - **Multi-cluster federation** — cross-cluster decoy placement with centralized dashboard and intelligence aggregation.
+- **Deception orchestration API** — a stable, documented API that other security tools can call to deploy decoys, query intelligence, and receive alerts. CI/CDecoy as infrastructure, not just a product.
 
 ### Intelligence
 
 - **ML-driven adaptive placement** — automatically recommend decoy placement based on network topology, traffic patterns, and threat intelligence.
 - **YARA integration** — scan uploaded files and command payloads against YARA rules for malware classification.
 - **Behavioral graph database** — Neo4j/Dgraph for relationship-rich queries across sessions, actors, techniques, and infrastructure.
+- **Predictive engagement modeling** — from collaborative intelligence data, predict which decoy configurations will be most effective against specific attacker profiles before deployment.
 
 ### Emerging Threats
 
-- **Supply chain deception** — fake package registries (npm, PyPI), container registries, and artifact repositories as honeypots.
-- **AI-powered reconnaissance detection** — detect when attackers use LLMs or automated tools to probe decoy filesystems for inconsistencies or honeypot indicators.
+- **Supply chain deception** — fake package registries (npm, PyPI), container registries, and artifact repositories as honeypots. Detects dependency confusion attacks and registry compromise.
+- **AI-powered reconnaissance detection** — detect when attackers use LLMs or automated tools to probe decoy filesystems for inconsistencies or honeypot indicators. The arms race between AI-generated deception and AI-powered fingerprinting.
 - **IoT/OT protocol decoys** — Modbus, BACnet, DNP3, MQTT for industrial control system environments.
+- **Cloud API honeypots** — fake cloud provider metadata endpoints, IAM role assumption traps, and storage bucket decoys for cloud-native attack detection.
 
 ### Operational
 
 - **Active defense integration** — coordinate with endpoint agents to deploy decoys dynamically in response to detected threats.
 - **Deception effectiveness metrics** — quantify the security value of deception deployments (MTTD improvement, false positive reduction, technique coverage delta).
 - **Cost/benefit analysis** — automated ROI calculation based on intelligence generated vs. infrastructure cost.
+- **Deception maturity model** — a framework for organizations to assess and improve their deception program over time, from ad-hoc honeypot deployment to fully integrated, intelligence-driven deception operations.
 
 ---
 
@@ -546,7 +752,7 @@ For transparency, here is the completion status of each major component as of v0
 | Component | Completion | Key Strengths | Key Gaps |
 |-----------|-----------|---------------|----------|
 | **SSH Decoy** | 92% | 60+ commands, pipes, awk, COW filesystem, SCP/SFTP, port forwarding, for/while/if, globs, honeytokens, 3 tiers | No symlinks, no script execution, no here-documents |
-| **HTTP Decoy** | 80% | 10 login portals, attack detection, tool fingerprinting, honeytoken file serving | No Dolos-generated content (Tier 3), no WebSocket, no OAuth flows |
+| **HTTP Decoy** | 80% | 10 login portals, attack detection, tool fingerprinting, honeytoken file serving | No Dolos-generated content (Tier 2+), no WebSocket, no OAuth flows |
 | **CTI Pipeline** | 92% | 70+ MITRE techniques, 48 tools, kill chain detection, Engage, honeytoken enrichment, credential correlation | No threat feeds, no YARA |
 | **Session Analyzer** | 95% | Behavioral scoring, classification, dangerous progressions | No ML/anomaly detection |
 | **Dashboard Backend** | 85% | 13 API endpoints, SSE, session replay, geo data, API-key auth | No export, no custom queries, no decoy management |
@@ -558,7 +764,7 @@ For transparency, here is the completion status of each major component as of v0
 | **Helm Chart** | 80% | Full deployment, CRDs, auto-generated secrets, GHCR defaults | No webhooks, no HPA, Network Policy disabled |
 | **Infrastructure** | 98% | docker-compose zero-config, 5 CI workflows, E2E k3d, CodeQL, Trivy, golangci-lint, Prettier, Chainguard images, SBOM, cosign, OpenSSF Scorecard | No Terraform/Ansible, no Zarf package |
 | **Honeytoken System** | 85% | Shared registry, SSH+HTTP detection, env var monitoring, operator integration, CTI enrichment, credential correlation, dashboard page with drill-down, 82+ tests | No Type 2 (external monitoring), no Dolos integration, no CLI commands |
-| **Testing** | 90% | ~1,200 tests (885 Python, 131 Go, 253 Frontend, 82 honeytoken, 15 contract, 30 fuzz), 60% coverage threshold | No load testing, no chaos testing |
+| **Testing** | 90% | ~1,200 tests (885 Python, 131 Go, 253 Frontend, 82 honeytoken, 15 contract, 30 fuzz), 60% coverage threshold | No mutation testing, no load testing, no chaos testing |
 
 ---
 

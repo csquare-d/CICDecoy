@@ -37,13 +37,13 @@ describe("StatusIndicator", () => {
     expect(spans[0].style.borderRadius).toBe("50%");
   });
 
-  it("applies pulse animation only for active status", () => {
+  it("renders dot with correct color for different statuses", () => {
     const { container: activeContainer } = render(<StatusIndicator status="active" />);
     const activeDot = activeContainer.querySelector("span span");
-    expect(activeDot.style.animation).toContain("pulse");
+    expect(activeDot.style.backgroundColor).toBe("var(--green)");
 
     const { container: offlineContainer } = render(<StatusIndicator status="offline" />);
     const offlineDot = offlineContainer.querySelector("span span");
-    expect(offlineDot.style.animation).toBe("none");
+    expect(offlineDot.style.backgroundColor).toBe("var(--red)");
   });
 });
