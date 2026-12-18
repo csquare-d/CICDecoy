@@ -10,8 +10,8 @@ import KillChainTimeline, {
 // But those functions actually trigger downloads — we need to mock URL.createObjectURL
 const mockCreateObjectURL = vi.fn(() => "blob:mock");
 const mockRevokeObjectURL = vi.fn();
-global.URL.createObjectURL = mockCreateObjectURL;
-global.URL.revokeObjectURL = mockRevokeObjectURL;
+globalThis.URL.createObjectURL = mockCreateObjectURL;
+globalThis.URL.revokeObjectURL = mockRevokeObjectURL;
 
 // Mock document.createElement for the anchor click trick used in downloadFile
 const realCreateElement = document.createElement.bind(document);
