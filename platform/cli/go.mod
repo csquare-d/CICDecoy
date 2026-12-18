@@ -5,7 +5,7 @@ go 1.26.12
 require (
 	github.com/fatih/color v1.19.0
 	github.com/jackc/pgx/v5 v5.10.0
-	github.com/nats-io/nats.go v1.52.0
+	github.com/nats-io/nats.go v1.56.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	sigs.k8s.io/yaml v1.6.0
