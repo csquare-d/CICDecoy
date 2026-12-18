@@ -218,8 +218,8 @@ func (a *TPotAdapter) translate(hit esHit) (*schema.Event, error) {
 func (a *TPotAdapter) translateCowrie(event schema.Event, src map[string]any) (*schema.Event, error) {
 	eventID := getString(src, "eventid")
 
-	switch {
-	case eventID == "cowrie.login.success" || eventID == "cowrie.login.failed":
+	switch eventID {
+	case "cowrie.login.success", "cowrie.login.failed":
 		event.EventType = "auth.attempt"
 		event.Severity = "medium"
 		accepted := eventID == "cowrie.login.success"
@@ -232,7 +232,7 @@ func (a *TPotAdapter) translateCowrie(event schema.Event, src map[string]any) (*
 			"protocol":  "ssh",
 		}
 
-	case eventID == "cowrie.command.input":
+	case "cowrie.command.input":
 		event.EventType = "command.exec"
 		event.Severity = "medium"
 		event.Data = map[string]any{
@@ -241,7 +241,7 @@ func (a *TPotAdapter) translateCowrie(event schema.Event, src map[string]any) (*
 			"protocol": "ssh",
 		}
 
-	case eventID == "cowrie.session.file_download":
+	case "cowrie.session.file_download":
 		event.EventType = "file.access"
 		event.Severity = "high"
 		event.Data = map[string]any{

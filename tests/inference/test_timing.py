@@ -12,6 +12,7 @@ from timing import TimingModel
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def model():
     return TimingModel()
@@ -21,68 +22,51 @@ def model():
 #  Command Categorization
 # ===================================================================
 
-class TestCommandCategorization:
 
+class TestCommandCategorization:
     def test_instant_commands(self, model):
-        instant_cmds = ["pwd", "whoami", "id", "hostname", "echo",
-                        "true", "false", "cd", "export", "unset", "alias"]
+        instant_cmds = ["pwd", "whoami", "id", "hostname", "echo", "true", "false", "cd", "export", "unset", "alias"]
         for cmd in instant_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["instant"], (
-                f"{cmd} should be categorized as 'instant'"
-            )
+            assert result == model.LATENCY_PROFILES["instant"], f"{cmd} should be categorized as 'instant'"
 
     def test_fast_commands(self, model):
-        fast_cmds = ["ls", "cat", "head", "tail", "wc", "date",
-                     "uptime", "uname", "env", "printenv"]
+        fast_cmds = ["ls", "cat", "head", "tail", "wc", "date", "uptime", "uname", "env", "printenv"]
         for cmd in fast_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["fast"], (
-                f"{cmd} should be categorized as 'fast'"
-            )
+            assert result == model.LATENCY_PROFILES["fast"], f"{cmd} should be categorized as 'fast'"
 
     def test_moderate_commands(self, model):
-        moderate_cmds = ["ps", "df", "free", "mount", "lsblk",
-                         "ip", "ss", "netstat", "systemctl", "docker"]
+        moderate_cmds = ["ps", "df", "free", "mount", "lsblk", "ip", "ss", "netstat", "systemctl", "docker"]
         for cmd in moderate_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["moderate"], (
-                f"{cmd} should be categorized as 'moderate'"
-            )
+            assert result == model.LATENCY_PROFILES["moderate"], f"{cmd} should be categorized as 'moderate'"
 
     def test_slow_commands(self, model):
-        slow_cmds = ["find", "grep", "locate", "du", "tar",
-                     "zip", "ansible", "terraform", "kubectl"]
+        slow_cmds = ["find", "grep", "locate", "du", "tar", "zip", "ansible", "terraform", "kubectl"]
         for cmd in slow_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["slow"], (
-                f"{cmd} should be categorized as 'slow'"
-            )
+            assert result == model.LATENCY_PROFILES["slow"], f"{cmd} should be categorized as 'slow'"
 
     def test_network_commands(self, model):
-        network_cmds = ["ssh", "scp", "curl", "wget", "ping",
-                        "nmap", "nc", "telnet", "dig", "nslookup"]
+        network_cmds = ["ssh", "scp", "curl", "wget", "ping", "nmap", "nc", "telnet", "dig", "nslookup"]
         for cmd in network_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["network"], (
-                f"{cmd} should be categorized as 'network'"
-            )
+            assert result == model.LATENCY_PROFILES["network"], f"{cmd} should be categorized as 'network'"
 
     def test_heavy_commands(self, model):
         heavy_cmds = ["apt", "yum", "pip", "npm", "make", "gcc"]
         for cmd in heavy_cmds:
             result = model.get_target_latency(cmd)
-            assert result == model.LATENCY_PROFILES["heavy"], (
-                f"{cmd} should be categorized as 'heavy'"
-            )
+            assert result == model.LATENCY_PROFILES["heavy"], f"{cmd} should be categorized as 'heavy'"
 
 
 # ===================================================================
 #  Latency Profile Values
 # ===================================================================
 
-class TestLatencyProfiles:
 
+class TestLatencyProfiles:
     def test_all_profiles_have_required_keys(self, model):
         for name, profile in model.LATENCY_PROFILES.items():
             assert "min" in profile, f"Profile '{name}' missing 'min'"
@@ -91,9 +75,9 @@ class TestLatencyProfiles:
 
     def test_min_less_than_max(self, model):
         for name, profile in model.LATENCY_PROFILES.items():
-            assert profile["min"] < profile["max"], (
-                f"Profile '{name}': min ({profile['min']}) >= max ({profile['max']})"
-            )
+            assert (
+                profile["min"] < profile["max"]
+            ), f"Profile '{name}': min ({profile['min']}) >= max ({profile['max']})"
 
     def test_mean_between_min_and_max(self, model):
         for name, profile in model.LATENCY_PROFILES.items():
@@ -112,10 +96,9 @@ class TestLatencyProfiles:
         heavy_max = model.LATENCY_PROFILES["heavy"]["max"]
         for name, profile in model.LATENCY_PROFILES.items():
             if name != "heavy":
-                assert profile["max"] <= heavy_max, (
-                    f"Profile '{name}' max ({profile['max']}) exceeds "
-                    f"heavy max ({heavy_max})"
-                )
+                assert (
+                    profile["max"] <= heavy_max
+                ), f"Profile '{name}' max ({profile['max']}) exceeds heavy max ({heavy_max})"
 
     def test_instant_latency_values(self, model):
         profile = model.LATENCY_PROFILES["instant"]
@@ -133,8 +116,8 @@ class TestLatencyProfiles:
 #  Command Parsing & Edge Cases
 # ===================================================================
 
-class TestCommandParsing:
 
+class TestCommandParsing:
     def test_command_with_arguments(self, model):
         """Only the first token (the binary name) should be matched."""
         result = model.get_target_latency("ls -la /tmp")
@@ -173,22 +156,17 @@ class TestCommandParsing:
 #  Category Completeness
 # ===================================================================
 
-class TestCategoryCompleteness:
 
+class TestCategoryCompleteness:
     def test_all_categories_have_profiles(self, model):
         """Every category in COMMAND_CATEGORIES has a matching profile."""
         for category in model.COMMAND_CATEGORIES:
-            assert category in model.LATENCY_PROFILES, (
-                f"Category '{category}' has no matching latency profile"
-            )
+            assert category in model.LATENCY_PROFILES, f"Category '{category}' has no matching latency profile"
 
     def test_no_command_in_multiple_categories(self, model):
         """Each command should appear in exactly one category."""
         seen = {}
         for category, commands in model.COMMAND_CATEGORIES.items():
             for cmd in commands:
-                assert cmd not in seen, (
-                    f"Command '{cmd}' appears in both "
-                    f"'{seen[cmd]}' and '{category}'"
-                )
+                assert cmd not in seen, f"Command '{cmd}' appears in both '{seen[cmd]}' and '{category}'"
                 seen[cmd] = category

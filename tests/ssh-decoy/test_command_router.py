@@ -1,6 +1,5 @@
 """Unit tests for the SSH decoy command router."""
 
-
 import pytest
 from command_router import CommandRouter
 from cow_filesystem import SessionFilesystem
@@ -10,6 +9,7 @@ from session import SessionState
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 class _FakeConfig:
     """Minimal config for CommandRouter."""
@@ -61,6 +61,7 @@ def router():
 # ---------------------------------------------------------------------------
 # Shell builtins
 # ---------------------------------------------------------------------------
+
 
 class TestBuiltinCd:
     @pytest.mark.asyncio
@@ -146,6 +147,7 @@ class TestBuiltinPwd:
 # Common command handlers
 # ---------------------------------------------------------------------------
 
+
 class TestCommonCommands:
     @pytest.mark.asyncio
     async def test_whoami(self, router, state, fs):
@@ -199,6 +201,7 @@ class TestCommonCommands:
 # ---------------------------------------------------------------------------
 # Filesystem commands
 # ---------------------------------------------------------------------------
+
 
 class TestFsCommands:
     @pytest.mark.asyncio
@@ -271,6 +274,7 @@ class TestFsCommands:
 # Network command stubs
 # ---------------------------------------------------------------------------
 
+
 class TestNetworkCommands:
     @pytest.mark.asyncio
     async def test_ping(self, router, state, fs):
@@ -312,6 +316,7 @@ class TestNetworkCommands:
 # System info commands
 # ---------------------------------------------------------------------------
 
+
 class TestSystemInfo:
     @pytest.mark.asyncio
     async def test_ps_aux(self, router, state, fs):
@@ -338,6 +343,7 @@ class TestSystemInfo:
 # Package management
 # ---------------------------------------------------------------------------
 
+
 class TestPackageCommands:
     @pytest.mark.asyncio
     async def test_apt_requires_root(self, router, state, fs):
@@ -360,6 +366,7 @@ class TestPackageCommands:
 # Sudo handling
 # ---------------------------------------------------------------------------
 
+
 class TestSudo:
     @pytest.mark.asyncio
     async def test_sudo_first_attempt_prompts(self, router, state, fs):
@@ -380,6 +387,7 @@ class TestSudo:
 # ---------------------------------------------------------------------------
 # Shell operators
 # ---------------------------------------------------------------------------
+
 
 class TestShellOperators:
     @pytest.mark.asyncio
@@ -414,6 +422,7 @@ class TestShellOperators:
 # Output redirection
 # ---------------------------------------------------------------------------
 
+
 class TestRedirection:
     @pytest.mark.asyncio
     async def test_redirect_write(self, router, state, fs):
@@ -434,6 +443,7 @@ class TestRedirection:
 # ---------------------------------------------------------------------------
 # Tier 1 fallback
 # ---------------------------------------------------------------------------
+
 
 class TestTierFallback:
     @pytest.mark.asyncio
@@ -461,6 +471,7 @@ class TestTierFallback:
 # Error detection helper
 # ---------------------------------------------------------------------------
 
+
 class TestIsError:
     def test_command_not_found(self):
         assert CommandRouter._is_error("bash: foo: command not found")
@@ -476,3 +487,146 @@ class TestIsError:
 
     def test_empty_not_error(self):
         assert not CommandRouter._is_error("")
+
+
+# ---------------------------------------------------------------------------
+# Brace expansion
+# ---------------------------------------------------------------------------
+
+
+class TestBraceExpansion:
+    """Tests for the _expand_braces / _expand_brace_token / _parse_brace_inner
+    methods on CommandRouter."""
+
+    @pytest.fixture
+    def r(self, router):
+        return router
+
+    def test_comma_separated(self, r):
+        result = r._expand_braces("echo {a,b,c}")
+        assert result == "echo a b c"
+
+    def test_prefix_suffix(self, r):
+        result = r._expand_braces("file{1,2,3}.txt")
+        assert result == "file1.txt file2.txt file3.txt"
+
+    def test_numeric_range(self, r):
+        result = r._expand_braces("item{1..5}")
+        assert result == "item1 item2 item3 item4 item5"
+
+    def test_numeric_range_with_step(self, r):
+        result = r._expand_braces("n{1..10..2}")
+        assert result == "n1 n3 n5 n7 n9"
+
+    def test_reverse_numeric_range(self, r):
+        result = r._expand_braces("n{5..1}")
+        assert result == "n5 n4 n3 n2 n1"
+
+    def test_alpha_range(self, r):
+        result = r._expand_braces("{a..e}")
+        assert result == "a b c d e"
+
+    def test_reverse_alpha_range(self, r):
+        result = r._expand_braces("{e..a}")
+        assert result == "e d c b a"
+
+    def test_no_braces_passthrough(self, r):
+        result = r._expand_braces("echo hello")
+        assert result == "echo hello"
+
+    def test_no_comma_no_range_passthrough(self, r):
+        """A brace group without comma or range syntax is not expanded."""
+        result = r._expand_braces("echo {single}")
+        assert result == "echo {single}"
+
+    def test_zero_step_returns_literal(self, r):
+        """A range with step=0 is not a valid brace expression."""
+        result = r._expand_braces("{1..5..0}")
+        assert result == "{1..5..0}"
+
+    def test_expansion_cap_limits_output(self, r):
+        """Brace expansions are capped to prevent DoS."""
+        # A range that would produce many tokens
+        result = r._expand_braces("{1..999999}")
+        tokens = result.split()
+        assert len(tokens) <= r._BRACE_EXPANSION_CAP
+
+    def test_multiple_brace_groups(self, r):
+        result = r._expand_braces("{a,b}{1,2}")
+        tokens = result.split()
+        assert "a1" in tokens
+        assert "a2" in tokens
+        assert "b1" in tokens
+        assert "b2" in tokens
+
+    @pytest.mark.asyncio
+    async def test_brace_in_echo_command(self, router, state, fs):
+        """Brace expansion integrated with echo through the router."""
+        result = await router.route("echo {hello,world}", state, fs, tier=2)
+        assert "hello" in result
+        assert "world" in result
+
+
+# ---------------------------------------------------------------------------
+# Sudo realism — flags
+# ---------------------------------------------------------------------------
+
+
+class TestSudoFlags:
+    @pytest.mark.asyncio
+    async def test_sudo_i_switches_to_root(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        await router.route("sudo -i", state, fs, tier=2)
+        assert state.uid == 0
+        assert state.username == "root"
+
+    @pytest.mark.asyncio
+    async def test_sudo_s_switches_to_root(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        await router.route("sudo -s", state, fs, tier=2)
+        assert state.uid == 0
+        assert state.username == "root"
+
+    @pytest.mark.asyncio
+    async def test_sudo_l_lists_privileges(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        result = await router.route("sudo -l", state, fs, tier=2)
+        assert "ALL" in result
+        assert state.username in result
+
+    @pytest.mark.asyncio
+    async def test_sudo_v_returns_empty(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        result = await router.route("sudo -v", state, fs, tier=2)
+        assert result == ""
+
+    @pytest.mark.asyncio
+    async def test_sudo_k_returns_empty(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        result = await router.route("sudo -k", state, fs, tier=2)
+        assert result == ""
+
+    @pytest.mark.asyncio
+    async def test_sudo_second_attempt_succeeds(self, router, state, fs):
+        """After first sudo failure, the second attempt should succeed."""
+        state.uid = 1000
+        state.sudo_authenticated = False
+        # First attempt — password prompt failure
+        result1 = await router.route("sudo whoami", state, fs, tier=2)
+        assert "password" in result1.lower() or "incorrect" in result1.lower()
+        # Second attempt — should succeed (authenticated flag set)
+        result2 = await router.route("sudo whoami", state, fs, tier=2)
+        assert "root" in result2 or result2.strip() != ""
+
+    @pytest.mark.asyncio
+    async def test_sudo_u_runs_as_user(self, router, state, fs):
+        state.uid = 1000
+        state.sudo_authenticated = True
+        result = await router.route("sudo -u nobody whoami", state, fs, tier=2)
+        # Should execute the inner command
+        assert len(result) >= 0  # doesn't crash

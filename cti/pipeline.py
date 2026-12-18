@@ -12,6 +12,7 @@ Event collector and correlator:
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -30,6 +31,7 @@ from alerting import AlertForwarder
 from engage_mapper import EngageEnricher
 from enrichment import enrich_event
 from falco_correlator import FalcoCorrelator
+from ioc_correlator import IOCCorrelator
 from metrics import (
     ACTIVE_SESSIONS,
     ENRICHMENT_LATENCY,
@@ -39,20 +41,22 @@ from metrics import (
     FALCO_CORRELATED,
     NATS_CONSUMER_LAG,
 )
+from nats.js.api import ConsumerConfig
 from prometheus_client import start_http_server
 from session_analyzer import SessionAnalyzer
+from threat_feeds import ThreatFeedEnricher
 
 logger = logging.getLogger("cicdecoy.collector")
 
-_NATS_SUBJECT_RE = re.compile(r'[^a-zA-Z0-9._-]')
-_LABEL_RE = re.compile(r'[^a-zA-Z0-9._-]')
+_NATS_SUBJECT_RE = re.compile(r"[^a-zA-Z0-9._-]")
+_LABEL_RE = re.compile(r"[^a-zA-Z0-9._-]")
 
 
 def _sanitize_label(value: str, max_len: int = 64) -> str:
     """Sanitize a value for use as a Prometheus metric label."""
     if not isinstance(value, str):
         value = str(value)
-    value = _LABEL_RE.sub('_', value)
+    value = _LABEL_RE.sub("_", value)
     return value[:max_len]
 
 
@@ -62,10 +66,10 @@ def _sanitize_nats_subject(value: str) -> str:
     Only allows alphanumeric, dots, hyphens, and underscores.
     Strips NATS wildcards (>, *) and other special characters.
     """
-    sanitized = _NATS_SUBJECT_RE.sub('_', value)
+    sanitized = _NATS_SUBJECT_RE.sub("_", value)
     # Also strip leading/trailing dots and collapse consecutive dots
-    sanitized = re.sub(r'\.{2,}', '.', sanitized).strip('.')
-    return sanitized or 'unknown'
+    sanitized = re.sub(r"\.{2,}", ".", sanitized).strip(".")
+    return sanitized or "unknown"
 
 
 class Collector:
@@ -86,16 +90,53 @@ class Collector:
         self.session_analyzer = SessionAnalyzer()
         self.engage_enricher = EngageEnricher()
         self.alert_forwarder = AlertForwarder()
+        self.threat_feed_enricher = None  # Initialized in start() after DB pool is created
+        self.ioc_correlator = None  # Initialized in start() after DB pool is created
+        self._canary_credentials: set[tuple[str, str]] = set()  # (username, credential_id)
+
+    def _load_canary_credentials(self):
+        """Load canary credentials from CANARY_CREDENTIALS env var.
+
+        Expects a JSON array of {"username": "...", "password": "..."} objects.
+        Stores (username, sha256_hash) tuples for matching against auth events
+        which report password hashes rather than plaintext.
+        """
+        raw = os.environ.get("CANARY_CREDENTIALS")
+        if not raw:
+            logger.info("CANARY_CREDENTIALS not set; credential correlation disabled")
+            return
+        try:
+            creds = json.loads(raw)
+            if not isinstance(creds, list):
+                logger.error("CANARY_CREDENTIALS must be a JSON array, got %s", type(creds).__name__)
+                return
+        except json.JSONDecodeError as exc:
+            logger.error("Failed to parse CANARY_CREDENTIALS: %s", exc)
+            return
+        for entry in creds:
+            if not isinstance(entry, dict):
+                continue
+            username = entry.get("username", "")
+            password = entry.get("password", "")
+            if username and password:
+                pw_hash = hashlib.sha256(password.encode()).hexdigest()
+                self._canary_credentials.add((username, pw_hash))
+        logger.info("Loaded %d canary credentials for cross-decoy correlation", len(self._canary_credentials))
 
     async def start(self):
         """Connect to NATS and DB, start consuming."""
+        # Load canary credentials for cross-decoy correlation
+        self._load_canary_credentials()
+
         # Connect to TimescaleDB
         parsed = urlparse(self.db_dsn)
         if parsed.hostname:
-            safe_dsn = urlunparse(parsed._replace(
-                netloc=f"{parsed.username or ''}:***@{parsed.hostname}"
-                       f"{':' + str(parsed.port) if parsed.port else ''}"
-            ))
+            safe_dsn = urlunparse(
+                parsed._replace(
+                    netloc=f"{parsed.username or ''}:***@{parsed.hostname}"
+                    f"{':' + str(parsed.port) if parsed.port else ''}"
+                )
+            )
         else:
             safe_dsn = "<unparseable DSN>"
         logger.info("Connecting to TimescaleDB: %s", safe_dsn)
@@ -110,6 +151,10 @@ class Collector:
         except Exception as e:
             logger.error(f"TimescaleDB connection failed: {e}")
             raise
+
+        # Initialize components that need the DB pool
+        self.threat_feed_enricher = ThreatFeedEnricher(pool=self.pool)
+        self.ioc_correlator = IOCCorrelator(self.pool)
 
         # Verify schema exists
         await self._verify_schema()
@@ -138,6 +183,7 @@ class Collector:
                 "cicdecoy.decoy.events.>",
                 durable="cti-collector",
                 stream="DECOY_EVENTS",
+                config=ConsumerConfig(max_deliver=5),
             )
             logger.info("Subscribed to DECOY_EVENTS stream as cti-collector")
         except Exception as e:
@@ -182,7 +228,7 @@ class Collector:
                 messages = await sub.fetch(batch=100, timeout=5)
                 for msg in messages:
                     if self._shutting_down:
-                        if hasattr(msg, 'nak'):
+                        if hasattr(msg, "nak"):
                             await msg.nak()
                         continue
                     self._in_flight += 1
@@ -192,7 +238,7 @@ class Collector:
                         except (json.JSONDecodeError, UnicodeDecodeError):
                             # Permanently malformed — ACK to discard (retry won't fix it)
                             logger.warning("Permanently malformed message, discarding")
-                            if hasattr(msg, 'ack'):
+                            if hasattr(msg, "ack"):
                                 try:
                                     await msg.ack()
                                 except Exception:
@@ -201,13 +247,13 @@ class Collector:
                         except Exception as e:
                             logger.error("Failed to process message: %s", e, exc_info=True)
                             self.error_count += 1
-                            if hasattr(msg, 'nak'):
+                            if hasattr(msg, "nak"):
                                 try:
                                     await msg.nak()
                                 except Exception:
                                     pass
                             continue
-                        if hasattr(msg, 'ack'):
+                        if hasattr(msg, "ack"):
                             try:
                                 await msg.ack()
                             except Exception:
@@ -221,7 +267,7 @@ class Collector:
             except Exception as e:
                 logger.error(f"Fetch error: {e}")
                 self.error_count += 1
-                backoff = min(2 ** consecutive_failures, 60)
+                backoff = min(2**consecutive_failures, 60)
                 jitter = random.uniform(0, 1)
                 await asyncio.sleep(backoff + jitter)
                 consecutive_failures += 1
@@ -233,7 +279,7 @@ class Collector:
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             # Permanently malformed — ACK to discard (retry won't fix it)
             logger.warning("Permanently malformed message, discarding: %s", e)
-            if hasattr(msg, 'ack'):
+            if hasattr(msg, "ack"):
                 try:
                     await msg.ack()
                 except Exception:
@@ -242,14 +288,14 @@ class Collector:
         except Exception as e:
             logger.error("Failed to process message: %s", e)
             # NAK so JetStream redelivers the message
-            if hasattr(msg, 'nak'):
+            if hasattr(msg, "nak"):
                 try:
                     await msg.nak()
                 except Exception:
                     pass
             return
         # Only acknowledge on successful processing
-        if hasattr(msg, 'ack'):
+        if hasattr(msg, "ack"):
             try:
                 await msg.ack()
             except Exception:
@@ -260,7 +306,7 @@ class Collector:
         if len(msg.data) > 10_000_000:  # 10 MB — reject oversized messages
             logger.warning("Rejecting oversized NATS message: %d bytes", len(msg.data))
             self.error_count += 1
-            if hasattr(msg, 'ack'):
+            if hasattr(msg, "ack"):
                 await msg.ack()  # discard permanently — retrying won't fix size
             return
         try:
@@ -285,7 +331,7 @@ class Collector:
             timestamp = ts_raw
             if timestamp.tzinfo is None:
                 timestamp = timestamp.replace(tzinfo=UTC)
-        elif isinstance(ts_raw, (int, float)):
+        elif isinstance(ts_raw, int | float):
             # Unix timestamp — handle both seconds and milliseconds
             if ts_raw > 1e12:  # milliseconds
                 ts_raw = ts_raw / 1000.0
@@ -313,7 +359,7 @@ class Collector:
                     f"but payload claims '{decoy_name}' — possible spoofing"
                 )
                 self.error_count += 1
-                if hasattr(msg, 'ack'):
+                if hasattr(msg, "ack"):
                     await msg.ack()  # spoofed events should be discarded
                 return  # Reject the event
         raw_tier = raw.get("decoy_tier", source.get("tier", 0))
@@ -335,13 +381,13 @@ class Collector:
             source_port = 0
 
         # Also resolve username from where the decoy puts it
-        username = (
-            data.get("username")
-            or data.get("user")
-            or raw.get("username")
-            or raw.get("user")
-            or ""
-        )
+        username = data.get("username") or data.get("user") or raw.get("username") or raw.get("user") or ""
+
+        # Skip healthcheck noise early — Docker healthcheck hits SSH
+        # on 127.0.0.1 and these events should not be stored in the DB,
+        # enriched, or forwarded.
+        if source_ip in ("127.0.0.1", "::1"):
+            return
 
         # ── Enrich: classify command into MITRE techniques ──
         _enrich_start = time.time()
@@ -357,6 +403,14 @@ class Collector:
                 "tags": [],
                 "geo": {},
             }
+        # ── Threat feed enrichment (async, best-effort) ──
+        try:
+            threat_intel = await self.threat_feed_enricher.enrich_ip(source_ip or "")
+            if threat_intel:
+                enrichment["threat_intel"] = threat_intel
+        except Exception as e:
+            logger.debug("Threat feed enrichment failed for %s: %s", source_ip, e)
+
         ENRICHMENT_LATENCY.observe(time.time() - _enrich_start)
 
         # ── Session-level analysis (non-fatal — event already persisted below) ──
@@ -378,7 +432,7 @@ class Collector:
                     # in the session state
                     await self.session_analyzer.ingest(session_id, analysis_input)
                     session_verdict = await self.session_analyzer.close_session(session_id)
-                    if session_verdict:
+                    if session_verdict is not None and isinstance(session_verdict, dict):
                         logger.info(
                             f"Session {session_id[:12]} closed: "
                             f"classification={session_verdict.get('classification')} "
@@ -394,7 +448,7 @@ class Collector:
                             "command_count": session_verdict.get("command_count", 0),
                             "mitre_techniques": session_verdict.get("techniques_observed", []),
                             "tools_detected": session_verdict.get("tool_signatures", []),
-                            "honeytokens_accessed": [],
+                            "honeytokens_accessed": session_verdict.get("honeytokens_accessed", []),
                             "credentials_captured": [],
                             "alerts": [],
                         }
@@ -425,7 +479,10 @@ class Collector:
             except Exception as e:
                 logger.error(
                     "Session analysis/enrichment failed for session=%s event_type=%s: %s",
-                    session_id, event_type, e, exc_info=True,
+                    session_id,
+                    event_type,
+                    e,
+                    exc_info=True,
                 )
                 self.error_count += 1
                 EVENTS_ERRORS.labels(error_type=_sanitize_label("session_analysis")).inc()
@@ -436,13 +493,14 @@ class Collector:
         # Insert into TimescaleDB with enrichment data
         try:
             async with self.pool.acquire(timeout=10.0) as conn:
-                await conn.execute("""
+                await conn.execute(
+                    """
                     INSERT INTO decoy_events (
                         event_id, timestamp, decoy_name, decoy_tier,
                         session_id, event_type, source_ip, source_port,
                         severity, mitre_techniques, tool_signatures,
-                        tags, geo, raw_data
-                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                        tags, geo, threat_feeds, raw_data
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
                     ON CONFLICT (event_id, timestamp) DO NOTHING
                 """,
                     event_id,
@@ -458,6 +516,7 @@ class Collector:
                     json.dumps(enrichment["tool_signatures"]),
                     json.dumps(enrichment["tags"]),
                     json.dumps(enrichment.get("geo", {})),
+                    json.dumps(enrichment.get("threat_intel", {}).get("feeds", [])),
                     json.dumps(data),
                 )
 
@@ -467,10 +526,7 @@ class Collector:
             # Log enriched events at DEBUG, periodic summary at INFO
             if enrichment["mitre_techniques"]:
                 techs = ", ".join(t["technique_id"] for t in enrichment["mitre_techniques"])
-                logger.debug(
-                    "Enriched event %s: severity=%s techniques=[%s]",
-                    event_id, enrichment['severity'], techs
-                )
+                logger.debug("Enriched event %s: severity=%s techniques=[%s]", event_id, enrichment["severity"], techs)
 
             if self.event_count % 100 == 0:
                 logger.info("Events stored: %d (errors: %d)", self.event_count, self.error_count)
@@ -479,16 +535,11 @@ class Collector:
             logger.error(f"DB insert failed: {e}")
             self.error_count += 1
             EVENTS_ERRORS.labels(error_type=_sanitize_label("db_insert")).inc()
+            raise  # Re-raise so the message is NAKed, not ACKed
 
         # ── Republish enriched event for dashboard SSE feed ──
         # The dashboard subscribes to cicdecoy.enriched.events.>
         # so it receives pre-enriched events with no inline processing.
-        # Skip healthcheck noise (Docker healthcheck hits SSH on 127.0.0.1)
-        if source_ip in ("127.0.0.1", "::1"):
-            if hasattr(msg, 'ack'):
-                await msg.ack()  # healthcheck noise — discard
-            return
-
         enriched_event = {
             "event_id": event_id,
             "timestamp": timestamp.isoformat(),
@@ -509,11 +560,38 @@ class Collector:
             "raw_data": data if isinstance(data, dict) else {},
         }
 
+        # ── Cross-session IOC correlation ──
+        if self.ioc_correlator:
+            try:
+                correlations = await self.ioc_correlator.track(enriched_event)
+                for corr in correlations:
+                    logger.warning(
+                        "IOC correlation: %s:%s seen in %d sessions across %d decoys",
+                        corr["ioc_type"],
+                        corr["ioc_value"],
+                        corr["session_count"],
+                        corr["decoy_count"],
+                    )
+                    try:
+                        alert_payload = json.dumps(corr, default=str).encode()
+                        if self.js:
+                            await self.js.publish("cicdecoy.alert.ioc_correlation", alert_payload)
+                        else:
+                            await self.nc.publish("cicdecoy.alert.ioc_correlation", alert_payload)
+                    except Exception as e:
+                        logger.debug("IOC correlation alert publish failed: %s", e)
+            except Exception as e:
+                logger.debug("IOC correlation failed: %s", e)
+
+        enriched_subject = f"cicdecoy.enriched.events.{_sanitize_nats_subject(event_type)}"
+        enriched_payload = json.dumps(enriched_event, default=str).encode()
         try:
-            await self.nc.publish(
-                f"cicdecoy.enriched.events.{_sanitize_nats_subject(event_type)}",
-                json.dumps(enriched_event, default=str).encode(),
-            )
+            # Prefer JetStream publish for durability — the ENRICHED_EVENTS
+            # stream ensures the dashboard-live consumer can replay missed events.
+            if self.js:
+                await self.js.publish(enriched_subject, enriched_payload)
+            else:
+                await self.nc.publish(enriched_subject, enriched_payload)
         except Exception as e:
             # Non-fatal — dashboard just won't see this event live
             logger.debug("Enriched republish failed: %s", e)
@@ -525,23 +603,100 @@ class Collector:
             except Exception as e:
                 logger.debug("Alert forwarding failed: %s", e)
 
+        # ── Cross-decoy canary credential correlation ──
+        if self._canary_credentials and event_type in ("auth.success", "auth.attempt", "auth.failure"):
+            cred_id = data.get("password_hash") or data.get("password_sha256") or data.get("key_fingerprint") or ""
+            if username and cred_id and (username, cred_id) in self._canary_credentials:
+                reuse_event = {
+                    "event_id": str(uuid.uuid4()),
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "event_type": "honeytoken.credential_reuse",
+                    "decoy_name": decoy_name,
+                    "decoy_tier": decoy_tier,
+                    "session_id": session_id,
+                    "source_ip": source_ip,
+                    "source_port": source_port,
+                    "severity": "critical",
+                    "data": {
+                        "username": username,
+                        "credential_id": cred_id,
+                        "original_event_type": event_type,
+                        "original_event_id": event_id,
+                    },
+                }
+                logger.warning(
+                    "Canary credential reuse detected: user=%s on decoy=%s from %s",
+                    username,
+                    decoy_name,
+                    source_ip,
+                )
+                try:
+                    subject = f"cicdecoy.honeytoken.credential_reuse.{_sanitize_nats_subject(decoy_name)}"
+                    payload = json.dumps(reuse_event, default=str).encode()
+                    try:
+                        await self.js.publish(subject, payload)
+                    except Exception:
+                        await self.nc.publish(subject, payload)  # fallback to core NATS
+                except Exception as e:
+                    logger.debug("Canary credential reuse publish failed: %s", e)
+
+                # Persist credential reuse event to database
+                try:
+                    reuse_ts = datetime.fromisoformat(reuse_event["timestamp"])
+                    async with self.pool.acquire(timeout=10.0) as conn:
+                        await conn.execute(
+                            """
+                            INSERT INTO decoy_events (
+                                event_id, timestamp, decoy_name, decoy_tier,
+                                session_id, event_type, source_ip, source_port,
+                                severity, mitre_techniques, tool_signatures,
+                                tags, geo, raw_data
+                            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                            ON CONFLICT (event_id, timestamp) DO NOTHING
+                        """,
+                            reuse_event["event_id"],
+                            reuse_ts,
+                            reuse_event.get("decoy_name", ""),
+                            0,  # tier not applicable for cross-decoy events
+                            reuse_event.get("session_id", ""),
+                            reuse_event["event_type"],
+                            source_ip if source_ip else None,
+                            0,  # source_port not applicable
+                            reuse_event.get("severity", "critical"),
+                            json.dumps([]),
+                            json.dumps([]),
+                            json.dumps([]),
+                            json.dumps({}),
+                            json.dumps(reuse_event.get("data", {})),
+                        )
+                except Exception as e:
+                    logger.warning("Failed to persist credential reuse event: %s", e)
+
     async def _ensure_streams(self):
         """Create JetStream streams if they don't exist (idempotent)."""
         from nats.js.api import StreamConfig
+
         # nats.py StreamConfig.max_age is in seconds (float);
         # the library converts to nanoseconds internally.
         streams = [
             # DECOY_EVENTS first — it is the primary pipeline stream and
             # must be created before anything else consumes the JetStream
             # storage budget (default JetStream max_storage is 2 GB).
-            StreamConfig(name="DECOY_EVENTS", subjects=["cicdecoy.decoy.events.>"],
-                         max_age=72 * 3600, max_bytes=268435456),   # 256 MB
-            StreamConfig(name="ENRICHED_EVENTS", subjects=["cicdecoy.enriched.events.>"],
-                         max_age=72 * 3600, max_bytes=268435456),   # 256 MB
-            StreamConfig(name="ALERTS", subjects=["cicdecoy.alert.>"],
-                         max_age=168 * 3600, max_bytes=134217728),  # 128 MB
-            StreamConfig(name="FALCO_ALERTS", subjects=["cicdecoy.security.falco.>"],
-                         max_age=720 * 3600, max_bytes=134217728),  # 128 MB
+            StreamConfig(
+                name="DECOY_EVENTS", subjects=["cicdecoy.decoy.events.>"], max_age=72 * 3600, max_bytes=268435456
+            ),  # 256 MB
+            StreamConfig(
+                name="ENRICHED_EVENTS", subjects=["cicdecoy.enriched.events.>"], max_age=72 * 3600, max_bytes=268435456
+            ),  # 256 MB
+            StreamConfig(
+                name="ALERTS", subjects=["cicdecoy.alert.>"], max_age=168 * 3600, max_bytes=134217728
+            ),  # 128 MB
+            StreamConfig(
+                name="FALCO_ALERTS", subjects=["cicdecoy.security.falco.>"], max_age=720 * 3600, max_bytes=134217728
+            ),  # 128 MB
+            StreamConfig(
+                name="HONEYTOKEN_EVENTS", subjects=["cicdecoy.honeytoken.>"], max_age=720 * 3600, max_bytes=134217728
+            ),  # 128 MB, 30 days
         ]
         for cfg in streams:
             try:
@@ -551,7 +706,7 @@ class Collector:
                 logger.warning("Failed to create stream %s: %s", cfg.name, e)
 
     async def _verify_schema(self):
-        """Check that the events table exists."""
+        """Check that the events table exists and ensure auxiliary tables."""
         async with self.pool.acquire(timeout=10.0) as conn:
             exists = await conn.fetchval("""
                 SELECT EXISTS (
@@ -560,22 +715,74 @@ class Collector:
                 )
             """)
             if not exists:
-                logger.error(
-                    "Table 'decoy_events' does not exist! "
-                    "Run schema.sql against the database first."
-                )
+                logger.error("Table 'decoy_events' does not exist! Run schema.sql against the database first.")
                 raise RuntimeError("Database schema not initialized")
+
+            # Ensure threat_feed_cache table exists (safe for existing deployments)
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS threat_feed_cache (
+                    indicator       TEXT NOT NULL,
+                    indicator_type  TEXT NOT NULL DEFAULT 'ip',
+                    result          JSONB NOT NULL DEFAULT '[]',
+                    fetched_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    expires_at      TIMESTAMPTZ NOT NULL,
+                    PRIMARY KEY (indicator, indicator_type)
+                )
+            """)
+            await conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_feed_cache_expires
+                    ON threat_feed_cache (expires_at)
+            """)
+
+            # Ensure ioc_correlations table exists (safe for existing deployments)
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS ioc_correlations (
+                    ioc_value       TEXT NOT NULL,
+                    ioc_type        TEXT NOT NULL,
+                    session_ids     JSONB NOT NULL DEFAULT '[]',
+                    decoy_names     JSONB NOT NULL DEFAULT '[]',
+                    session_count   INTEGER NOT NULL DEFAULT 0,
+                    decoy_count     INTEGER NOT NULL DEFAULT 0,
+                    first_seen      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    last_seen       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    PRIMARY KEY (ioc_type, ioc_value)
+                )
+            """)
+            await conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_ioc_correlations_last_seen
+                    ON ioc_correlations (last_seen)
+            """)
+
+            # Ensure session_triage table exists (SOC analyst triage workflow)
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS session_triage (
+                    session_id  TEXT PRIMARY KEY,
+                    status      TEXT NOT NULL DEFAULT 'new',
+                    analyst     TEXT,
+                    notes       TEXT,
+                    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            """)
+            await conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_triage_status
+                    ON session_triage (status)
+            """)
+
             logger.info("Database schema verified")
 
     async def _write_session_summary(self, summary: dict, engage_outcome=None):
         """Write session analysis to engage_outcomes on session close."""
         try:
             async with self.pool.acquire(timeout=10.0) as conn:
-                await conn.execute("""
+                await conn.execute(
+                    """
                     INSERT INTO engage_outcomes (
                         session_id, decoy_name, engagement_duration, commands_captured,
-                        ttps_observed, intelligence_value, activities, approaches, goals
-                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                        ttps_observed, intelligence_value, activities, approaches, goals,
+                        tools_identified, credentials_harvested, honeytokens_triggered,
+                        lateral_movement, deception_maintained, escape_attempted,
+                        falco_alert_count
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
                     ON CONFLICT (session_id) DO UPDATE SET
                         decoy_name = EXCLUDED.decoy_name,
                         engagement_duration = EXCLUDED.engagement_duration,
@@ -584,7 +791,14 @@ class Collector:
                         intelligence_value = EXCLUDED.intelligence_value,
                         activities = EXCLUDED.activities,
                         approaches = EXCLUDED.approaches,
-                        goals = EXCLUDED.goals
+                        goals = EXCLUDED.goals,
+                        tools_identified = EXCLUDED.tools_identified,
+                        credentials_harvested = EXCLUDED.credentials_harvested,
+                        honeytokens_triggered = EXCLUDED.honeytokens_triggered,
+                        lateral_movement = EXCLUDED.lateral_movement,
+                        deception_maintained = EXCLUDED.deception_maintained,
+                        escape_attempted = EXCLUDED.escape_attempted,
+                        falco_alert_count = EXCLUDED.falco_alert_count
                 """,
                     summary["session_id"],
                     summary.get("decoy_name", "unknown"),
@@ -595,6 +809,13 @@ class Collector:
                     json.dumps(engage_outcome.activities_exercised) if engage_outcome else json.dumps([]),
                     json.dumps(engage_outcome.approaches_demonstrated) if engage_outcome else json.dumps([]),
                     json.dumps(engage_outcome.goals_achieved) if engage_outcome else json.dumps([]),
+                    engage_outcome.tools_identified if engage_outcome else 0,
+                    engage_outcome.credentials_harvested if engage_outcome else 0,
+                    engage_outcome.honeytokens_triggered if engage_outcome else 0,
+                    engage_outcome.lateral_movement_attempted if engage_outcome else False,
+                    engage_outcome.deception_maintained if engage_outcome else True,
+                    False,  # escape_attempted — populated by Falco correlator, not session analysis
+                    0,  # falco_alert_count — populated by Falco correlator, not session analysis
                 )
         except Exception as e:
             self.error_count += 1
@@ -612,11 +833,24 @@ class Collector:
             if self._in_flight <= 0:
                 break
             await asyncio.sleep(0.1)
+        # Drain any remaining LRU-evicted session summaries before shutdown
+        try:
+            evicted = await self.session_analyzer.drain_evicted()
+            for summary in evicted:
+                logger.info("Persisting LRU-evicted session on shutdown: %s", summary["session_id"][:12])
+                await self._write_session_summary(summary)
+        except Exception as e:
+            logger.error("Failed to drain evicted sessions on shutdown: %s", e)
         try:
             if self.alert_forwarder:
                 await self.alert_forwarder.close()
         except Exception as e:
             logger.warning(f"Error closing alert forwarder: {e}")
+        try:
+            if self.threat_feed_enricher:
+                await self.threat_feed_enricher.close()
+        except Exception as e:
+            logger.warning(f"Error closing threat feed enricher: {e}")
         try:
             if self.nc:
                 await self.nc.drain()
@@ -627,10 +861,7 @@ class Collector:
                 await self.pool.close()
         except Exception as e:
             logger.warning(f"Error closing DB pool: {e}")
-        logger.info(
-            f"Collector stopped. "
-            f"Total events: {self.event_count}, errors: {self.error_count}"
-        )
+        logger.info(f"Collector stopped. Total events: {self.event_count}, errors: {self.error_count}")
 
 
 async def _sweep_idle_sessions(collector):
@@ -654,6 +885,19 @@ async def _sweep_idle_sessions(collector):
                     json.dumps(summary, default=str),
                 )
         ACTIVE_SESSIONS.set(len(collector.session_analyzer._sessions))
+
+
+async def _sweep_expired_feed_cache(collector):
+    """Periodic task to delete expired threat feed cache entries. Run every hour."""
+    while True:
+        await asyncio.sleep(3600)
+        try:
+            if collector.pool:
+                async with collector.pool.acquire(timeout=10.0) as conn:
+                    result = await conn.execute("DELETE FROM threat_feed_cache WHERE expires_at < NOW()")
+                    logger.info("Threat feed cache cleanup: %s", result)
+        except Exception as e:
+            logger.debug("Threat feed cache cleanup failed: %s", e)
 
 
 async def _track_consumer_lag(collector):
@@ -681,8 +925,7 @@ async def main():
     )
 
     nats_url = os.environ.get("NATS_URL", "nats://localhost:4222")
-    db_dsn = os.environ.get("DB_DSN",
-        "postgresql://cicdecoy:cicdecoy@localhost:5432/cicdecoy")
+    db_dsn = os.environ.get("DB_DSN", "postgresql://cicdecoy:cicdecoy@localhost:5432/cicdecoy")
 
     collector = Collector(nats_url, db_dsn)
 
@@ -706,15 +949,16 @@ async def main():
     task = asyncio.create_task(collector.start())
 
     # Start Falco correlator (subscribes to cicdecoy.security.falco.>)
-    falco_task = asyncio.create_task(
-        run_falco_correlator(nats_url, db_dsn)
-    )
+    falco_task = asyncio.create_task(run_falco_correlator(nats_url, db_dsn))
 
     # Start idle session sweeper
     sweep_task = asyncio.create_task(_sweep_idle_sessions(collector))
 
     # Start NATS consumer lag tracker
     lag_task = asyncio.create_task(_track_consumer_lag(collector))
+
+    # Start periodic threat feed cache cleanup (every hour)
+    feed_cache_task = asyncio.create_task(_sweep_expired_feed_cache(collector))
 
     # Wait for shutdown signal
     await shutdown.wait()
@@ -724,12 +968,17 @@ async def main():
     # Cancel non-critical background tasks immediately
     sweep_task.cancel()
     lag_task.cancel()
+    feed_cache_task.cancel()
     try:
         await sweep_task
     except asyncio.CancelledError:
         pass
     try:
         await lag_task
+    except asyncio.CancelledError:
+        pass
+    try:
+        await feed_cache_task
     except asyncio.CancelledError:
         pass
 
@@ -770,7 +1019,7 @@ async def run_falco_correlator(nats_url: str, db_dsn: str):
                     FALCO_CORRELATED.inc()
             except (json.JSONDecodeError, UnicodeDecodeError) as e:
                 logger.warning("Malformed Falco alert (bad JSON/encoding): %s", e)
-                if hasattr(msg, 'ack'):
+                if hasattr(msg, "ack"):
                     try:
                         await msg.ack()
                     except Exception:
@@ -778,7 +1027,7 @@ async def run_falco_correlator(nats_url: str, db_dsn: str):
                 return
             except Exception as e:
                 logger.error("Falco alert processing error: %s", e)
-                if hasattr(msg, 'nak'):
+                if hasattr(msg, "nak"):
                     try:
                         await msg.nak()
                     except Exception:
@@ -814,8 +1063,7 @@ async def run_falco_correlator(nats_url: str, db_dsn: str):
         logger.info("Falco correlator stopped")
         raise
     except Exception as e:
-        logger.warning(f"Falco correlator not running: {e} "
-                       "(this is normal if Falco is not deployed)")
+        logger.warning(f"Falco correlator not running: {e} (this is normal if Falco is not deployed)")
     finally:
         if nc is not None and sub is not None:
             try:

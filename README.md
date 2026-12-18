@@ -3,6 +3,7 @@
 [![CI](https://github.com/csquare-d/CICDecoy/actions/workflows/ci.yaml/badge.svg)](https://github.com/csquare-d/CICDecoy/actions/workflows/ci.yaml)
 [![CodeQL](https://github.com/csquare-d/CICDecoy/actions/workflows/codeql.yaml/badge.svg)](https://github.com/csquare-d/CICDecoy/actions/workflows/codeql.yaml)
 [![codecov](https://codecov.io/gh/csquare-d/CICDecoy/branch/main/graph/badge.svg)](https://codecov.io/gh/csquare-d/CICDecoy)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/csquare-d/CICDecoy/badge)](https://scorecard.dev/viewer/?uri=github.com/csquare-d/CICDecoy)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 **The open-source framework for Deception as Code.**
@@ -312,7 +313,7 @@ Full roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 ## Get Involved
 
-CI/CDecoy is built for defenders. This is an early release — if you try it, we want to know what worked and what didn't.
+CI/CDecoy is built for defenders. This is an early release. If you try it, we want to know what worked and what didn't.
 
 - **Website** — [cicdecoy.systems](https://cicdecoy.systems/) for project overview and updates.
 - **Try it** — `docker compose up` gets you running in under two minutes.

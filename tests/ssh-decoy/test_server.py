@@ -37,8 +37,14 @@ if "asyncssh" not in sys.modules:
     _asyncssh.TerminalSizeChanged = type("TerminalSizeChanged", (Exception,), {})
     _asyncssh.BreakReceived = type("BreakReceived", (Exception,), {})
     _asyncssh.SFTPServer = type("SFTPServer", (), {})
-    _asyncssh.SFTPAttrs = type("SFTPAttrs", (), {})
-    _asyncssh.SFTPName = type("SFTPName", (), {})
+    _asyncssh.SFTPAttrs = type("SFTPAttrs", (), {"__init__": lambda self, **kw: self.__dict__.update(kw)})
+
+    def _sftp_name_init(self, filename=b"", longname=b"", attrs=None):
+        self.filename = filename
+        self.longname = longname
+        self.attrs = attrs
+
+    _asyncssh.SFTPName = type("SFTPName", (), {"__init__": _sftp_name_init})
     _asyncssh.SFTPNoSuchFile = type("SFTPNoSuchFile", (OSError,), {})
     _asyncssh.SFTPPermissionDenied = type("SFTPPermissionDenied", (OSError,), {})
     _asyncssh.SFTPFailure = type("SFTPFailure", (Exception,), {})
@@ -106,9 +112,7 @@ MINIMAL_YAML = {
                 },
             },
             "scripted": {
-                "customResponses": [
-                    {"match": "uptime", "response": " 10:00:00 up 42 days"}
-                ],
+                "customResponses": [{"match": "uptime", "response": " 10:00:00 up 42 days"}],
             },
         },
         "authentication": {
@@ -125,8 +129,7 @@ MINIMAL_YAML = {
         "telemetry": {
             "sessionCapture": {"keystrokeTimings": True},
             "exporters": [
-                {"type": "nats", "endpoint": "nats://nats:4222",
-                 "subject": "test.events"},
+                {"type": "nats", "endpoint": "nats://nats:4222", "subject": "test.events"},
             ],
         },
     },
@@ -144,10 +147,8 @@ def _make_config(**overrides) -> DecoyConfig:
         ssh_banner="OpenSSH_8.9p1 Ubuntu-3ubuntu0.6",
         auth_mode="selective",
         credentials=[
-            {"username": "admin", "password": "admin123",
-             "shell": "/bin/bash", "uid": 1000, "home": "/home/admin"},
-            {"username": "root", "password": "toor",
-             "shell": "/bin/bash", "uid": 0, "home": "/root"},
+            {"username": "admin", "password": "admin123", "shell": "/bin/bash", "uid": 1000, "home": "/home/admin"},
+            {"username": "root", "password": "toor", "shell": "/bin/bash", "uid": 0, "home": "/root"},
         ],
         fail_before_success=1,
         lockout_after=10,
@@ -166,6 +167,7 @@ def _make_config(**overrides) -> DecoyConfig:
     fp = defaults.get("filter_patterns", [])
     if fp and isinstance(fp[0], str):
         import re
+
         compiled = []
         for pat in fp:
             try:
@@ -202,8 +204,8 @@ def _mock_filesystem() -> MagicMock:
 #  _strip_ssh2_prefix
 # ===================================================================
 
-class TestStripSSH2Prefix:
 
+class TestStripSSH2Prefix:
     def test_strips_single_prefix(self):
         assert _strip_ssh2_prefix("SSH-2.0-OpenSSH_8.9p1") == "OpenSSH_8.9p1"
 
@@ -224,8 +226,8 @@ class TestStripSSH2Prefix:
 #  DecoyConfig
 # ===================================================================
 
-class TestDecoyConfig:
 
+class TestDecoyConfig:
     def test_defaults_returns_working_config(self):
         config = DecoyConfig.defaults()
         assert config.port == 2222
@@ -241,6 +243,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_spec(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -254,6 +257,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_authentication(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -265,6 +269,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_nats_config(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -274,6 +279,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_inference_config(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -285,6 +291,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_guardrails(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -296,6 +303,7 @@ class TestDecoyConfig:
 
     def test_from_file_parses_custom_responses(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -305,6 +313,7 @@ class TestDecoyConfig:
 
     def test_from_file_strips_ssh_banner_prefix(self, tmp_path):
         import yaml
+
         data = {
             "metadata": {"name": "banner-test"},
             "spec": {
@@ -321,6 +330,7 @@ class TestDecoyConfig:
 
     def test_from_file_fast_path_disabled(self, tmp_path):
         import yaml
+
         config_file = tmp_path / "decoy.yaml"
         config_file.write_text(yaml.dump(MINIMAL_YAML))
 
@@ -329,6 +339,7 @@ class TestDecoyConfig:
 
     def test_from_file_fast_path_enabled(self, tmp_path):
         import yaml
+
         data = {
             "spec": {
                 "fidelity": {
@@ -366,8 +377,8 @@ class TestDecoyConfig:
 #  EventEmitter
 # ===================================================================
 
-class TestEventEmitter:
 
+class TestEventEmitter:
     @pytest.mark.asyncio
     async def test_connect_success(self):
         config = _make_config()
@@ -448,8 +459,8 @@ class TestEventEmitter:
 #  DecoySSHServer
 # ===================================================================
 
-class TestDecoySSHServer:
 
+class TestDecoySSHServer:
     def _make_server(self, **config_overrides):
         config = _make_config(**config_overrides)
         auth = MagicMock()
@@ -557,16 +568,20 @@ class TestDecoySSHServer:
 #  DecoySSHSession
 # ===================================================================
 
-class TestDecoySSHSession:
 
+class TestDecoySSHSession:
     def _make_session(self, username="admin", **config_overrides):
         config = _make_config(**config_overrides)
         emitter = _mock_emitter(config)
         router = _mock_router()
         fs = _mock_filesystem()
         session = DecoySSHSession(
-            config, emitter, router, fs,
-            username=username, client_ip="10.0.0.1",
+            config,
+            emitter,
+            router,
+            fs,
+            username=username,
+            client_ip="10.0.0.1",
         )
         return session, emitter, router, fs
 
@@ -614,9 +629,7 @@ class TestDecoySSHSession:
         assert "~" in prompt
 
     def test_apply_guardrails_filters_patterns(self):
-        session, _, _, _ = self._make_session(
-            filter_patterns=["honeypot", "cicdecoy"]
-        )
+        session, _, _, _ = self._make_session(filter_patterns=["honeypot", "cicdecoy"])
         result = session._apply_guardrails("this is a honeypot system running cicdecoy")
         assert "honeypot" not in result
         assert "cicdecoy" not in result
@@ -734,8 +747,8 @@ class TestDecoySSHSession:
 #  Server & Process Factories
 # ===================================================================
 
-class TestFactories:
 
+class TestFactories:
     def test_create_server_factory_returns_callable(self):
         config = _make_config()
         auth = MagicMock()

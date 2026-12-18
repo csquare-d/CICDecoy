@@ -31,7 +31,7 @@ async def _handle_get(request: Request, template: str, portal: str, context: dic
         )
 
     csrf_token = secrets.token_hex(32)
-    request.app.state.sessions.store_csrf_token(session_id, csrf_token)
+    await request.app.state.sessions.store_csrf_token(session_id, csrf_token)
     ctx = {"error_message": "", "csrf_token": csrf_token, **(context or {})}
     response = templates.TemplateResponse(request, template, ctx)
     request.app.state.sessions.set_cookie(response, session_id)
@@ -56,7 +56,14 @@ async def _handle_post(
     session_id, session_data = await request.app.state.sessions.get_or_create_session(request)
 
     # Validate CSRF token
-    if not request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+    if not await request.app.state.sessions.validate_csrf_token(session_id, csrf_token):
+        await request.app.state.emitter.emit(
+            event_type="csrf.validation_failed",
+            session_id=session_id,
+            source_ip=get_source_ip(request),
+            data={"path": str(request.url.path), "portal": portal},
+            severity="medium",
+        )
         response = RedirectResponse(url=f"{redirect_path}?error=csrf", status_code=303)
         request.app.state.sessions.set_cookie(response, session_id)
         return response
@@ -67,7 +74,12 @@ async def _handle_post(
         event_type="auth.attempt",
         session_id=session_id,
         source_ip=get_source_ip(request),
-        data={"username": username, "password_sha256": hashlib.sha256(password.encode()).hexdigest(), "portal": portal, "success": False},
+        data={
+            "username": username,
+            "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
+            "portal": portal,
+            "success": False,
+        },
         severity="high",
     )
 
@@ -79,6 +91,7 @@ async def _handle_post(
 # ---------------------------------------------------------------------------
 # AWS Console Login
 # ---------------------------------------------------------------------------
+
 
 @router.get("/aws/signin", response_class=HTMLResponse)
 @router.get("/console/login", response_class=HTMLResponse)
@@ -106,6 +119,7 @@ async def aws_login_submit(
 # GitLab Login
 # ---------------------------------------------------------------------------
 
+
 @router.get("/users/sign_in", response_class=HTMLResponse)
 @router.get("/gitlab/login", response_class=HTMLResponse)
 async def gitlab_login_page(request: Request, error: str | None = None):
@@ -130,6 +144,7 @@ async def gitlab_login_submit(request: Request):
 # ---------------------------------------------------------------------------
 # Jenkins Login
 # ---------------------------------------------------------------------------
+
 
 @router.get("/login", response_class=HTMLResponse)
 async def jenkins_login_page(request: Request, error: str | None = None):

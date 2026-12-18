@@ -36,8 +36,9 @@ def _json(body: dict, status: int = 200) -> JSONResponse:
     )
 
 
-async def _emit(request: Request, *, severity: str = "medium",
-                event_type: str = "http.request", body_preview: str = "") -> None:
+async def _emit(
+    request: Request, *, severity: str = "medium", event_type: str = "http.request", body_preview: str = ""
+) -> None:
     """Emit a telemetry event for this request."""
     session_id, _ = await request.app.state.sessions.get_or_create_session(request)
     await request.app.state.emitter.emit(
@@ -69,32 +70,37 @@ async def _read_body_preview(request: Request, max_len: int = 2000) -> str:
 # Authentication API
 # ---------------------------------------------------------------------------
 
+
 @router.post("/v1/auth/login")
 async def auth_login(request: Request):
     body_preview = await _read_body_preview(request)
-    await _emit(request, event_type="auth.attempt", severity="high",
-                body_preview=body_preview)
-    return _json({
-        "error": "invalid_credentials",
-        "message": "Invalid username or password",
-    }, status=401)
+    await _emit(request, event_type="auth.attempt", severity="high", body_preview=body_preview)
+    return _json(
+        {
+            "error": "invalid_credentials",
+            "message": "Invalid username or password",
+        },
+        status=401,
+    )
 
 
 @router.post("/v1/auth/token")
 async def auth_token(request: Request):
     body_preview = await _read_body_preview(request)
-    await _emit(request, event_type="auth.attempt", severity="high",
-                body_preview=body_preview)
+    await _emit(request, event_type="auth.attempt", severity="high", body_preview=body_preview)
     return _json({"error": "unauthorized", "message": "Invalid credentials"}, status=401)
 
 
 @router.get("/v1/auth/me")
 async def auth_me(request: Request):
     await _emit(request)
-    return _json({
-        "error": "token_expired",
-        "message": "Please re-authenticate",
-    }, status=401)
+    return _json(
+        {
+            "error": "token_expired",
+            "message": "Please re-authenticate",
+        },
+        status=401,
+    )
 
 
 @router.post("/v1/auth/refresh")
@@ -107,6 +113,7 @@ async def auth_refresh(request: Request):
 # ---------------------------------------------------------------------------
 # Users API — always 403
 # ---------------------------------------------------------------------------
+
 
 @router.get("/v1/users")
 async def users_list(request: Request):
@@ -131,6 +138,7 @@ async def users_create(request: Request):
 # ---------------------------------------------------------------------------
 # Configuration / Admin API — attacker magnets
 # ---------------------------------------------------------------------------
+
 
 @router.get("/v1/config")
 async def api_config(request: Request):
@@ -166,55 +174,65 @@ async def api_env(request: Request):
 # Health / Info — realistic working endpoints
 # ---------------------------------------------------------------------------
 
+
 @router.get("/v1/health")
 async def health(request: Request):
     await _emit(request, severity="low")
     config = request.app.state.config
     uptime = int(time.monotonic() - _START_TIME)
-    return _json({
-        "status": "healthy",
-        "version": getattr(config, 'api_version', _DEFAULT_VERSION),
-        "uptime": uptime,
-    })
+    return _json(
+        {
+            "status": "healthy",
+            "version": getattr(config, "api_version", _DEFAULT_VERSION),
+            "uptime": uptime,
+        }
+    )
 
 
 @router.get("/v1/version")
 async def version(request: Request):
     await _emit(request, severity="low")
     config = request.app.state.config
-    return _json({
-        "version": getattr(config, 'api_version', _DEFAULT_VERSION),
-        "build": getattr(config, 'api_build', _DEFAULT_BUILD),
-        "env": "production",
-    })
+    return _json(
+        {
+            "version": getattr(config, "api_version", _DEFAULT_VERSION),
+            "build": getattr(config, "api_build", _DEFAULT_BUILD),
+            "env": "production",
+        }
+    )
 
 
 @router.get("/v1/status")
 async def status(request: Request):
     await _emit(request, severity="low")
-    return _json({
-        "status": "operational",
-        "services": {
-            "database": "connected",
-            "cache": "connected",
-            "queue": "connected",
-        },
-    })
+    return _json(
+        {
+            "status": "operational",
+            "services": {
+                "database": "connected",
+                "cache": "connected",
+                "queue": "connected",
+            },
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
 # Search / Data
 # ---------------------------------------------------------------------------
 
+
 @router.get("/v1/search")
 async def search(request: Request, q: str = ""):
     q = q[:256]  # Truncate before logging/emitting
     await _emit(request, severity="medium")
-    return _json({
-        "results": [],
-        "total": 0,
-        "query": q,
-    })
+    return _json(
+        {
+            "results": [],
+            "total": 0,
+            "query": q,
+        }
+    )
 
 
 @router.get("/v1/data/export")
@@ -227,21 +245,26 @@ async def data_export(request: Request):
 # Common vulnerability probes — attacker attractors
 # ---------------------------------------------------------------------------
 
+
 @router.get("/v1/graphql")
 async def graphql_get(request: Request):
     await _emit(request, severity="medium")
-    return _json({
-        "errors": [{"message": "Must provide query string"}],
-    })
+    return _json(
+        {
+            "errors": [{"message": "Must provide query string"}],
+        }
+    )
 
 
 @router.post("/v1/graphql")
 async def graphql_post(request: Request):
     body_preview = await _read_body_preview(request)
     await _emit(request, severity="high", body_preview=body_preview)
-    return _json({
-        "errors": [{"message": "Unauthorized"}],
-    })
+    return _json(
+        {
+            "errors": [{"message": "Unauthorized"}],
+        }
+    )
 
 
 _OPENAPI_SPEC = {
@@ -401,6 +424,7 @@ async def openapi_json(request: Request):
 # Catch-all for unmatched /api paths
 # ---------------------------------------------------------------------------
 
+
 @router.get("/{path:path}")
 @router.post("/{path:path}")
 async def api_catchall(request: Request, path: str):
@@ -408,7 +432,10 @@ async def api_catchall(request: Request, path: str):
     if request.method == "POST":
         body_preview = await _read_body_preview(request)
     await _emit(request, severity="medium", body_preview=body_preview)
-    return _json({
-        "error": "not_found",
-        "path": f"/api/{path[:256]}",
-    }, status=404)
+    return _json(
+        {
+            "error": "not_found",
+            "path": f"/api/{path[:256]}",
+        },
+        status=404,
+    )

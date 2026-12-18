@@ -7,7 +7,7 @@ Uses mock asyncpg pool from conftest.py — no real DB or NATS required.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,6 +17,7 @@ from conftest import MockAsyncpgConn, MockAsyncpgPool
 from falco_correlator import FalcoCorrelator
 
 # ── Helpers ───────────────────────────────────────────
+
 
 def make_falco_alert(
     rule="Write to kernel interface",
@@ -45,7 +46,7 @@ def make_falco_alert(
         "rule": rule,
         "priority": priority,
         "output": output,
-        "time": timestamp or datetime.now(timezone.utc).isoformat(),
+        "time": timestamp or datetime.now(UTC).isoformat(),
         "output_fields": fields,
     }
 
@@ -73,6 +74,7 @@ class SessionAwarePool(MockAsyncpgPool):
 
     def acquire(self, *, timeout=None):
         from conftest import _AcquireContext
+
         return _AcquireContext(self.conn)
 
 
@@ -82,15 +84,12 @@ class SessionAwarePool(MockAsyncpgPool):
 
 
 class TestPodToDecoyName:
-
     def test_standard_pod_name(self):
-        name = FalcoCorrelator._pod_to_decoy_name(
-            "decoy-bastion-dmz-01-7f8b9c-x4k2")
+        name = FalcoCorrelator._pod_to_decoy_name("decoy-bastion-dmz-01-7f8b9c-x4k2")
         assert name == "bastion-dmz-01"
 
     def test_simple_pod_name(self):
-        name = FalcoCorrelator._pod_to_decoy_name(
-            "decoy-webserver-abc123-def456")
+        name = FalcoCorrelator._pod_to_decoy_name("decoy-webserver-abc123-def456")
         assert name == "webserver"
 
     def test_non_decoy_pod_returned_as_is(self):
@@ -137,47 +136,38 @@ class TestPodToDecoyName:
 
 
 class TestFalcoAttackMap:
-
     def test_kernel_write_maps_to_t1611(self):
-        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Write to kernel interface"]
+        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP["Write to kernel interface"]
         assert tid == "T1611"
         assert tname == "Escape to Host"
 
     def test_mount_syscall_maps_to_t1611(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Mount syscall in container"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Mount syscall in container"]
         assert tid == "T1611"
 
     def test_ptrace_maps_to_t1055(self):
-        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Ptrace from container"]
+        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP["Ptrace from container"]
         assert tid == "T1055"
         assert tname == "Process Injection"
 
     def test_unexpected_shell_maps_to_t1059(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Unexpected shell in container"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Unexpected shell in container"]
         assert tid == "T1059.004"
 
     def test_internet_connection_maps_to_t1048(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Internet connection from container"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Internet connection from container"]
         assert tid == "T1048"
 
     def test_container_escape_recon_maps_to_t1082(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Container escape recon detected"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Container escape recon detected"]
         assert tid == "T1082"
 
     def test_privilege_escalation_maps_to_t1548(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Privilege escalation in container"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Privilege escalation in container"]
         assert tid == "T1548"
 
     def test_binary_execution_maps_to_t1204(self):
-        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Unexpected binary execution"]
+        tid, _ = FalcoCorrelator.FALCO_ATTACK_MAP["Unexpected binary execution"]
         assert tid == "T1204.002"
 
     def test_all_rules_have_mappings(self):
@@ -195,8 +185,7 @@ class TestFalcoAttackMap:
             "Unexpected binary execution",
         ]
         for rule in expected_rules:
-            assert rule in FalcoCorrelator.FALCO_ATTACK_MAP, \
-                f"Missing ATT&CK mapping for rule: {rule}"
+            assert rule in FalcoCorrelator.FALCO_ATTACK_MAP, f"Missing ATT&CK mapping for rule: {rule}"
 
 
 # ══════════════════════════════════════════════════════
@@ -205,7 +194,6 @@ class TestFalcoAttackMap:
 
 
 class TestProcessAlert:
-
     @pytest.mark.asyncio
     async def test_process_alert_increments_count(self):
         pool = MockAsyncpgPool()
@@ -218,10 +206,8 @@ class TestProcessAlert:
         pool = MockAsyncpgPool()
         correlator = FalcoCorrelator(pool)
         await correlator.process_alert(make_falco_alert())
-        await correlator.process_alert(make_falco_alert(
-            rule="Mount syscall in container"))
-        await correlator.process_alert(make_falco_alert(
-            rule="Ptrace from container"))
+        await correlator.process_alert(make_falco_alert(rule="Mount syscall in container"))
+        await correlator.process_alert(make_falco_alert(rule="Ptrace from container"))
         assert correlator.alert_count == 3
 
     @pytest.mark.asyncio
@@ -266,29 +252,25 @@ class TestProcessAlert:
 
 
 class TestSessionCorrelation:
-
     @pytest.mark.asyncio
     async def test_find_active_session_returns_session_id(self):
         pool = SessionAwarePool(session_id="sess-abc-123")
         correlator = FalcoCorrelator(pool)
-        result = await correlator._find_active_session(
-            "bastion-dmz-01", datetime.now(timezone.utc).isoformat())
+        result = await correlator._find_active_session("bastion-dmz-01", datetime.now(UTC).isoformat())
         assert result == "sess-abc-123"
 
     @pytest.mark.asyncio
     async def test_find_active_session_returns_empty_for_no_match(self):
         pool = SessionAwarePool(session_id=None)
         correlator = FalcoCorrelator(pool)
-        result = await correlator._find_active_session(
-            "nonexistent-decoy", datetime.now(timezone.utc).isoformat())
+        result = await correlator._find_active_session("nonexistent-decoy", datetime.now(UTC).isoformat())
         assert result is None
 
     @pytest.mark.asyncio
     async def test_find_active_session_empty_decoy_name(self):
         pool = SessionAwarePool(session_id="sess-abc-123")
         correlator = FalcoCorrelator(pool)
-        result = await correlator._find_active_session(
-            "", datetime.now(timezone.utc).isoformat())
+        result = await correlator._find_active_session("", datetime.now(UTC).isoformat())
         assert result is None
 
 
@@ -298,15 +280,12 @@ class TestSessionCorrelation:
 
 
 class TestMarkEscapeAttempt:
-
     @pytest.mark.asyncio
     async def test_mark_escape_calls_execute(self):
         pool = MockAsyncpgPool()
         pool.conn.execute = AsyncMock()
         correlator = FalcoCorrelator(pool)
-        await correlator._mark_escape_attempt(
-            "sess-123", "bastion-dmz-01",
-            "Write to kernel interface")
+        await correlator._mark_escape_attempt("sess-123", "bastion-dmz-01", "Write to kernel interface")
         pool.conn.execute.assert_called_once()
         call_sql = pool.conn.execute.call_args[0][0]
         assert "engage_outcomes" in call_sql
@@ -318,8 +297,7 @@ class TestMarkEscapeAttempt:
         pool = MockAsyncpgPool()
         pool.conn.execute = AsyncMock()
         correlator = FalcoCorrelator(pool)
-        await correlator._mark_escape_attempt(
-            "sess-xyz", "my-decoy", "SomeRule")
+        await correlator._mark_escape_attempt("sess-xyz", "my-decoy", "SomeRule")
         args = pool.conn.execute.call_args[0]
         assert args[1] == "sess-xyz"
         assert args[2] == "my-decoy"
@@ -331,7 +309,6 @@ class TestMarkEscapeAttempt:
 
 
 class TestInjectEscapeEvent:
-
     @pytest.mark.asyncio
     async def test_inject_escape_event_calls_execute(self):
         pool = MockAsyncpgPool()
@@ -340,7 +317,7 @@ class TestInjectEscapeEvent:
         await correlator._inject_escape_event(
             session_id="sess-001",
             decoy_name="bastion-01",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             rule="Write to kernel interface",
             priority="CRITICAL",
             proc_name="bash",
@@ -426,7 +403,6 @@ class TestInjectEscapeEvent:
 
 
 class TestFullCorrelationPipeline:
-
     @pytest.mark.asyncio
     async def test_correlated_alert_marks_escape_and_injects_event(self):
         pool = SessionAwarePool(session_id="sess-full-test")
@@ -465,7 +441,6 @@ class TestFullCorrelationPipeline:
 
 
 class TestStats:
-
     def test_initial_stats(self):
         pool = MockAsyncpgPool()
         correlator = FalcoCorrelator(pool)
@@ -498,7 +473,6 @@ class TestStats:
 
 
 class TestEdgeCases:
-
     @pytest.mark.asyncio
     async def test_missing_output_fields(self):
         """Alert with empty output_fields should not crash."""
@@ -508,7 +482,7 @@ class TestEdgeCases:
             "rule": "CICDecoy — Unknown rule",
             "priority": "WARNING",
             "output": "some output",
-            "time": datetime.now(timezone.utc).isoformat(),
+            "time": datetime.now(UTC).isoformat(),
             "output_fields": {},
         }
         await correlator.process_alert(alert)
@@ -578,7 +552,6 @@ class TestEdgeCases:
 
 
 class TestAlertSeverity:
-
     def test_escape_rules_are_critical(self):
         """All container escape Falco rules should map to T1611."""
         escape_rules = [
@@ -591,13 +564,11 @@ class TestAlertSeverity:
             assert tid == "T1611", f"Rule '{rule}' should map to T1611"
 
     def test_recon_rule_maps_to_discovery(self):
-        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Container escape recon detected"]
+        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP["Container escape recon detected"]
         assert tid == "T1082"
         assert tname == "System Information Discovery"
 
     def test_outbound_connection_maps_to_remote_services(self):
-        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP[
-            "Unexpected outbound connection"]
+        tid, tname = FalcoCorrelator.FALCO_ATTACK_MAP["Unexpected outbound connection"]
         assert tid == "T1021"
         assert tname == "Remote Services"

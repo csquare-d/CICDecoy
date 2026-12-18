@@ -76,6 +76,20 @@ async function post(path) {
   return r.json();
 }
 
+async function patch(path, body) {
+  const r = await fetch(BASE + path, {
+    method: "PATCH",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (r.status === 401) {
+    handleUnauthorized();
+    throw new Error(`API ${path} returned 401`);
+  }
+  if (!r.ok) throw new Error(`API ${path} returned ${r.status}`);
+  return r.json();
+}
+
 /**
  * Append the API key as a query param. Used by EventSource (SSE), which
  * cannot set custom headers in browsers.
@@ -94,12 +108,10 @@ export const fetchStats = () => get("/api/stats");
 export const fetchSessions = (limit = 40) => get(`/api/sessions?limit=${limit}`);
 
 // ── Session events (drill-down, no command.response) ──
-export const fetchSessionEvents = (sid) =>
-  get(`/api/sessions/${encodeURIComponent(sid)}/events`);
+export const fetchSessionEvents = (sid) => get(`/api/sessions/${encodeURIComponent(sid)}/events`);
 
 // ── Session replay (includes command.response + delta timing) ──
-export const fetchSessionReplay = (sid) =>
-  get(`/api/sessions/${encodeURIComponent(sid)}/replay`);
+export const fetchSessionReplay = (sid) => get(`/api/sessions/${encodeURIComponent(sid)}/replay`);
 
 // ── MITRE ATT&CK heatmap (7d) ──
 export const fetchMitre = () => get("/api/mitre");
@@ -112,8 +124,7 @@ export const fetchTopIPs = (hours = 24, limit = 15) =>
   get(`/api/top-ips?hours=${hours}&limit=${limit}`);
 
 // ── Kill chain sessions ──
-export const fetchKillChains = (limit = 20) =>
-  get(`/api/kill-chains?limit=${limit}`);
+export const fetchKillChains = (limit = 20) => get(`/api/kill-chains?limit=${limit}`);
 
 // ── Duration histogram ──
 export const fetchHistogram = () => get("/api/duration-histogram");
@@ -127,6 +138,23 @@ export const fetchEvents = (limit = 100, severity = null) => {
   if (severity) path += `&severity=${severity}`;
   return get(path);
 };
+
+// ── Honeytokens ──
+export const fetchHoneytokens = (limit = 50) => get(`/api/honeytokens?limit=${limit}`);
+export const fetchHoneytokenEvents = (tokenName) =>
+  get(`/api/honeytokens/${encodeURIComponent(tokenName)}/events`);
+
+// ── Session kill chain (single session) ──
+export const fetchSessionKillChain = (id) =>
+  get(`/api/sessions/${encodeURIComponent(id)}/kill-chain`);
+
+// ── Session triage ──
+export const fetchSessionTriage = (id) => get(`/api/sessions/${encodeURIComponent(id)}/triage`);
+export const updateSessionTriage = (id, body) =>
+  patch(`/api/sessions/${encodeURIComponent(id)}/triage`, body);
+
+// ── Health ──
+export const fetchHealth = () => get("/api/health/sensors");
 
 // ── Test injection ──
 export const injectTestEvent = () => post("/api/test/inject");

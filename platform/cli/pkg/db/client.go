@@ -116,13 +116,16 @@ func parseDuration(s string) time.Duration {
 	if strings.HasSuffix(s, "d") {
 		days := strings.TrimSuffix(s, "d")
 		var n int
-		fmt.Sscanf(days, "%d", &n)
-		if n > 0 {
-			return time.Duration(n) * 24 * time.Hour
+		if _, err := fmt.Sscanf(days, "%d", &n); err != nil || n <= 0 {
+			log.Printf("warning: invalid duration %q, defaulting to 24h", s)
+			return 24 * time.Hour
 		}
-		return 24 * time.Hour
+		return time.Duration(n) * 24 * time.Hour
 	}
-	d, _ := time.ParseDuration(s)
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		log.Printf("warning: invalid duration %q, defaulting to 24h", s)
+	}
 	if d == 0 {
 		d = 24 * time.Hour
 	}
@@ -178,6 +181,7 @@ func (c *Client) ListSessions(ctx context.Context, q SessionQuery) ([]SessionRow
 	defer rows.Close()
 
 	var result []SessionRow
+	var scanErrors int
 	for rows.Next() {
 		var s SessionRow
 		var startTime time.Time
@@ -186,6 +190,7 @@ func (c *Client) ListSessions(ctx context.Context, q SessionQuery) ([]SessionRow
 			&startTime, &s.Commands, &s.Severity, &tacticsJSON, &s.Country)
 		if err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		s.StartTime = startTime.Format(time.RFC3339)
@@ -197,6 +202,9 @@ func (c *Client) ListSessions(ctx context.Context, q SessionQuery) ([]SessionRow
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating session rows: %w", err)
 	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d session row(s) skipped due to scan errors", scanErrors)
+	}
 	return result, nil
 }
 
@@ -207,8 +215,8 @@ func (c *Client) GetSessionEvents(ctx context.Context, sessionID string) ([]Sess
 		       COALESCE(raw_data->>'command', ''),
 		       COALESCE(raw_data->>'response', ''),
 		       COALESCE(severity, 'info'),
-		       COALESCE(mitre_techniques->0->>'technique_id', ''),
-		       COALESCE(mitre_techniques->0->>'technique_name', '')
+		       COALESCE((SELECT string_agg(DISTINCT t->>'technique_id', ', ') FROM jsonb_array_elements(mitre_techniques) t), ''),
+		       COALESCE((SELECT string_agg(DISTINCT t->>'technique_name', ', ') FROM jsonb_array_elements(mitre_techniques) t), '')
 		FROM decoy_events
 		WHERE session_id = $1 OR session_id LIKE $2
 		ORDER BY timestamp ASC
@@ -219,12 +227,14 @@ func (c *Client) GetSessionEvents(ctx context.Context, sessionID string) ([]Sess
 	defer rows.Close()
 
 	var result []SessionEvent
+	var scanErrors int
 	for rows.Next() {
 		var e SessionEvent
 		var ts time.Time
 		if err := rows.Scan(&ts, &e.EventType, &e.SourceIP, &e.Username,
 			&e.Command, &e.Response, &e.Severity, &e.MITRETechnique, &e.MITREName); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		e.Timestamp = ts.Format(time.RFC3339Nano)
@@ -232,6 +242,9 @@ func (c *Client) GetSessionEvents(ctx context.Context, sessionID string) ([]Sess
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating event rows: %w", err)
+	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d event row(s) skipped due to scan errors", scanErrors)
 	}
 	return result, nil
 }
@@ -242,7 +255,7 @@ func (c *Client) ListIOCs(ctx context.Context, iocType, severity, since string) 
 	rows, err := c.pool.Query(ctx, `
 		SELECT source_ip::text, COUNT(DISTINCT session_id), MAX(severity),
 		       MIN(timestamp), MAX(timestamp),
-		       jsonb_agg(DISTINCT mitre_techniques->0->>'technique_id')
+		       (SELECT jsonb_agg(DISTINCT t->>'technique_id') FROM decoy_events e2, jsonb_array_elements(e2.mitre_techniques) t WHERE e2.source_ip = decoy_events.source_ip AND e2.timestamp > $1)
 		FROM decoy_events
 		WHERE timestamp > $1 AND source_ip IS NOT NULL
 		GROUP BY source_ip
@@ -255,12 +268,14 @@ func (c *Client) ListIOCs(ctx context.Context, iocType, severity, since string) 
 	defer rows.Close()
 
 	var result []IOCRow
+	var scanErrors int
 	for rows.Next() {
 		var r IOCRow
 		var firstSeen, lastSeen time.Time
 		var techJSON string
 		if err := rows.Scan(&r.Value, &r.Sightings, &r.Severity, &firstSeen, &lastSeen, &techJSON); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		r.Type = "ip"
@@ -283,6 +298,9 @@ func (c *Client) ListIOCs(ctx context.Context, iocType, severity, since string) 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating IOC rows: %w", err)
 	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d IOC row(s) skipped due to scan errors", scanErrors)
+	}
 	return result, nil
 }
 
@@ -293,7 +311,7 @@ func (c *Client) ListActors(ctx context.Context, since string, minSessions int) 
 		SELECT source_ip::text, COUNT(DISTINCT session_id), COUNT(*),
 		       MAX(severity), MIN(timestamp), MAX(timestamp),
 		       COALESCE((geo->>'country'), ''),
-		       jsonb_agg(DISTINCT mitre_techniques->0->>'technique_id')
+		       (SELECT jsonb_agg(DISTINCT t->>'technique_id') FROM decoy_events e2, jsonb_array_elements(e2.mitre_techniques) t WHERE e2.source_ip = decoy_events.source_ip AND e2.timestamp > $1)
 		FROM decoy_events
 		WHERE timestamp > $1 AND source_ip IS NOT NULL
 		GROUP BY source_ip, geo->>'country'
@@ -307,6 +325,7 @@ func (c *Client) ListActors(ctx context.Context, since string, minSessions int) 
 	defer rows.Close()
 
 	var result []ActorRow
+	var scanErrors int
 	for rows.Next() {
 		var a ActorRow
 		var firstSeen, lastSeen time.Time
@@ -314,6 +333,7 @@ func (c *Client) ListActors(ctx context.Context, since string, minSessions int) 
 		if err := rows.Scan(&a.SourceIP, &a.Sessions, &a.Commands, &a.Severity,
 			&firstSeen, &lastSeen, &a.Country, &techJSON); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		a.FirstSeen = firstSeen.Format("2006-01-02")
@@ -325,6 +345,9 @@ func (c *Client) ListActors(ctx context.Context, since string, minSessions int) 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating actor rows: %w", err)
+	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d actor row(s) skipped due to scan errors", scanErrors)
 	}
 	return result, nil
 }
@@ -346,16 +369,21 @@ func (c *Client) MITRESummary(ctx context.Context, since string) ([]MITRETechRow
 	defer rows.Close()
 
 	var result []MITRETechRow
+	var scanErrors int
 	for rows.Next() {
 		var r MITRETechRow
 		if err := rows.Scan(&r.TechniqueID, &r.Name, &r.Count); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		result = append(result, r)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating MITRE rows: %w", err)
+	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d MITRE row(s) skipped due to scan errors", scanErrors)
 	}
 	return result, nil
 }
@@ -379,11 +407,13 @@ func (c *Client) ListHoneytokens(ctx context.Context, triggered bool, since stri
 	defer rows.Close()
 
 	var result []HoneytokenRow
+	var scanErrors int
 	for rows.Next() {
 		var h HoneytokenRow
 		var lastTrigger time.Time
 		if err := rows.Scan(&h.Name, &h.Type, &h.Decoy, &h.Triggered, &lastTrigger, &h.SourceIP); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		h.LastTrigger = lastTrigger.Format("2006-01-02 15:04")
@@ -391,6 +421,9 @@ func (c *Client) ListHoneytokens(ctx context.Context, triggered bool, since stri
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating honeytoken rows: %w", err)
+	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d honeytoken row(s) skipped due to scan errors", scanErrors)
 	}
 	return result, nil
 }
@@ -424,12 +457,14 @@ func (c *Client) RecentEvents(ctx context.Context, decoy, eventType, since strin
 	defer rows.Close()
 
 	var result []SessionEvent
+	var scanErrors int
 	for rows.Next() {
 		var e SessionEvent
 		var ts time.Time
 		if err := rows.Scan(&ts, &e.EventType, &e.SourceIP, &e.Username,
 			&e.Command, &e.Response, &e.Severity, &e.MITRETechnique, &e.MITREName); err != nil {
 			log.Printf("warning: skipping row due to scan error: %v", err)
+			scanErrors++
 			continue
 		}
 		e.Timestamp = ts.Format("15:04:05")
@@ -437,6 +472,9 @@ func (c *Client) RecentEvents(ctx context.Context, decoy, eventType, since strin
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating recent event rows: %w", err)
+	}
+	if scanErrors > 0 {
+		log.Printf("warning: %d recent event row(s) skipped due to scan errors", scanErrors)
 	}
 	return result, nil
 }

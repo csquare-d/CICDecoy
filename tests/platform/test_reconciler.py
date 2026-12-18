@@ -9,8 +9,6 @@ import sys
 import types
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 # ---------------------------------------------------------------------------
 # Mock kopf and kubernetes before importing the reconciler module
 # ---------------------------------------------------------------------------
@@ -26,6 +24,7 @@ if "kopf" not in sys.modules:
     def _noop_decorator(*args, **kwargs):
         def wrapper(fn):
             return fn
+
         return wrapper
 
     _on = types.ModuleType("kopf.on")
@@ -67,6 +66,7 @@ from reconciler import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _minimal_spec(**overrides):
     """Build a minimal Decoy CRD spec."""
     spec = {
@@ -99,8 +99,8 @@ def _tier3_spec(**overrides):
 #  _build_decoy_deployment
 # ===================================================================
 
-class TestBuildDeployment:
 
+class TestBuildDeployment:
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_basic_deployment_structure(self):
@@ -125,24 +125,21 @@ class TestBuildDeployment:
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_decoy_container_image(self):
         dep = _build_decoy_deployment("test-ssh", "default", _minimal_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         assert decoy["image"] == "cicdecoy/ssh-decoy:latest"
 
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_decoy_container_port(self):
         dep = _build_decoy_deployment("test-ssh", "default", _minimal_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         assert decoy["ports"][0]["containerPort"] == 2222
 
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_environment_variables(self):
         dep = _build_decoy_deployment("my-decoy", "ns1", _minimal_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         env_dict = {e["name"]: e["value"] for e in decoy["env"]}
         assert env_dict["DECOY_NAME"] == "my-decoy"
         assert env_dict["DECOY_SERVICE_TYPE"] == "ssh"
@@ -154,8 +151,7 @@ class TestBuildDeployment:
     def test_hostname_env_var(self):
         spec = _minimal_spec()
         dep = _build_decoy_deployment("test", "default", spec, {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         env_dict = {e["name"]: e["value"] for e in decoy["env"]}
         assert env_dict["DECOY_HOSTNAME"] == "web-prod-01"
 
@@ -165,8 +161,7 @@ class TestBuildDeployment:
         spec = _minimal_spec()
         spec["service"]["banner"] = "OpenSSH_8.9p1"
         dep = _build_decoy_deployment("test", "default", spec, {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         env_dict = {e["name"]: e["value"] for e in decoy["env"]}
         assert env_dict["DECOY_BANNER"] == "OpenSSH_8.9p1"
 
@@ -174,20 +169,18 @@ class TestBuildDeployment:
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_tier3_adaptive_env_vars(self):
         dep = _build_decoy_deployment("test", "default", _tier3_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         env_dict = {e["name"]: e["value"] for e in decoy["env"]}
         assert env_dict["DECOY_ADAPTIVE_MODEL"] == "llama3.1:8b"
         assert env_dict["DECOY_MAX_LATENCY_MS"] == "200"
-        assert env_dict["INFERENCE_URL"] == "http://cicdecoy-inference:8000"
+        assert env_dict["INFERENCE_URL"] == "http://cicdecoy-inference.default.svc.cluster.local:8000"
 
     @patch("reconciler.IMAGE_CONFIG", {"fallback": "busybox"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_unknown_service_type_uses_fallback(self):
         spec = _minimal_spec(service={"type": "custom-proto", "port": 9999})
         dep = _build_decoy_deployment("test", "default", spec, {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         assert decoy["image"] == "busybox"
 
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
@@ -212,8 +205,7 @@ class TestBuildDeployment:
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_resource_limits_set(self):
         dep = _build_decoy_deployment("test", "default", _minimal_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         assert "resources" in decoy
         assert decoy["resources"]["requests"]["cpu"] == "50m"
         assert decoy["resources"]["limits"]["memory"] == "128Mi"
@@ -222,24 +214,24 @@ class TestBuildDeployment:
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_telemetry_sidecar_nats_url(self):
         dep = _build_decoy_deployment("test", "default", _minimal_spec(), {})
-        sidecar = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                   if c["name"] == "telemetry"][0]
+        sidecar = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "telemetry"][0]
         env_dict = {e["name"]: e["value"] for e in sidecar["env"]}
-        assert env_dict["NATS_URL"] == "nats://cicdecoy-nats:4222"
+        assert env_dict["NATS_URL"] == "nats://cicdecoy-nats.default.svc.cluster.local:4222"
         assert env_dict["DECOY_NAME"] == "test"
 
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_telemetry_session_capture(self):
-        spec = _minimal_spec(telemetry={
-            "sessionCapture": {
-                "fullTranscript": True,
-                "keystrokeTimings": True,
-            },
-        })
+        spec = _minimal_spec(
+            telemetry={
+                "sessionCapture": {
+                    "fullTranscript": True,
+                    "keystrokeTimings": True,
+                },
+            }
+        )
         dep = _build_decoy_deployment("test", "default", spec, {})
-        sidecar = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                   if c["name"] == "telemetry"][0]
+        sidecar = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "telemetry"][0]
         env_dict = {e["name"]: e["value"] for e in sidecar["env"]}
         assert env_dict["CAPTURE_TRANSCRIPT"] == "true"
         assert env_dict["CAPTURE_KEYSTROKES"] == "true"
@@ -254,15 +246,16 @@ class TestBuildDeployment:
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_auth_credentials_env_var(self):
-        spec = _minimal_spec(authentication={
-            "mode": "selective",
-            "allowCredentials": [
-                {"username": "admin", "password": "admin123"},
-            ],
-        })
+        spec = _minimal_spec(
+            authentication={
+                "mode": "selective",
+                "allowCredentials": [
+                    {"username": "admin", "password": "admin123"},
+                ],
+            }
+        )
         dep = _build_decoy_deployment("test", "default", spec, {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         env_dict = {e["name"]: e for e in decoy["env"]}
         assert env_dict["DECOY_AUTH_MODE"]["value"] == "selective"
         # Credentials should reference a Secret, not be stored as plaintext
@@ -276,8 +269,8 @@ class TestBuildDeployment:
 #  _build_service
 # ===================================================================
 
-class TestBuildService:
 
+class TestBuildService:
     def test_basic_service_structure(self):
         svc = _build_service("test-ssh", "default", _minimal_spec(), {})
         assert svc["apiVersion"] == "v1"
@@ -336,8 +329,8 @@ class TestBuildService:
 #  reconcile_decoy handler
 # ===================================================================
 
-class TestReconcileDecoy:
 
+class TestReconcileDecoy:
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_creates_deployment_when_not_found(self):
@@ -347,29 +340,24 @@ class TestReconcileDecoy:
         # Deployment doesn't exist
         exc_404 = MagicMock()
         exc_404.status = 404
-        mock_api.read_namespaced_deployment.side_effect = (
-            type("ApiException", (Exception,), {"status": 404})(exc_404)
-        )
+        mock_api.read_namespaced_deployment.side_effect = type("ApiException", (Exception,), {"status": 404})(exc_404)
         # Service doesn't exist
-        mock_core.read_namespaced_service.side_effect = (
-            type("ApiException", (Exception,), {"status": 404})(exc_404)
-        )
+        mock_core.read_namespaced_service.side_effect = type("ApiException", (Exception,), {"status": 404})(exc_404)
 
         # Use real kubernetes exceptions
         import kubernetes.client
-        mock_api.read_namespaced_deployment.side_effect = (
-            kubernetes.client.ApiException(status=404)
-        )
-        mock_core.read_namespaced_service.side_effect = (
-            kubernetes.client.ApiException(status=404)
-        )
+
+        mock_api.read_namespaced_deployment.side_effect = kubernetes.client.ApiException(status=404)
+        mock_core.read_namespaced_service.side_effect = kubernetes.client.ApiException(status=404)
 
         patch_obj = MagicMock()
         patch_obj.status = {}
 
-        with patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api), \
-             patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core), \
-             patch("reconciler.kopf.adopt"):
+        with (
+            patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api),
+            patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core),
+            patch("reconciler.kopf.adopt"),
+        ):
             reconcile_decoy(
                 spec=_minimal_spec(),
                 name="test-ssh",
@@ -386,7 +374,6 @@ class TestReconcileDecoy:
     @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh-decoy:latest"})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
     def test_updates_deployment_when_exists(self):
-
         mock_api = MagicMock()
         mock_core = MagicMock()
 
@@ -397,8 +384,10 @@ class TestReconcileDecoy:
         patch_obj = MagicMock()
         patch_obj.status = {}
 
-        with patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api), \
-             patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core):
+        with (
+            patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api),
+            patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core),
+        ):
             reconcile_decoy(
                 spec=_minimal_spec(),
                 name="test-ssh",
@@ -420,15 +409,17 @@ class TestReconcileDecoy:
 
         mock_api = MagicMock()
         mock_core = MagicMock()
-        mock_api.read_namespaced_deployment.side_effect = (
-            kubernetes.client.ApiException(status=500, reason="Internal Server Error")
+        mock_api.read_namespaced_deployment.side_effect = kubernetes.client.ApiException(
+            status=500, reason="Internal Server Error"
         )
 
         patch_obj = MagicMock()
         patch_obj.status = {}
 
-        with patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api), \
-             patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core):
+        with (
+            patch("reconciler.kubernetes.client.AppsV1Api", return_value=mock_api),
+            patch("reconciler.kubernetes.client.CoreV1Api", return_value=mock_core),
+        ):
             reconcile_decoy(
                 spec=_minimal_spec(),
                 name="test-ssh",
@@ -445,8 +436,8 @@ class TestReconcileDecoy:
 #  delete_decoy handler
 # ===================================================================
 
-class TestDeleteDecoy:
 
+class TestDeleteDecoy:
     def test_delete_handler_runs_without_error(self):
         # The delete handler just logs; owned resources are GC'd by k8s
         delete_decoy(name="test-ssh", namespace="default")
@@ -456,16 +447,21 @@ class TestDeleteDecoy:
 #  configure (startup handler)
 # ===================================================================
 
-class TestConfigure:
 
+class TestConfigure:
     def test_configure_loads_image_config(self, tmp_path):
         import yaml
+
         images_file = tmp_path / "images.yaml"
-        images_file.write_text(yaml.dump({
-            "ssh": "cicdecoy/ssh-decoy:v1",
-            "http": "cicdecoy/http-decoy:v1",
-            "telemetrySidecar": "cicdecoy/telemetry:v1",
-        }))
+        images_file.write_text(
+            yaml.dump(
+                {
+                    "ssh": "cicdecoy/ssh-decoy:v1",
+                    "http": "cicdecoy/http-decoy:v1",
+                    "telemetrySidecar": "cicdecoy/telemetry:v1",
+                }
+            )
+        )
 
         settings = MagicMock()
         settings.posting = MagicMock()
@@ -480,6 +476,7 @@ class TestConfigure:
             configure(settings=settings)
 
         import reconciler
+
         assert "ssh" in reconciler.IMAGE_CONFIG
         assert "http" in reconciler.IMAGE_CONFIG
         assert reconciler.TELEMETRY_SIDECAR_IMAGE == "cicdecoy/telemetry:v1"
@@ -504,15 +501,14 @@ class TestConfigure:
 #  Invalid / Edge-case specs
 # ===================================================================
 
-class TestInvalidSpecs:
 
+class TestInvalidSpecs:
     @patch("reconciler.IMAGE_CONFIG", {})
     @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "")
     def test_missing_image_config_uses_busybox_fallback(self):
         """When IMAGE_CONFIG has no matching type and no fallback, uses busybox default."""
         dep = _build_decoy_deployment("test", "default", _minimal_spec(), {})
-        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"]
-                 if c["name"] == "decoy"][0]
+        decoy = [c for c in dep["spec"]["template"]["spec"]["containers"] if c["name"] == "decoy"][0]
         # dict.get returns None when both keys missing
         assert decoy["image"] is None or decoy["image"] == "busybox"
 

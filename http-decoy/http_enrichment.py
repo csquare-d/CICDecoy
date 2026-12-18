@@ -43,92 +43,132 @@ def _higher_severity(a: str, b: str) -> str:
 _PATH_RULES: list[tuple[re.Pattern, dict]] = []
 
 
-def _path(pattern: str, technique_id: str, technique_name: str,
-           tactic: str, severity: str, tags: list[str]) -> None:
+def _path(pattern: str, technique_id: str, technique_name: str, tactic: str, severity: str, tags: list[str]) -> None:
     """Register a path detection rule."""
-    _PATH_RULES.append((
-        re.compile(pattern, re.IGNORECASE),
-        {
-            "technique_id": technique_id,
-            "technique_name": technique_name,
-            "tactic": tactic,
-            "severity": severity,
-            "tags": tags,
-        },
-    ))
+    _PATH_RULES.append(
+        (
+            re.compile(pattern, re.IGNORECASE),
+            {
+                "technique_id": technique_id,
+                "technique_name": technique_name,
+                "tactic": tactic,
+                "severity": severity,
+                "tags": tags,
+            },
+        )
+    )
 
 
 # --- critical --------------------------------------------------------
 _path(
     r"^/\.env",
-    "T1190", "Exploit Public-Facing Application",
-    "initial-access", "critical", ["config-exposure"],
+    "T1190",
+    "Exploit Public-Facing Application",
+    "initial-access",
+    "critical",
+    ["config-exposure"],
 )
 _path(
     r"^/(config\.php|wp-config\.php)",
-    "T1190", "Exploit Public-Facing Application",
-    "initial-access", "critical", ["config-exposure"],
+    "T1190",
+    "Exploit Public-Facing Application",
+    "initial-access",
+    "critical",
+    ["config-exposure"],
 )
 _path(
     r"^/\.(git|svn)(/|$)",
-    "T1190", "Exploit Public-Facing Application",
-    "initial-access", "critical", ["source-exposure", "git-dump"],
+    "T1190",
+    "Exploit Public-Facing Application",
+    "initial-access",
+    "critical",
+    ["source-exposure", "git-dump"],
 )
 _path(
     r"^/(backup|dump|db)\.sql",
-    "T1005", "Data from Local System",
-    "collection", "critical", ["database-dump"],
+    "T1005",
+    "Data from Local System",
+    "collection",
+    "critical",
+    ["database-dump"],
 )
 
 # --- high -------------------------------------------------------------
 _path(
     r"^/wp-(login\.php|admin)",
-    "T1078", "Valid Accounts",
-    "credential-access", "high", ["wordpress", "brute-force"],
+    "T1078",
+    "Valid Accounts",
+    "credential-access",
+    "high",
+    ["wordpress", "brute-force"],
 )
 _path(
     r"^/(phpmyadmin|pma|dbadmin)",
-    "T1078", "Valid Accounts",
-    "credential-access", "high", ["database-admin"],
+    "T1078",
+    "Valid Accounts",
+    "credential-access",
+    "high",
+    ["database-admin"],
 )
 _path(
     r"^/(admin|administrator|manager)(/|$)",
-    "T1078", "Valid Accounts",
-    "credential-access", "high", ["admin-panel"],
+    "T1078",
+    "Valid Accounts",
+    "credential-access",
+    "high",
+    ["admin-panel"],
 )
 _path(
     r"^/(actuator/env|debug/|trace/)",
-    "T1082", "System Information Discovery",
-    "discovery", "high", ["debug-endpoint"],
+    "T1082",
+    "System Information Discovery",
+    "discovery",
+    "high",
+    ["debug-endpoint"],
 )
 
 # --- medium -----------------------------------------------------------
 _path(
     r"^/api/v1/(auth/|login)",
-    "T1078", "Valid Accounts",
-    "credential-access", "medium", ["api-auth"],
+    "T1078",
+    "Valid Accounts",
+    "credential-access",
+    "medium",
+    ["api-auth"],
 )
 _path(
     r"^/api/v1/(users|config)",
-    "T1087", "Account Discovery",
-    "discovery", "medium", ["api-enum"],
+    "T1087",
+    "Account Discovery",
+    "discovery",
+    "medium",
+    ["api-enum"],
 )
 _path(
     r"^/api/v1/graphql",
-    "T1190", "Exploit Public-Facing Application",
-    "initial-access", "medium", ["graphql-probe"],
+    "T1190",
+    "Exploit Public-Facing Application",
+    "initial-access",
+    "medium",
+    ["graphql-probe"],
 )
 _path(
     r"^/(server-status|server-info)",
-    "T1082", "System Information Discovery",
-    "discovery", "medium", ["server-info"],
+    "T1082",
+    "System Information Discovery",
+    "discovery",
+    "medium",
+    ["server-info"],
 )
 
 # --- low --------------------------------------------------------------
 _path(
     r"^/(robots\.txt|sitemap\.xml)",
-    "T1595", "Active Scanning",
-    "reconnaissance", "low", ["recon"],
+    "T1595",
+    "Active Scanning",
+    "reconnaissance",
+    "low",
+    ["recon"],
 )
 
 
@@ -137,20 +177,19 @@ _path(
 # ═══════════════════════════════════════════════════════
 
 _UA_RULES: list[tuple[re.Pattern, str, list[str]]] = [
-    (re.compile(r"sqlmap", re.I),           "sqlmap",           ["sqli-scanner"]),
-    (re.compile(r"nikto", re.I),            "Nikto",            ["vuln-scanner"]),
-    (re.compile(r"nmap", re.I),             "Nmap",             ["port-scanner"]),
-    (re.compile(r"(dirbuster|gobuster|dirb|ffuf)", re.I),
-                                             "directory bruter", ["dir-brute"]),
-    (re.compile(r"wpscan", re.I),           "WPScan",           ["wordpress-scanner"]),
-    (re.compile(r"masscan", re.I),          "Masscan",          ["mass-scanner"]),
-    (re.compile(r"nuclei", re.I),           "Nuclei",           ["vuln-scanner"]),
-    (re.compile(r"burp(suite)?", re.I),     "Burp Suite",       ["proxy-tool"]),
-    (re.compile(r"python-requests", re.I),  "Python script",    ["scripted"]),
-    (re.compile(r"python-urllib", re.I),     "Python script",    ["scripted"]),
-    (re.compile(r"curl/", re.I),            "CLI tool",         ["cli-tool"]),
-    (re.compile(r"wget/", re.I),            "CLI tool",         ["cli-tool"]),
-    (re.compile(r"Go-http-client", re.I),   "Go script",        ["scripted"]),
+    (re.compile(r"sqlmap", re.I), "sqlmap", ["sqli-scanner"]),
+    (re.compile(r"nikto", re.I), "Nikto", ["vuln-scanner"]),
+    (re.compile(r"nmap", re.I), "Nmap", ["port-scanner"]),
+    (re.compile(r"(dirbuster|gobuster|dirb|ffuf)", re.I), "directory bruter", ["dir-brute"]),
+    (re.compile(r"wpscan", re.I), "WPScan", ["wordpress-scanner"]),
+    (re.compile(r"masscan", re.I), "Masscan", ["mass-scanner"]),
+    (re.compile(r"nuclei", re.I), "Nuclei", ["vuln-scanner"]),
+    (re.compile(r"burp(suite)?", re.I), "Burp Suite", ["proxy-tool"]),
+    (re.compile(r"python-requests", re.I), "Python script", ["scripted"]),
+    (re.compile(r"python-urllib", re.I), "Python script", ["scripted"]),
+    (re.compile(r"curl/", re.I), "CLI tool", ["cli-tool"]),
+    (re.compile(r"wget/", re.I), "CLI tool", ["cli-tool"]),
+    (re.compile(r"Go-http-client", re.I), "Go script", ["scripted"]),
 ]
 
 
@@ -160,42 +199,24 @@ _UA_RULES: list[tuple[re.Pattern, str, list[str]]] = [
 
 _INJECTION_RULES: list[tuple[re.Pattern, str, str, str]] = [
     # SQLi
-    (re.compile(r"""\bOR\s+\d+\s*=\s*\d+""", re.I),
-     "sqli", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r"""['"]?\s*OR\s+['"]['"]\s*=\s*['"]""", re.I),
-     "sqli", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r"UNION\s+(ALL\s+)?SELECT", re.I),
-     "sqli", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r";\s*DROP\s+TABLE", re.I),
-     "sqli", "T1190", "Exploit Public-Facing Application"),
-
+    (re.compile(r"""\bOR\s+\d+\s*=\s*\d+""", re.I), "sqli", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"""['"]?\s*OR\s+['"]['"]\s*=\s*['"]""", re.I), "sqli", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"UNION\s+(ALL\s+)?SELECT", re.I), "sqli", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r";\s*DROP\s+TABLE", re.I), "sqli", "T1190", "Exploit Public-Facing Application"),
     # XSS
-    (re.compile(r"<\s*script", re.I),
-     "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
-    (re.compile(r"javascript\s*:", re.I),
-     "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
-    (re.compile(r"on(error|load)\s*=", re.I),
-     "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
-
+    (re.compile(r"<\s*script", re.I), "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
+    (re.compile(r"javascript\s*:", re.I), "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
+    (re.compile(r"on(error|load)\s*=", re.I), "xss", "T1059.007", "Command and Scripting Interpreter: JavaScript"),
     # Path traversal
-    (re.compile(r"\.\./|\.\.\\"),
-     "path-traversal", "T1083", "File and Directory Discovery"),
-    (re.compile(r"/etc/passwd|/proc/self"),
-     "path-traversal", "T1083", "File and Directory Discovery"),
-
+    (re.compile(r"\.\./|\.\.\\"), "path-traversal", "T1083", "File and Directory Discovery"),
+    (re.compile(r"/etc/passwd|/proc/self"), "path-traversal", "T1083", "File and Directory Discovery"),
     # Log4Shell / SSTI
-    (re.compile(r"\$\{jndi:", re.I),
-     "log4shell", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r"\$\{env:", re.I),
-     "ssti", "T1190", "Exploit Public-Facing Application"),
-
+    (re.compile(r"\$\{jndi:", re.I), "log4shell", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"\$\{env:", re.I), "ssti", "T1190", "Exploit Public-Facing Application"),
     # Template injection
-    (re.compile(r"\{\{"),
-     "template-injection", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r"\{%"),
-     "template-injection", "T1190", "Exploit Public-Facing Application"),
-    (re.compile(r"\$\{[^}]{2,}"),
-     "template-injection", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"\{\{"), "template-injection", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"\{%"), "template-injection", "T1190", "Exploit Public-Facing Application"),
+    (re.compile(r"\$\{[^}]{2,}"), "template-injection", "T1190", "Exploit Public-Facing Application"),
 ]
 
 
@@ -211,6 +232,7 @@ _WEBDAV_METHODS = {"PROPFIND", "MKCOL"}
 # ═══════════════════════════════════════════════════════
 #  Classifier
 # ═══════════════════════════════════════════════════════
+
 
 class HttpRequestClassifier:
     """Classify HTTP requests into ATT&CK techniques and severity levels."""
@@ -261,6 +283,7 @@ class HttpRequestClassifier:
         """
         if not value:
             return []
+        value = value[:8192]  # Cap input to prevent ReDoS on huge payloads
 
         found: list[str] = []
         seen: set[str] = set()
@@ -274,19 +297,22 @@ class HttpRequestClassifier:
         """Return full classification dicts for all injection matches."""
         if not value:
             return []
+        value = value[:8192]  # Cap input to prevent ReDoS on huge payloads
 
         results: list[dict] = []
         seen: set[str] = set()
         for pattern, inj_type, technique_id, technique_name in _INJECTION_RULES:
             if inj_type not in seen and pattern.search(value):
                 seen.add(inj_type)
-                results.append({
-                    "technique_id": technique_id,
-                    "technique_name": technique_name,
-                    "tactic": "initial-access",
-                    "severity": "high",
-                    "tags": [inj_type],
-                })
+                results.append(
+                    {
+                        "technique_id": technique_id,
+                        "technique_name": technique_name,
+                        "tactic": "initial-access",
+                        "severity": "high",
+                        "tags": [inj_type],
+                    }
+                )
         return results
 
     # ── method analysis ──────────────────────────────
@@ -332,8 +358,9 @@ class HttpRequestClassifier:
 
     # ── combined classification ──────────────────────
 
-    def classify(self, method: str, path: str, headers: dict,
-                 body: str | None = None, query: str | None = None) -> dict:
+    def classify(
+        self, method: str, path: str, headers: dict, body: str | None = None, query: str | None = None
+    ) -> dict:
         """Classify an HTTP request by combining all signal sources.
 
         Returns:

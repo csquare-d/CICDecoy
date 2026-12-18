@@ -21,6 +21,7 @@ logger = logging.getLogger("cicdecoy.auth")
 @dataclass
 class AuthAttempt:
     """A single authentication attempt record."""
+
     timestamp: float
     client_ip: str
     username: str
@@ -67,9 +68,7 @@ class AuthHandler:
     # Maximum credential string length to prevent memory abuse
     MAX_CREDENTIAL_LEN = 1024
 
-    def check_password(
-        self, username: str, password: str, client_ip: str
-    ) -> AuthResult:
+    def check_password(self, username: str, password: str, client_ip: str) -> AuthResult:
         """
         Evaluate a password authentication attempt.
 
@@ -82,8 +81,8 @@ class AuthHandler:
             return AuthResult(False, username, "Empty password rejected")
 
         # Truncate oversized credentials to prevent memory exhaustion
-        username = username[:self.MAX_CREDENTIAL_LEN]
-        password = password[:self.MAX_CREDENTIAL_LEN]
+        username = username[: self.MAX_CREDENTIAL_LEN]
+        password = password[: self.MAX_CREDENTIAL_LEN]
 
         attempt = AuthAttempt(
             timestamp=time.time(),
@@ -103,13 +102,11 @@ class AuthHandler:
                 return AuthResult(False, username, "Account locked")
 
             # Increment attempt counter
-            self.ip_attempt_counts[client_ip] = \
-                self.ip_attempt_counts.get(client_ip, 0) + 1
+            self.ip_attempt_counts[client_ip] = self.ip_attempt_counts.get(client_ip, 0) + 1
 
             # Check lockout threshold
             if self.ip_attempt_counts[client_ip] >= self.config.lockout_after:
-                self.ip_lockout_until[client_ip] = \
-                    time.time() + self.config.lockout_duration
+                self.ip_lockout_until[client_ip] = time.time() + self.config.lockout_duration
                 attempt.accepted = False
                 attempt.rejection_reason = "lockout_triggered"
                 self.attempts.append(attempt)
@@ -134,9 +131,7 @@ class AuthHandler:
 
         return result
 
-    def _evaluate(
-        self, username: str, password: str, client_ip: str
-    ) -> AuthResult:
+    def _evaluate(self, username: str, password: str, client_ip: str) -> AuthResult:
         """Mode-specific credential evaluation."""
         mode = self.config.auth_mode
 
@@ -147,8 +142,7 @@ class AuthHandler:
             return AuthResult(False, username, "closed_mode")
 
         elif mode == "selective":
-            if (username in self.valid_creds
-                    and self.valid_creds[username] == password):
+            if username in self.valid_creds and self.valid_creds[username] == password:
                 return AuthResult(True, username, "valid_credentials")
             return AuthResult(False, username, "invalid_credentials")
 
@@ -157,10 +151,7 @@ class AuthHandler:
             # with valid creds (simulates brute-force "success")
             ip_key = f"{client_ip}:{username}"
 
-            creds_valid = (
-                username in self.valid_creds
-                and self.valid_creds[username] == password
-            )
+            creds_valid = username in self.valid_creds and self.valid_creds[username] == password
 
             with self._lockout_lock:
                 if ip_key not in self.ip_fail_counts:
@@ -179,9 +170,7 @@ class AuthHandler:
 
         return AuthResult(False, username, "unknown_mode")
 
-    def log_pubkey_attempt(
-        self, username: str, key_b64: str, client_ip: str
-    ):
+    def log_pubkey_attempt(self, username: str, key_b64: str, client_ip: str):
         """Record a public key authentication attempt."""
         attempt = AuthAttempt(
             timestamp=time.time(),
@@ -193,10 +182,7 @@ class AuthHandler:
         )
         self.attempts.append(attempt)
         safe_user = username.replace("\n", "\\n").replace("\r", "\\r")
-        logger.info(
-            f"Pubkey attempt: {safe_user} from {client_ip} "
-            f"key={key_b64[:20]}..."
-        )
+        logger.info(f"Pubkey attempt: {safe_user} from {client_ip} key={key_b64[:20]}...")
 
     def _is_locked_out(self, client_ip: str) -> bool:
         if client_ip in self.ip_lockout_until:

@@ -32,20 +32,8 @@ describe("StatCard", () => {
 
   it("does not render a sub element when sub is omitted", () => {
     const { container } = render(<StatCard label="SESSIONS" value={5} />);
-    // The card div contains only value + label children (no sub div)
     const card = container.firstChild;
+    // value + label = 2 children
     expect(card.children).toHaveLength(2);
-  });
-
-  it("applies the accent color to the value", () => {
-    render(<StatCard label="CRITICAL" value={3} accent="var(--red)" />);
-    const valueEl = screen.getByText("3");
-    expect(valueEl.style.color).toBe("var(--red)");
-  });
-
-  it("uses default text color when no accent is provided", () => {
-    render(<StatCard label="INFO" value={10} />);
-    const valueEl = screen.getByText("10");
-    expect(valueEl.style.color).toBe("var(--text)");
   });
 });

@@ -16,6 +16,7 @@ def _extract_csrf(html: str) -> str:
     assert match, "CSRF token not found in response HTML"
     return match.group(1)
 
+
 # =========================================================================
 #  Login Portal Tests -- AWS
 # =========================================================================
@@ -39,7 +40,10 @@ class TestAWSLogin:
     async def test_aws_login_captures_credentials(self, client, app):
         # Bypass CSRF validation — session cookies with Secure flag
         # don't round-trip through the HTTP test transport.
-        app.state.sessions.validate_csrf_token = lambda *a, **kw: True
+        async def _always_valid(*a, **kw):
+            return True
+
+        app.state.sessions.validate_csrf_token = _always_valid
         resp = await client.post(
             "/aws/signin",
             data={"email": "admin@corp.com", "password": "P@ssw0rd", "_csrf": "bypass"},
@@ -49,8 +53,9 @@ class TestAWSLogin:
         # Verify auth.attempt event was emitted
         app.state.emitter.emit.assert_called()
         calls = app.state.emitter.emit.call_args_list
-        auth_calls = [c for c in calls if c.kwargs.get("event_type") == "auth.attempt"
-                      or (c.args and c.args[0] == "auth.attempt")]
+        auth_calls = [
+            c for c in calls if c.kwargs.get("event_type") == "auth.attempt" or (c.args and c.args[0] == "auth.attempt")
+        ]
         assert len(auth_calls) >= 1
 
     @pytest.mark.asyncio

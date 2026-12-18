@@ -13,14 +13,14 @@ describe("TierBadge", () => {
     expect(screen.getByText("T2 SCRIPTED")).toBeInTheDocument();
   });
 
-  it("renders tier 3 as T3 ADAPTIVE", () => {
+  it("renders tier 3 as T3 DECEPTION ENV", () => {
     render(<TierBadge tier={3} />);
-    expect(screen.getByText("T3 ADAPTIVE")).toBeInTheDocument();
+    expect(screen.getByText("T3 DECEPTION ENV")).toBeInTheDocument();
   });
 
-  it("renders UNKNOWN for unrecognized tier numbers", () => {
+  it("falls back to BEACON for unrecognized tier numbers", () => {
     render(<TierBadge tier={9} />);
-    expect(screen.getByText("T9 UNKNOWN")).toBeInTheDocument();
+    expect(screen.getByText("T9 BEACON")).toBeInTheDocument();
   });
 
   it("applies distinct colors per tier", () => {
@@ -31,7 +31,7 @@ describe("TierBadge", () => {
     const t2Color = screen.getByText("T2 SCRIPTED").style.color;
 
     rerender(<TierBadge tier={3} />);
-    const t3Color = screen.getByText("T3 ADAPTIVE").style.color;
+    const t3Color = screen.getByText("T3 DECEPTION ENV").style.color;
 
     // Each tier should have a unique color
     expect(new Set([t1Color, t2Color, t3Color]).size).toBe(3);

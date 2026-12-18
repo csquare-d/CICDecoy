@@ -192,6 +192,12 @@ func (f *LEEFFormatter) Format(subject string, event map[string]interface{}) ([]
 	if v := getString(event, "source_port"); v != "" {
 		kvs = append(kvs, "srcPort="+leefEscape(v))
 	}
+	if v := getString(event, "destination_ip"); v != "" {
+		kvs = append(kvs, "dst="+leefEscape(v))
+	}
+	if v := getString(event, "destination_port"); v != "" {
+		kvs = append(kvs, "dstPort="+leefEscape(v))
+	}
 	if v := getString(event, "decoy_name"); v != "" {
 		kvs = append(kvs, "dstName="+leefEscape(v))
 	}
@@ -201,6 +207,9 @@ func (f *LEEFFormatter) Format(subject string, event map[string]interface{}) ([]
 	if v := getString(event, "session_id"); v != "" {
 		kvs = append(kvs, "sessionID="+leefEscape(v))
 	}
+	if v := getString(event, "event_id"); v != "" {
+		kvs = append(kvs, "eventID="+leefEscape(v))
+	}
 	if v := getString(event, "timestamp"); v != "" {
 		kvs = append(kvs, "devTime="+leefEscape(v))
 	}
@@ -208,9 +217,46 @@ func (f *LEEFFormatter) Format(subject string, event map[string]interface{}) ([]
 		kvs = append(kvs, "usrName="+leefEscape(v))
 	}
 
+	// Category based on event type
+	cat := cefEventName(eventType)
+	kvs = append(kvs, "cat="+leefEscape(cat))
+
+	// Extract fields from nested data
 	if data, ok := event["data"].(map[string]interface{}); ok {
 		if cmd := getString(data, "command"); cmd != "" {
 			kvs = append(kvs, "command="+leefEscape(cmd))
+		}
+		if user := getString(data, "username"); user != "" {
+			// Only add if not already set from top-level
+			if getString(event, "username") == "" {
+				kvs = append(kvs, "usrName="+leefEscape(user))
+			}
+		}
+	}
+
+	// Decoy tier as custom extension
+	if v := getString(event, "decoy_tier"); v != "" {
+		kvs = append(kvs, "decoyTier="+leefEscape(v))
+	}
+
+	// MITRE ATT&CK fields (from CTI enrichment)
+	if v := getString(event, "mitre_technique_id"); v != "" {
+		kvs = append(kvs, "mitreTechniqueID="+leefEscape(v))
+	}
+	if v := getString(event, "mitre_technique_name"); v != "" {
+		kvs = append(kvs, "mitreTechniqueName="+leefEscape(v))
+	}
+	if v := getString(event, "mitre_tactic_name"); v != "" {
+		kvs = append(kvs, "mitreTacticName="+leefEscape(v))
+	}
+
+	// Falco-specific fields
+	if strings.Contains(subject, "falco") {
+		if v := getString(event, "rule"); v != "" {
+			kvs = append(kvs, "falcoRule="+leefEscape(v))
+		}
+		if v := getString(event, "output"); v != "" {
+			kvs = append(kvs, "falcoOutput="+leefEscape(v))
 		}
 	}
 
@@ -239,27 +285,37 @@ func NewECS() *ECSFormatter { return &ECSFormatter{} }
 func (f *ECSFormatter) Name() string { return "ecs" }
 
 func (f *ECSFormatter) Format(subject string, event map[string]interface{}) ([]byte, error) {
+	eventType := getString(event, "event_type")
+	severity := mapCEFSeverity(eventType, subject)
+
 	ecs := map[string]interface{}{
 		// ECS base fields
 		"@timestamp": getTimestamp(event),
-		"message":    getString(event, "event_type"),
+		"message":    eventType,
 		"tags":       []string{"cicdecoy", "honeypot"},
 
 		// ECS event fields
 		"event": map[string]interface{}{
 			"kind":     "alert",
 			"category": []string{"intrusion_detection"},
-			"type":     []string{ecsEventType(getString(event, "event_type"))},
+			"type":     []string{ecsEventType(eventType)},
+			"severity": severity,
 			"module":   "cicdecoy",
 			"dataset":  "cicdecoy.raw",
 			"id":       getString(event, "event_id"),
-			"action":   getString(event, "event_type"),
+			"action":   eventType,
 		},
 
 		// ECS source fields
 		"source": map[string]interface{}{
 			"ip":   getString(event, "source_ip"),
 			"port": getNumber(event, "source_port"),
+		},
+
+		// ECS destination fields
+		"destination": map[string]interface{}{
+			"ip":   getString(event, "destination_ip"),
+			"port": getNumber(event, "destination_port"),
 		},
 
 		// ECS observer (the decoy itself)
@@ -275,28 +331,62 @@ func (f *ECSFormatter) Format(subject string, event map[string]interface{}) ([]b
 			"protocol": getString(event, "protocol"),
 		},
 
-		// Preserve the original event for full fidelity
+		// CICDecoy custom fields
 		"cicdecoy": map[string]interface{}{
 			"session_id": getString(event, "session_id"),
+			"decoy_name": getString(event, "decoy_name"),
 			"decoy_tier": getNumber(event, "decoy_tier"),
+			"event_type": eventType,
 			"raw_event":  event,
 		},
 	}
 
-	// Add user info if present
+	// Add user info if present (top-level or nested in data)
 	if user := getString(event, "username"); user != "" {
 		ecs["user"] = map[string]interface{}{
 			"name": user,
 		}
 	}
 
-	// Add process info for command events
+	// Add process info and check nested data for additional fields
 	if data, ok := event["data"].(map[string]interface{}); ok {
 		if cmd := getString(data, "command"); cmd != "" {
 			ecs["process"] = map[string]interface{}{
 				"command_line": cmd,
 			}
 		}
+		// Pick up username from data if not at top level
+		if getString(event, "username") == "" {
+			if user := getString(data, "username"); user != "" {
+				ecs["user"] = map[string]interface{}{
+					"name": user,
+				}
+			}
+		}
+	}
+
+	// MITRE ATT&CK threat fields (from CTI enrichment)
+	techID := getString(event, "mitre_technique_id")
+	techName := getString(event, "mitre_technique_name")
+	tacticName := getString(event, "mitre_tactic_name")
+	if techID != "" || techName != "" || tacticName != "" {
+		threat := map[string]interface{}{}
+		if techID != "" || techName != "" {
+			technique := map[string]interface{}{}
+			if techID != "" {
+				technique["id"] = techID
+			}
+			if techName != "" {
+				technique["name"] = techName
+			}
+			threat["technique"] = technique
+		}
+		if tacticName != "" {
+			threat["tactic"] = map[string]interface{}{
+				"name": tacticName,
+			}
+		}
+		ecs["threat"] = threat
 	}
 
 	// Falco-specific ECS mapping

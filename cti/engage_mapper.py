@@ -29,93 +29,127 @@ logger = logging.getLogger("cicdecoy.engage")
 #  Engage Taxonomy
 # ─────────────────────────────────────────────────────────
 
+
 @dataclass
 class EngageEntry:
     id: str
     name: str
     description: str
-    category: str      # "goal" | "approach" | "activity"
+    category: str  # "goal" | "approach" | "activity"
 
 
 # Strategic Goals — the "why"
 GOALS = {
-    "EGA0001": EngageEntry("EGA0001", "Prepare",
-        "Develop and maintain the deception environment", "goal"),
-    "EGA0002": EngageEntry("EGA0002", "Expose",
-        "Reveal adversary tactics, techniques, and procedures", "goal"),
-    "EGA0003": EngageEntry("EGA0003", "Affect",
-        "Negatively impact adversary operations", "goal"),
-    "EGA0004": EngageEntry("EGA0004", "Elicit",
-        "Observe and collect adversary TTPs in a controlled environment", "goal"),
-    "EGA0005": EngageEntry("EGA0005", "Detect",
-        "Establish or improve detection of adversary activity", "goal"),
+    "EGA0001": EngageEntry("EGA0001", "Prepare", "Develop and maintain the deception environment", "goal"),
+    "EGA0002": EngageEntry("EGA0002", "Expose", "Reveal adversary tactics, techniques, and procedures", "goal"),
+    "EGA0003": EngageEntry("EGA0003", "Affect", "Negatively impact adversary operations", "goal"),
+    "EGA0004": EngageEntry(
+        "EGA0004", "Elicit", "Observe and collect adversary TTPs in a controlled environment", "goal"
+    ),
+    "EGA0005": EngageEntry("EGA0005", "Detect", "Establish or improve detection of adversary activity", "goal"),
 }
 
 # Approaches — the "how"
 APPROACHES = {
-    "EAP0001": EngageEntry("EAP0001", "Reassurance",
-        "Add artifacts to the environment that increase adversary confidence "
-        "in the legitimacy of the target", "approach"),
-    "EAP0002": EngageEntry("EAP0002", "Motivation",
-        "Encourage the adversary to take a specific action by making "
-        "certain targets or data appear valuable", "approach"),
-    "EAP0003": EngageEntry("EAP0003", "Disruption",
-        "Impair adversary operations by degrading their tools or access", "approach"),
-    "EAP0004": EngageEntry("EAP0004", "Direction",
-        "Guide adversary movement toward or away from specific areas "
-        "of the environment", "approach"),
-    "EAP0005": EngageEntry("EAP0005", "Collection",
-        "Gather adversary TTPs, tools, and infrastructure details", "approach"),
+    "EAP0001": EngageEntry(
+        "EAP0001",
+        "Reassurance",
+        "Add artifacts to the environment that increase adversary confidence in the legitimacy of the target",
+        "approach",
+    ),
+    "EAP0002": EngageEntry(
+        "EAP0002",
+        "Motivation",
+        "Encourage the adversary to take a specific action by making certain targets or data appear valuable",
+        "approach",
+    ),
+    "EAP0003": EngageEntry(
+        "EAP0003", "Disruption", "Impair adversary operations by degrading their tools or access", "approach"
+    ),
+    "EAP0004": EngageEntry(
+        "EAP0004",
+        "Direction",
+        "Guide adversary movement toward or away from specific areas of the environment",
+        "approach",
+    ),
+    "EAP0005": EngageEntry(
+        "EAP0005", "Collection", "Gather adversary TTPs, tools, and infrastructure details", "approach"
+    ),
 }
 
 # Activities — the "what" (deception actions)
 ACTIVITIES = {
     # ── Prepare activities ──
-    "EAC0001": EngageEntry("EAC0001", "Persona Creation",
-        "Create fictitious user accounts and personas", "activity"),
-    "EAC0002": EngageEntry("EAC0002", "Network Diversity",
+    "EAC0001": EngageEntry("EAC0001", "Persona Creation", "Create fictitious user accounts and personas", "activity"),
+    "EAC0002": EngageEntry(
+        "EAC0002",
+        "Network Diversity",
         "Deploy decoys across multiple network segments to create "
-        "the appearance of a larger or more diverse environment", "activity"),
-    "EAC0003": EngageEntry("EAC0003", "Decoy Credentials",
-        "Seed fake credentials in locations adversaries are likely to search", "activity"),
-    "EAC0004": EngageEntry("EAC0004", "Decoy Content",
-        "Place decoy files, documents, or data to attract adversary interest", "activity"),
-    "EAC0005": EngageEntry("EAC0005", "Lure",
-        "Deploy a system or service to attract adversary interaction", "activity"),
-    "EAC0006": EngageEntry("EAC0006", "Pocket Lure",
-        "Deploy a high-interaction system designed for prolonged "
-        "adversary engagement and TTP collection", "activity"),
-
+        "the appearance of a larger or more diverse environment",
+        "activity",
+    ),
+    "EAC0003": EngageEntry(
+        "EAC0003",
+        "Decoy Credentials",
+        "Seed fake credentials in locations adversaries are likely to search",
+        "activity",
+    ),
+    "EAC0004": EngageEntry(
+        "EAC0004", "Decoy Content", "Place decoy files, documents, or data to attract adversary interest", "activity"
+    ),
+    "EAC0005": EngageEntry(
+        "EAC0005", "Lure", "Deploy a system or service to attract adversary interaction", "activity"
+    ),
+    "EAC0006": EngageEntry(
+        "EAC0006",
+        "Pocket Lure",
+        "Deploy a high-interaction system designed for prolonged adversary engagement and TTP collection",
+        "activity",
+    ),
     # ── Detect activities ──
-    "EAC0007": EngageEntry("EAC0007", "Network Monitoring",
-        "Monitor network traffic to and from deception assets", "activity"),
-    "EAC0008": EngageEntry("EAC0008", "Credential Monitoring",
-        "Monitor for the use of decoy credentials", "activity"),
-    "EAC0009": EngageEntry("EAC0009", "Email Monitoring",
-        "Monitor for access to decoy email accounts or content", "activity"),
-
+    "EAC0007": EngageEntry(
+        "EAC0007", "Network Monitoring", "Monitor network traffic to and from deception assets", "activity"
+    ),
+    "EAC0008": EngageEntry("EAC0008", "Credential Monitoring", "Monitor for the use of decoy credentials", "activity"),
+    "EAC0009": EngageEntry(
+        "EAC0009", "Email Monitoring", "Monitor for access to decoy email accounts or content", "activity"
+    ),
     # ── Affect activities ──
-    "EAC0010": EngageEntry("EAC0010", "Introduced Vulnerabilities",
-        "Deliberately introduce vulnerabilities to attract adversary "
-        "exploitation attempts", "activity"),
-    "EAC0011": EngageEntry("EAC0011", "Burn-In",
-        "Allow a decoy to exist in the environment for a period to "
-        "establish normalcy before monitoring", "activity"),
-
+    "EAC0010": EngageEntry(
+        "EAC0010",
+        "Introduced Vulnerabilities",
+        "Deliberately introduce vulnerabilities to attract adversary exploitation attempts",
+        "activity",
+    ),
+    "EAC0011": EngageEntry(
+        "EAC0011",
+        "Burn-In",
+        "Allow a decoy to exist in the environment for a period to establish normalcy before monitoring",
+        "activity",
+    ),
     # ── Collect activities ──
-    "EAC0012": EngageEntry("EAC0012", "Artifact Diversity",
-        "Ensure decoy artifacts vary to prevent adversary pattern "
-        "recognition of deception assets", "activity"),
-    "EAC0013": EngageEntry("EAC0013", "Attack Vector Migration",
-        "Adapt deception assets based on observed adversary behavior", "activity"),
-
+    "EAC0012": EngageEntry(
+        "EAC0012",
+        "Artifact Diversity",
+        "Ensure decoy artifacts vary to prevent adversary pattern recognition of deception assets",
+        "activity",
+    ),
+    "EAC0013": EngageEntry(
+        "EAC0013", "Attack Vector Migration", "Adapt deception assets based on observed adversary behavior", "activity"
+    ),
     # ── Expose activities ──
-    "EAC0014": EngageEntry("EAC0014", "Software Manipulation",
-        "Use decoy software configurations to reveal adversary "
-        "exploitation techniques", "activity"),
-    "EAC0015": EngageEntry("EAC0015", "Security Controls",
-        "Vary security posture across decoys to observe adversary "
-        "adaptation to different defensive levels", "activity"),
+    "EAC0014": EngageEntry(
+        "EAC0014",
+        "Software Manipulation",
+        "Use decoy software configurations to reveal adversary exploitation techniques",
+        "activity",
+    ),
+    "EAC0015": EngageEntry(
+        "EAC0015",
+        "Security Controls",
+        "Vary security posture across decoys to observe adversary adaptation to different defensive levels",
+        "activity",
+    ),
 }
 
 
@@ -128,30 +162,30 @@ ACTIVITIES = {
 DECOY_TYPE_MAPPING = {
     # Tier 1 beacons: detection-focused
     ("tier", 1): {
-        "activities": ["EAC0005", "EAC0007"],   # Lure + Network Monitoring
-        "approaches": ["EAP0004", "EAP0005"],    # Direction + Collection
-        "goals": ["EGA0005"],                     # Detect
+        "activities": ["EAC0005", "EAC0007"],  # Lure + Network Monitoring
+        "approaches": ["EAP0004", "EAP0005"],  # Direction + Collection
+        "goals": ["EGA0005"],  # Detect
     },
     # Tier 2 scripted: detection + exposure
     ("tier", 2): {
         "activities": ["EAC0005", "EAC0007", "EAC0001"],
         "approaches": ["EAP0001", "EAP0004", "EAP0005"],
-        "goals": ["EGA0005", "EGA0002"],          # Detect + Expose
+        "goals": ["EGA0005", "EGA0002"],  # Detect + Expose
     },
     # Tier 3 adaptive: full engagement
     ("tier", 3): {
         "activities": ["EAC0006", "EAC0001", "EAC0007"],  # Pocket Lure
         "approaches": ["EAP0001", "EAP0002", "EAP0005"],  # Reassurance + Motivation + Collection
-        "goals": ["EGA0002", "EGA0004"],           # Expose + Elicit
+        "goals": ["EGA0002", "EGA0004"],  # Expose + Elicit
     },
 }
 
 # Honeytoken types → Engage activities
 HONEYTOKEN_MAPPING = {
     "aws-credential": {
-        "activities": ["EAC0003", "EAC0008"],     # Decoy Credentials + Credential Monitoring
-        "approaches": ["EAP0002", "EAP0005"],      # Motivation + Collection
-        "goals": ["EGA0005", "EGA0002"],            # Detect + Expose
+        "activities": ["EAC0003", "EAC0008"],  # Decoy Credentials + Credential Monitoring
+        "approaches": ["EAP0002", "EAP0005"],  # Motivation + Collection
+        "goals": ["EGA0005", "EGA0002"],  # Detect + Expose
     },
     "kubeconfig": {
         "activities": ["EAC0003", "EAC0008"],
@@ -169,9 +203,9 @@ HONEYTOKEN_MAPPING = {
         "goals": ["EGA0005", "EGA0002"],
     },
     "document": {
-        "activities": ["EAC0004"],                  # Decoy Content
-        "approaches": ["EAP0002"],                   # Motivation
-        "goals": ["EGA0005"],                        # Detect
+        "activities": ["EAC0004"],  # Decoy Content
+        "approaches": ["EAP0002"],  # Motivation
+        "goals": ["EGA0005"],  # Detect
     },
     "api-key": {
         "activities": ["EAC0003", "EAC0008"],
@@ -183,14 +217,14 @@ HONEYTOKEN_MAPPING = {
 # Fleet-level strategies → Engage activities
 FLEET_MAPPING = {
     "network_coverage": {
-        "activities": ["EAC0002", "EAC0012"],     # Network Diversity + Artifact Diversity
-        "approaches": ["EAP0004"],                  # Direction
-        "goals": ["EGA0001", "EGA0005"],            # Prepare + Detect
+        "activities": ["EAC0002", "EAC0012"],  # Network Diversity + Artifact Diversity
+        "approaches": ["EAP0004"],  # Direction
+        "goals": ["EGA0001", "EGA0005"],  # Prepare + Detect
     },
     "rotation_enabled": {
-        "activities": ["EAC0012", "EAC0013"],     # Artifact Diversity + Attack Vector Migration
-        "approaches": ["EAP0003"],                  # Disruption
-        "goals": ["EGA0003"],                       # Affect
+        "activities": ["EAC0012", "EAC0013"],  # Artifact Diversity + Attack Vector Migration
+        "approaches": ["EAP0003"],  # Disruption
+        "goals": ["EGA0003"],  # Affect
     },
 }
 
@@ -252,9 +286,11 @@ def map_decoy_to_engage(decoy_spec: dict) -> dict:
 #  (What did each session accomplish for our deception?)
 # ─────────────────────────────────────────────────────────
 
+
 @dataclass
 class EngageOutcome:
     """What a single interaction achieved from the defender's perspective."""
+
     session_id: str
     decoy_name: str
     timestamp: str = ""
@@ -274,8 +310,8 @@ class EngageOutcome:
     lateral_movement_attempted: bool = False
 
     # Effectiveness scoring
-    deception_maintained: bool = True    # Did the attacker realize it's fake?
-    intelligence_value: str = "low"      # low | medium | high | critical
+    deception_maintained: bool = True  # Did the attacker realize it's fake?
+    intelligence_value: str = "low"  # low | medium | high | critical
 
 
 class EngageEnricher:
@@ -331,118 +367,160 @@ class EngageEnricher:
 
         # Any connection = Lure or Pocket Lure worked
         if tier <= 2:
-            outcome.activities_exercised.append({
-                "id": "EAC0005", "name": "Lure",
-                "evidence": f"Adversary engaged with {outcome.decoy_name}",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0005",
+                    "name": "Lure",
+                    "evidence": f"Adversary engaged with {outcome.decoy_name}",
+                }
+            )
         else:
-            outcome.activities_exercised.append({
-                "id": "EAC0006", "name": "Pocket Lure",
-                "evidence": f"Adversary engaged in extended session "
-                            f"({outcome.engagement_duration_seconds:.0f}s, "
-                            f"{outcome.commands_captured} commands)",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0006",
+                    "name": "Pocket Lure",
+                    "evidence": f"Adversary engaged in extended session "
+                    f"({outcome.engagement_duration_seconds:.0f}s, "
+                    f"{outcome.commands_captured} commands)",
+                }
+            )
 
         # Network monitoring captured data
         if outcome.commands_captured > 0:
-            outcome.activities_exercised.append({
-                "id": "EAC0007", "name": "Network Monitoring",
-                "evidence": f"Captured {outcome.commands_captured} commands "
-                            f"and {outcome.ttps_observed} TTPs",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0007",
+                    "name": "Network Monitoring",
+                    "evidence": f"Captured {outcome.commands_captured} commands and {outcome.ttps_observed} TTPs",
+                }
+            )
 
         # Credential harvesting
         if outcome.credentials_harvested > 0:
-            outcome.activities_exercised.append({
-                "id": "EAC0008", "name": "Credential Monitoring",
-                "evidence": f"Captured {outcome.credentials_harvested} "
-                            f"credential attempt(s)",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0008",
+                    "name": "Credential Monitoring",
+                    "evidence": f"Captured {outcome.credentials_harvested} credential attempt(s)",
+                }
+            )
 
         # Honeytoken triggers
         if outcome.honeytokens_triggered > 0:
-            outcome.activities_exercised.append({
-                "id": "EAC0003", "name": "Decoy Credentials",
-                "evidence": f"{outcome.honeytokens_triggered} honeytoken(s) accessed",
-            })
-            outcome.activities_exercised.append({
-                "id": "EAC0008", "name": "Credential Monitoring",
-                "evidence": "Honeytoken access detected and tracked",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0003",
+                    "name": "Decoy Credentials",
+                    "evidence": f"{outcome.honeytokens_triggered} honeytoken(s) accessed",
+                }
+            )
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0008",
+                    "name": "Credential Monitoring",
+                    "evidence": "Honeytoken access detected and tracked",
+                }
+            )
 
         # Decoy content accessed (files read)
         file_reads = sum(1 for a in alerts if a.get("event_type") == "file.read")
         if file_reads > 0:
-            outcome.activities_exercised.append({
-                "id": "EAC0004", "name": "Decoy Content",
-                "evidence": f"Adversary read {file_reads} decoy file(s)",
-            })
+            outcome.activities_exercised.append(
+                {
+                    "id": "EAC0004",
+                    "name": "Decoy Content",
+                    "evidence": f"Adversary read {file_reads} decoy file(s)",
+                }
+            )
 
         # ── Map to Engage Approaches ──
 
         # Reassurance — adversary believed the environment was real
         if outcome.commands_captured >= 3 and outcome.deception_maintained:
-            outcome.approaches_demonstrated.append({
-                "id": "EAP0001", "name": "Reassurance",
-                "evidence": "Adversary executed multiple commands without "
-                            "apparent detection of deception",
-            })
+            outcome.approaches_demonstrated.append(
+                {
+                    "id": "EAP0001",
+                    "name": "Reassurance",
+                    "evidence": "Adversary executed multiple commands without apparent detection of deception",
+                }
+            )
 
         # Motivation — adversary pursued high-value targets
         if outcome.honeytokens_triggered > 0 or outcome.lateral_movement_attempted:
-            outcome.approaches_demonstrated.append({
-                "id": "EAP0002", "name": "Motivation",
-                "evidence": "Adversary pursued planted credentials or "
-                            "attempted lateral movement to high-value targets",
-            })
+            outcome.approaches_demonstrated.append(
+                {
+                    "id": "EAP0002",
+                    "name": "Motivation",
+                    "evidence": "Adversary pursued planted credentials or "
+                    "attempted lateral movement to high-value targets",
+                }
+            )
 
         # Direction — adversary was channeled toward the decoy
         if outcome.commands_captured > 0:
-            outcome.approaches_demonstrated.append({
-                "id": "EAP0004", "name": "Direction",
-                "evidence": f"Adversary directed to {outcome.decoy_name} "
-                            f"and engaged for {outcome.engagement_duration_seconds:.0f}s",
-            })
+            outcome.approaches_demonstrated.append(
+                {
+                    "id": "EAP0004",
+                    "name": "Direction",
+                    "evidence": f"Adversary directed to {outcome.decoy_name} "
+                    f"and engaged for {outcome.engagement_duration_seconds:.0f}s",
+                }
+            )
 
         # Collection — we gathered intelligence
         if outcome.ttps_observed > 0 or outcome.tools_identified > 0:
-            outcome.approaches_demonstrated.append({
-                "id": "EAP0005", "name": "Collection",
-                "evidence": f"Collected {outcome.ttps_observed} TTPs, "
-                            f"identified {outcome.tools_identified} tool(s)",
-            })
+            outcome.approaches_demonstrated.append(
+                {
+                    "id": "EAP0005",
+                    "name": "Collection",
+                    "evidence": f"Collected {outcome.ttps_observed} TTPs, "
+                    f"identified {outcome.tools_identified} tool(s)",
+                }
+            )
 
         # ── Map to Engage Goals ──
 
         # Detect — we detected adversary presence
-        outcome.goals_achieved.append({
-            "id": "EGA0005", "name": "Detect",
-            "evidence": "Adversary activity detected via deception asset",
-        })
+        outcome.goals_achieved.append(
+            {
+                "id": "EGA0005",
+                "name": "Detect",
+                "evidence": "Adversary activity detected via deception asset",
+            }
+        )
 
         # Expose — we revealed adversary TTPs
         if outcome.ttps_observed >= 3:
-            outcome.goals_achieved.append({
-                "id": "EGA0002", "name": "Expose",
-                "evidence": f"Revealed {outcome.ttps_observed} adversary TTPs",
-            })
+            outcome.goals_achieved.append(
+                {
+                    "id": "EGA0002",
+                    "name": "Expose",
+                    "evidence": f"Revealed {outcome.ttps_observed} adversary TTPs",
+                }
+            )
 
         # Elicit — we drew out adversary behavior
         if outcome.engagement_duration_seconds > 120 and outcome.commands_captured >= 10:
-            outcome.goals_achieved.append({
-                "id": "EGA0004", "name": "Elicit",
-                "evidence": f"Sustained engagement for "
-                            f"{outcome.engagement_duration_seconds:.0f}s with "
-                            f"{outcome.commands_captured} commands",
-            })
+            outcome.goals_achieved.append(
+                {
+                    "id": "EGA0004",
+                    "name": "Elicit",
+                    "evidence": f"Sustained engagement for "
+                    f"{outcome.engagement_duration_seconds:.0f}s with "
+                    f"{outcome.commands_captured} commands",
+                }
+            )
 
         # Affect — we wasted adversary time/resources
         if outcome.engagement_duration_seconds > 300:
-            outcome.goals_achieved.append({
-                "id": "EGA0003", "name": "Affect",
-                "evidence": f"Consumed {outcome.engagement_duration_seconds:.0f}s "
-                            f"of adversary time on deception asset",
-            })
+            outcome.goals_achieved.append(
+                {
+                    "id": "EGA0003",
+                    "name": "Affect",
+                    "evidence": f"Consumed {outcome.engagement_duration_seconds:.0f}s "
+                    f"of adversary time on deception asset",
+                }
+            )
 
         # ── Intelligence Value Scoring ──
         outcome.intelligence_value = self._score_intelligence(outcome)
@@ -516,14 +594,14 @@ class EngageEnricher:
 #  (How effective is our overall deception posture?)
 # ─────────────────────────────────────────────────────────
 
+
 class EngageCampaignAnalyzer:
     """
     Aggregates Engage outcomes across sessions and decoys to
     measure the effectiveness of deception campaigns.
     """
 
-    def analyze_campaign(self, outcomes: list[EngageOutcome],
-                         campaign_name: str = "") -> dict:
+    def analyze_campaign(self, outcomes: list[EngageOutcome], campaign_name: str = "") -> dict:
         """Generate campaign-level Engage metrics."""
         if not outcomes:
             return {"campaign": campaign_name, "sessions": 0}
@@ -586,8 +664,7 @@ class EngageCampaignAnalyzer:
                     "count": count,
                     "percentage": round(count / total_sessions * 100, 1),
                 }
-                for aid, count in sorted(activity_counts.items(),
-                                          key=lambda x: x[1], reverse=True)
+                for aid, count in sorted(activity_counts.items(), key=lambda x: x[1], reverse=True)
             },
             "engage_goals": {
                 gid: {
@@ -595,8 +672,7 @@ class EngageCampaignAnalyzer:
                     "count": count,
                     "percentage": round(count / total_sessions * 100, 1),
                 }
-                for gid, count in sorted(goal_counts.items(),
-                                          key=lambda x: x[1], reverse=True)
+                for gid, count in sorted(goal_counts.items(), key=lambda x: x[1], reverse=True)
             },
             "intelligence_value_distribution": value_dist,
         }

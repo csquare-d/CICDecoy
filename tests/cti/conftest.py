@@ -7,6 +7,13 @@ test helpers from the root conftest so `from conftest import ...` works
 when pytest resolves `conftest` to this local file.
 """
 
+# Python 3.10 lacks datetime.UTC (added in 3.11).  Polyfill it before any
+# cti module is imported so `from datetime import UTC` succeeds everywhere.
+import datetime as _dt_mod
+
+if not hasattr(_dt_mod, "UTC"):
+    _dt_mod.UTC = _dt_mod.UTC  # polyfill for Python 3.10
+
 import sys
 from pathlib import Path
 
@@ -29,9 +36,7 @@ if "metrics" in sys.modules:
 _ROOT_CONFTEST = Path(__file__).resolve().parents[1] / "conftest.py"
 import importlib.util  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location(
-    "_cicdecoy_root_conftest", _ROOT_CONFTEST
-)
+_spec = importlib.util.spec_from_file_location("_cicdecoy_root_conftest", _ROOT_CONFTEST)
 _root = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_root)
 

@@ -1,9 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import {
-  withAuthQuery,
-  clearApiKey,
-  UNAUTHORIZED_EVENT,
-} from "../api/client";
+import { withAuthQuery, clearApiKey, UNAUTHORIZED_EVENT } from "../api/client";
 
 /**
  * useSSE — connects to the SSE live event stream.

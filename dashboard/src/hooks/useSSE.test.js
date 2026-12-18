@@ -160,17 +160,27 @@ describe("useSSE", () => {
     const sse1 = MockEventSource.instances[0];
 
     // First error -> 2s delay
-    act(() => { sse1.emit("error", {}); });
+    act(() => {
+      sse1.emit("error", {});
+    });
     expect(MockEventSource.instances.length).toBe(1);
-    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     expect(MockEventSource.instances.length).toBe(2);
 
     // Second error -> 4s delay
     const sse2 = MockEventSource.instances[1];
-    act(() => { sse2.emit("error", {}); });
-    act(() => { vi.advanceTimersByTime(3999); });
+    act(() => {
+      sse2.emit("error", {});
+    });
+    act(() => {
+      vi.advanceTimersByTime(3999);
+    });
     expect(MockEventSource.instances.length).toBe(2); // not yet
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(MockEventSource.instances.length).toBe(3);
   });
 });

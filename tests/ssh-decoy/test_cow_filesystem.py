@@ -8,6 +8,7 @@ from filesystem import VirtualFilesystem
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def base_fs():
     """A base VirtualFilesystem with skeleton and sample files."""
@@ -28,6 +29,7 @@ def cow(base_fs):
 # ---------------------------------------------------------------------------
 # Path normalization
 # ---------------------------------------------------------------------------
+
 
 class TestNormalize:
     def test_root(self):
@@ -60,6 +62,7 @@ class TestNormalize:
 # Read-through to base
 # ---------------------------------------------------------------------------
 
+
 class TestReadThrough:
     def test_reads_base_file(self, cow):
         assert cow.read_file("/tmp/base.txt") == "base content"
@@ -81,6 +84,7 @@ class TestReadThrough:
 # ---------------------------------------------------------------------------
 # Overlay writes
 # ---------------------------------------------------------------------------
+
 
 class TestOverlayWrites:
     def test_create_file_in_overlay(self, cow):
@@ -127,6 +131,7 @@ class TestOverlayWrites:
 # Tombstones (deletion)
 # ---------------------------------------------------------------------------
 
+
 class TestTombstones:
     def test_remove_base_file(self, cow):
         assert cow.file_exists("/etc/motd")
@@ -168,6 +173,7 @@ class TestTombstones:
 # Merged directory views
 # ---------------------------------------------------------------------------
 
+
 class TestMergedView:
     def test_overlay_and_base_files_both_visible(self, cow):
         cow.create_file("/tmp/overlay.txt", content="new")
@@ -185,6 +191,7 @@ class TestMergedView:
 # ---------------------------------------------------------------------------
 # Copy-up (chmod / chown on base files)
 # ---------------------------------------------------------------------------
+
 
 class TestCopyUp:
     def test_chmod_base_file(self, cow, base_fs):
@@ -207,6 +214,7 @@ class TestCopyUp:
 # ---------------------------------------------------------------------------
 # Delta / forensics
 # ---------------------------------------------------------------------------
+
 
 class TestDelta:
     def test_empty_delta(self, cow):
@@ -250,6 +258,7 @@ class TestDelta:
 # Context snapshot through COW
 # ---------------------------------------------------------------------------
 
+
 class TestCOWSnapshot:
     def test_snapshot_includes_overlay_files(self, cow):
         cow.create_file("/tmp/new.txt", content="x")
@@ -267,11 +276,12 @@ class TestCOWSnapshot:
 # Per-session file limit enforcement
 # ---------------------------------------------------------------------------
 
-class TestFileLimitEnforcement:
 
+class TestFileLimitEnforcement:
     def test_file_limit_enforcement(self, base_fs):
         """Creating more than MAX_FILES_PER_SESSION files should fail."""
         from cow_filesystem import MAX_FILES_PER_SESSION
+
         cow = SessionFilesystem(base_fs)
         # Create one file to prime any overlay directory nodes, then check
         # the remaining capacity.
@@ -297,6 +307,7 @@ class TestFileLimitEnforcement:
     def test_append_blocked_at_limit(self, base_fs):
         """Appending to a new file should also be rejected at the limit."""
         from cow_filesystem import MAX_FILES_PER_SESSION
+
         cow = SessionFilesystem(base_fs)
         for i in range(MAX_FILES_PER_SESSION):
             cow.create_file(f"/tmp/file_{i}", content=f"c{i}")
@@ -307,6 +318,7 @@ class TestFileLimitEnforcement:
     def test_create_directory_blocked_at_limit(self, base_fs):
         """Creating a directory should also be rejected at the limit."""
         from cow_filesystem import MAX_FILES_PER_SESSION
+
         cow = SessionFilesystem(base_fs)
         for i in range(MAX_FILES_PER_SESSION):
             cow.create_file(f"/tmp/file_{i}", content=f"c{i}")

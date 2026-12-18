@@ -81,7 +81,25 @@ spec:
                     {{- include "cicdecoy.selectorLabels" . | nindent 20 }}
                     app.kubernetes.io/component: dashboard
                 topologyKey: kubernetes.io/hostname
-      initContainers: {{- include "cicdecoy.waitContainers" . | nindent 8 }}
+      initContainers:
+        - name: wait-nats
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z {{ include "cicdecoy.fullname" . }}-nats 4222; do sleep 2; done']
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
       containers:
         - name: dashboard
           image: {{ printf "%s:%s" .Values.dashboard.image.repository (.Values.dashboard.image.tag | default .Chart.AppVersion) | quote }}

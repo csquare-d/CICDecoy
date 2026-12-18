@@ -34,7 +34,7 @@ operator:
   metricsPort: 8080
   pdb:
     enabled: true
-    minAvailable: 1
+    maxUnavailable: 1
 
 # ── SSH Decoy (deployed per Decoy CR by operator) ────
 sshDecoy:
@@ -133,7 +133,7 @@ timescaledb:
   replicas: 1
   image:
     repository: timescale/timescaledb
-    tag: latest-pg16
+    tag: "2.17.2-pg16"
   auth:
     username: cicdecoy
     database: cicdecoy
@@ -194,13 +194,8 @@ ctiPipeline:
 dashboard:
   enabled: true
   image:
-    # Dashboard image is rendered by templates/dashboard.yaml which does not
-    # use the shared `cicdecoy.image` helper (that template is owned by the
-    # dashboard-auth workstream). Keep literal defaults here until that
-    # template is migrated to the helper.
-    repository: ghcr.io/csquare-d/cicdecoy-dashboard
-    tag: ""  # Defaults to Chart.appVersion
-    pullPolicy: IfNotPresent
+    repository: ""  # Uses cicdecoy.image helper with global.imageRegistry
+    tag: ""
   replicas: 1
   natsSubjects: "cicdecoy.enriched.events.>"
   resources:

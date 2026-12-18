@@ -1,72 +1,108 @@
 import { useEffect, useState } from "react";
-import {
-  getApiKey,
-  setApiKey,
-  UNAUTHORIZED_EVENT,
-} from "../api/client";
+import { getApiKey, setApiKey, UNAUTHORIZED_EVENT } from "../api/client";
 
 /**
- * ApiKeyGate — renders a modal prompting for the dashboard API key.
+ * ApiKeyGate -- renders a full-screen prompt for the dashboard API key.
  *
  * Controls a single boolean `unlocked`. When unlocked, children render.
- * When locked, a full-screen modal collects the key. The key is stored in
+ * When locked, a full-screen overlay collects the key. The key is stored in
  * localStorage so it persists across reloads.
  *
  * The component also listens for the `cicdecoy:unauthorized` window event,
- * which the API client dispatches on 401 responses — that re-locks the UI.
+ * which the API client dispatches on 401 responses -- that re-locks the UI.
  */
 
 const s = {
   backdrop: {
-    position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)",
-    display: "flex", alignItems: "center", justifyContent: "center",
-    zIndex: 9999, fontFamily: "var(--mono)",
+    position: "fixed",
+    inset: 0,
+    background: "var(--bg)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 9999,
+    fontFamily: "var(--sans)",
   },
   card: {
-    background: "var(--bg)", border: "1px solid var(--border-light)",
-    borderRadius: 6, padding: 32, width: 440, maxWidth: "92vw",
-    boxShadow: "0 8px 40px rgba(0,0,0,0.6)",
+    background: "var(--bg-panel)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--panel-radius)",
+    padding: 32,
+    width: 380,
+    maxWidth: "92vw",
+    boxSizing: "border-box",
+    textAlign: "center",
   },
-  title: {
-    fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em",
-    marginBottom: 6, color: "var(--text)",
-  },
-  brand: { color: "var(--orange)" },
-  sub: {
-    fontSize: 11, color: "var(--text-muted)", marginBottom: 20,
-    lineHeight: 1.6,
+  logo: {
+    fontSize: 18,
+    fontWeight: 600,
+    color: "var(--text-bright)",
+    marginBottom: 24,
   },
   label: {
-    display: "block", fontSize: 10, fontWeight: 600,
-    letterSpacing: "0.08em", color: "var(--text-dim)",
-    textTransform: "uppercase", marginBottom: 6,
+    display: "block",
+    fontSize: 12,
+    fontWeight: 500,
+    color: "var(--text-dim)",
+    marginBottom: 6,
+    textAlign: "left",
   },
   input: {
-    width: "100%", padding: "10px 12px",
-    fontFamily: "var(--mono)", fontSize: 13,
-    background: "var(--bg-hover)", color: "var(--text)",
-    border: "1px solid var(--border-light)", borderRadius: 4,
-    boxSizing: "border-box", outline: "none",
+    width: "100%",
+    height: 36,
+    padding: "0 12px",
+    fontFamily: "var(--mono)",
+    fontSize: 13,
+    background: "var(--bg)",
+    color: "var(--text-bright)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    boxSizing: "border-box",
+    outline: "none",
+    transition: "box-shadow 0.15s, border-color 0.15s",
   },
-  row: { display: "flex", gap: 8, alignItems: "center", marginTop: 16 },
+  inputFocus: {
+    borderColor: "var(--accent)",
+    boxShadow: "0 0 0 2px var(--border-focus)",
+  },
   btn: {
-    padding: "8px 18px", fontFamily: "var(--mono)", fontSize: 11,
-    fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase",
-    cursor: "pointer", borderRadius: 4,
-    background: "var(--orange)", color: "#111", border: "none",
+    width: "100%",
+    height: 36,
+    fontFamily: "var(--sans)",
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: "pointer",
+    borderRadius: 6,
+    background: "var(--accent)",
+    color: "#fff",
+    border: "none",
+    marginTop: 12,
+    transition: "opacity 0.15s",
   },
-  btnDisabled: { opacity: 0.4, cursor: "not-allowed" },
+  btnDisabled: {
+    opacity: 0.4,
+    cursor: "not-allowed",
+  },
+  err: {
+    fontSize: 12,
+    color: "var(--red)",
+    marginTop: 8,
+    textAlign: "left",
+  },
   hint: {
-    fontSize: 10, color: "var(--text-muted)", marginTop: 12,
-    lineHeight: 1.6,
+    fontSize: 11,
+    color: "var(--text-muted)",
+    marginTop: 12,
+    lineHeight: 1.5,
+    textAlign: "center",
   },
-  err: { fontSize: 11, color: "var(--red, #ff453a)", marginTop: 8 },
 };
 
 export default function ApiKeyGate({ children }) {
   const [unlocked, setUnlocked] = useState(() => !!getApiKey());
   const [value, setValue] = useState("");
   const [err, setErr] = useState("");
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     function onUnauthorized() {
@@ -93,47 +129,48 @@ export default function ApiKeyGate({ children }) {
 
   if (unlocked) return children;
 
+  const inputStyle = {
+    ...s.input,
+    ...(focused ? s.inputFocus : {}),
+  };
+
+  const canSubmit = !!value.trim();
+  const btnStyle = {
+    ...s.btn,
+    ...(!canSubmit ? s.btnDisabled : {}),
+  };
+
   return (
     <div style={s.backdrop} role="dialog" aria-modal="true" aria-label="API key required">
       <form style={s.card} onSubmit={submit}>
-        <div style={s.title}>
-          <span style={s.brand}>CI</span>
-          /
-          <span style={s.brand}>CDecoy</span>
-          {" "}Dashboard
-        </div>
-        <div style={s.sub}>
-          This dashboard requires a shared API key. See
-          {" "}<code>DASHBOARD_API_KEY</code>{" "}
-          in your environment, or check the backend logs for the ephemeral
-          dev key.
-        </div>
-        <label style={s.label} htmlFor="cicdecoy-api-key">API Key</label>
+        <div style={s.logo}>CI/CDecoy</div>
+
+        <label style={s.label} htmlFor="cicdecoy-api-key">
+          API Key
+        </label>
         <input
           id="cicdecoy-api-key"
           type="password"
-          style={s.input}
+          style={inputStyle}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (err) setErr("");
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           autoFocus
           autoComplete="off"
           spellCheck={false}
           placeholder="Paste your API key"
         />
         {err && <div style={s.err}>{err}</div>}
-        <div style={s.row}>
-          <button
-            type="submit"
-            style={{ ...s.btn, ...(value.trim() ? {} : s.btnDisabled) }}
-            disabled={!value.trim()}
-          >
-            Unlock
-          </button>
-        </div>
-        <div style={s.hint}>
-          Key is stored in this browser only (localStorage). Clear it at any
-          time from the dashboard header.
-        </div>
+
+        <button type="submit" style={btnStyle} disabled={!canSubmit}>
+          Authenticate
+        </button>
+
+        <div style={s.hint}>Key is stored in this browser only (localStorage).</div>
       </form>
     </div>
   );

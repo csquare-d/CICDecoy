@@ -9,6 +9,7 @@ from auth_handler import AuthHandler
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 class _FakeConfig:
     """Minimal config object that satisfies AuthHandler.__init__."""
 
@@ -34,6 +35,7 @@ class _FakeConfig:
 # ---------------------------------------------------------------------------
 # Selective mode (default)
 # ---------------------------------------------------------------------------
+
 
 class TestSelectiveMode:
     def _handler(self, **kw):
@@ -82,6 +84,7 @@ class TestSelectiveMode:
 # Open mode
 # ---------------------------------------------------------------------------
 
+
 class TestOpenMode:
     def test_any_credentials_accepted(self):
         h = AuthHandler(_FakeConfig(auth_mode="open"))
@@ -97,6 +100,7 @@ class TestOpenMode:
 # ---------------------------------------------------------------------------
 # Closed mode
 # ---------------------------------------------------------------------------
+
 
 class TestClosedMode:
     def test_valid_credentials_rejected(self):
@@ -114,11 +118,10 @@ class TestClosedMode:
 # Realistic mode
 # ---------------------------------------------------------------------------
 
+
 class TestRealisticMode:
     def _handler(self, fail_before_success=2, **kw):
-        return AuthHandler(
-            _FakeConfig(auth_mode="realistic", fail_before_success=fail_before_success, **kw)
-        )
+        return AuthHandler(_FakeConfig(auth_mode="realistic", fail_before_success=fail_before_success, **kw))
 
     def test_first_attempt_rejected_even_with_valid_creds(self):
         h = self._handler(fail_before_success=2)
@@ -166,6 +169,7 @@ class TestRealisticMode:
 # Lockout
 # ---------------------------------------------------------------------------
 
+
 class TestLockout:
     def test_lockout_after_threshold(self):
         h = AuthHandler(_FakeConfig(auth_mode="selective", lockout_after=3, lockout_duration=300))
@@ -204,6 +208,7 @@ class TestLockout:
 # Public key logging
 # ---------------------------------------------------------------------------
 
+
 class TestPubkeyAttempt:
     def test_pubkey_always_rejected(self):
         h = AuthHandler(_FakeConfig())
@@ -217,6 +222,7 @@ class TestPubkeyAttempt:
 # ---------------------------------------------------------------------------
 # Attempt tracking
 # ---------------------------------------------------------------------------
+
 
 class TestAttemptTracking:
     def test_attempts_recorded(self):

@@ -127,6 +127,35 @@ CREATE INDEX IF NOT EXISTS idx_engage_escape
     ON engage_outcomes (escape_attempted)
     WHERE escape_attempted = TRUE;
 
+-- ── Threat feed cache (persistent across restarts) ──
+CREATE TABLE IF NOT EXISTS threat_feed_cache (
+    indicator       TEXT NOT NULL,
+    indicator_type  TEXT NOT NULL DEFAULT 'ip',
+    result          JSONB NOT NULL DEFAULT '[]',
+    fetched_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at      TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (indicator, indicator_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_feed_cache_expires
+    ON threat_feed_cache (expires_at);
+
+-- ── IOC correlations table ──────────────────────────
+CREATE TABLE IF NOT EXISTS ioc_correlations (
+    ioc_value       TEXT NOT NULL,
+    ioc_type        TEXT NOT NULL,
+    session_ids     JSONB NOT NULL DEFAULT '[]',
+    decoy_names     JSONB NOT NULL DEFAULT '[]',
+    session_count   INTEGER NOT NULL DEFAULT 0,
+    decoy_count     INTEGER NOT NULL DEFAULT 0,
+    first_seen      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (ioc_type, ioc_value)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ioc_correlations_last_seen
+    ON ioc_correlations (last_seen);
+
 -- ── Useful queries ──────────────────────────────────
 
 -- Recent events

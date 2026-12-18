@@ -30,6 +30,7 @@ class HttpDecoyConfig:
     session_secret: str = ""
     api_version: str = "2.4.1"
     api_build: str = "a3f8c2d"
+    powered_by: str = "PHP/7.4.33"
 
     def __post_init__(self):
         if not self.session_secret:
@@ -69,4 +70,5 @@ class HttpDecoyConfig:
             session_secret=os.getenv("SESSION_SECRET", ""),
             api_version=os.getenv("API_VERSION", "2.4.1"),
             api_build=os.getenv("API_BUILD", "a3f8c2d"),
+            powered_by=os.getenv("HTTP_POWERED_BY", "PHP/7.4.33"),
         )

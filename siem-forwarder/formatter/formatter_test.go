@@ -264,6 +264,7 @@ func TestLEEFFormatter_Format(t *testing.T) {
 				"source_ip":  "192.168.1.1",
 				"decoy_name": "bastion-dmz-01",
 				"session_id": "sess-xyz",
+				"event_id":   "evt-001",
 				"protocol":   "ssh",
 				"timestamp":  "2025-03-26T14:03:22Z",
 				"data": map[string]interface{}{
@@ -277,6 +278,8 @@ func TestLEEFFormatter_Format(t *testing.T) {
 				"proto=ssh",
 				"command=whoami",
 				"sev=5",
+				"eventID=evt-001",
+				"cat=Command Executed in Decoy",
 			},
 		},
 		{
@@ -292,19 +295,71 @@ func TestLEEFFormatter_Format(t *testing.T) {
 				"src=10.0.0.5",
 				"usrName=testuser",
 				"sev=4",
+				"cat=Authentication Attempt",
 			},
 		},
 		{
-			name:    "tab-separated key-value pairs",
+			name:    "destination and port fields",
 			subject: "cicdecoy.events.test",
 			event: map[string]interface{}{
-				"event_type": "connection.new",
-				"source_ip":  "10.0.0.1",
-				"source_port": "12345",
+				"event_type":       "connection.new",
+				"source_ip":        "10.0.0.1",
+				"source_port":      "12345",
+				"destination_ip":   "10.0.0.2",
+				"destination_port": "22",
 			},
 			wantContains: []string{
 				"\tsrc=10.0.0.1",
 				"\tsrcPort=12345",
+				"\tdst=10.0.0.2",
+				"\tdstPort=22",
+			},
+		},
+		{
+			name:    "mitre and decoy_tier extensions",
+			subject: "cicdecoy.events.test",
+			event: map[string]interface{}{
+				"event_type":           "command.exec",
+				"decoy_tier":           "2",
+				"mitre_technique_id":   "T1059",
+				"mitre_technique_name": "Command and Scripting Interpreter",
+				"mitre_tactic_name":    "Execution",
+			},
+			wantContains: []string{
+				"decoyTier=2",
+				"mitreTechniqueID=T1059",
+				"mitreTechniqueName=Command and Scripting Interpreter",
+				"mitreTacticName=Execution",
+			},
+		},
+		{
+			name:    "falco alert includes rule fields",
+			subject: "cicdecoy.falco.alerts",
+			event: map[string]interface{}{
+				"event_type": "falco.alert",
+				"rule":       "Write below /etc",
+				"output":     "File opened for writing",
+				"source_ip":  "10.0.0.3",
+			},
+			wantContains: []string{
+				"falcoRule=Write below /etc",
+				"falcoOutput=File opened for writing",
+				"sev=8",
+			},
+		},
+		{
+			name:    "username from nested data",
+			subject: "cicdecoy.events.test",
+			event: map[string]interface{}{
+				"event_type": "command.exec",
+				"data": map[string]interface{}{
+					"command":  "id",
+					"username": "attacker",
+				},
+			},
+			wantContains: []string{
+				"usrName=attacker",
+				"command=id",
 			},
 		},
 		{
@@ -356,15 +411,17 @@ func TestECSFormatter_Format(t *testing.T) {
 			name:    "command exec maps to ECS fields",
 			subject: "cicdecoy.events.bastion.command.exec",
 			event: map[string]interface{}{
-				"event_type": "command.exec",
-				"event_id":   "evt-001",
-				"timestamp":  "2025-03-26T14:03:22Z",
-				"source_ip":  "198.51.100.42",
-				"source_port": 54321,
-				"decoy_name": "bastion-dmz-01",
-				"decoy_tier": 2,
-				"protocol":   "ssh",
-				"session_id": "sess-xyz",
+				"event_type":       "command.exec",
+				"event_id":         "evt-001",
+				"timestamp":        "2025-03-26T14:03:22Z",
+				"source_ip":        "198.51.100.42",
+				"source_port":      54321,
+				"destination_ip":   "10.0.0.5",
+				"destination_port": 22,
+				"decoy_name":       "bastion-dmz-01",
+				"decoy_tier":       2,
+				"protocol":         "ssh",
+				"session_id":       "sess-xyz",
 				"data": map[string]interface{}{
 					"command": "cat /etc/passwd",
 				},
@@ -391,10 +448,19 @@ func TestECSFormatter_Format(t *testing.T) {
 				if ev["id"] != "evt-001" {
 					t.Errorf("event.id = %v", ev["id"])
 				}
+				// event.severity should be present (5 for command.exec)
+				if sev, ok := ev["severity"]; !ok || sev != float64(5) {
+					t.Errorf("event.severity = %v, want 5", ev["severity"])
+				}
 
 				src := out["source"].(map[string]interface{})
 				if src["ip"] != "198.51.100.42" {
 					t.Errorf("source.ip = %v", src["ip"])
+				}
+
+				dst := out["destination"].(map[string]interface{})
+				if dst["ip"] != "10.0.0.5" {
+					t.Errorf("destination.ip = %v", dst["ip"])
 				}
 
 				obs := out["observer"].(map[string]interface{})
@@ -413,6 +479,12 @@ func TestECSFormatter_Format(t *testing.T) {
 				cicdecoy := out["cicdecoy"].(map[string]interface{})
 				if cicdecoy["session_id"] != "sess-xyz" {
 					t.Errorf("cicdecoy.session_id = %v", cicdecoy["session_id"])
+				}
+				if cicdecoy["decoy_name"] != "bastion-dmz-01" {
+					t.Errorf("cicdecoy.decoy_name = %v", cicdecoy["decoy_name"])
+				}
+				if cicdecoy["event_type"] != "command.exec" {
+					t.Errorf("cicdecoy.event_type = %v", cicdecoy["event_type"])
 				}
 			},
 		},
@@ -444,6 +516,61 @@ func TestECSFormatter_Format(t *testing.T) {
 			check: func(t *testing.T, out map[string]interface{}) {
 				if _, ok := out["user"]; ok {
 					t.Error("user field should be absent")
+				}
+			},
+		},
+		{
+			name:    "MITRE threat fields mapped",
+			subject: "cicdecoy.events.test",
+			event: map[string]interface{}{
+				"event_type":           "command.exec",
+				"timestamp":            "2025-01-01T00:00:00Z",
+				"mitre_technique_id":   "T1059",
+				"mitre_technique_name": "Command and Scripting Interpreter",
+				"mitre_tactic_name":    "Execution",
+			},
+			check: func(t *testing.T, out map[string]interface{}) {
+				threat, ok := out["threat"].(map[string]interface{})
+				if !ok {
+					t.Fatal("threat field missing")
+				}
+				tech, ok := threat["technique"].(map[string]interface{})
+				if !ok {
+					t.Fatal("threat.technique missing")
+				}
+				if tech["id"] != "T1059" {
+					t.Errorf("threat.technique.id = %v", tech["id"])
+				}
+				if tech["name"] != "Command and Scripting Interpreter" {
+					t.Errorf("threat.technique.name = %v", tech["name"])
+				}
+				tactic, ok := threat["tactic"].(map[string]interface{})
+				if !ok {
+					t.Fatal("threat.tactic missing")
+				}
+				if tactic["name"] != "Execution" {
+					t.Errorf("threat.tactic.name = %v", tactic["name"])
+				}
+			},
+		},
+		{
+			name:    "username from nested data",
+			subject: "cicdecoy.events.test",
+			event: map[string]interface{}{
+				"event_type": "command.exec",
+				"timestamp":  "2025-01-01T00:00:00Z",
+				"data": map[string]interface{}{
+					"command":  "whoami",
+					"username": "attacker",
+				},
+			},
+			check: func(t *testing.T, out map[string]interface{}) {
+				user, ok := out["user"].(map[string]interface{})
+				if !ok {
+					t.Fatal("user field missing (should come from data.username)")
+				}
+				if user["name"] != "attacker" {
+					t.Errorf("user.name = %v", user["name"])
 				}
 			},
 		},
@@ -730,4 +857,3 @@ func TestAllFormattersImplementInterface(t *testing.T) {
 		})
 	}
 }
-

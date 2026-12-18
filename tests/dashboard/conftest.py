@@ -12,8 +12,24 @@ conftest so the existing `test_dashboard_api.py` (which does
 resolves `conftest` to this local module.
 """
 
+import os
 import sys
 from pathlib import Path
+
+# Enable test-only endpoints so the dashboard tests can exercise them.
+# Must be set before `main` is first imported (routes are registered at import
+# time behind this env-var gate).
+os.environ["DASHBOARD_ENABLE_TEST_ENDPOINTS"] = "1"
+
+# If `main` was already imported without the flag (e.g. by another test
+# directory during collection), remove it so it gets re-imported with the
+# test endpoints registered.
+if "main" in sys.modules:
+    _m = sys.modules["main"]
+    if hasattr(_m, "app"):
+        _has_inject = any(getattr(r, "path", "") == "/api/test/inject" for r in getattr(_m.app, "routes", []))
+        if not _has_inject:
+            del sys.modules["main"]
 
 _DASHBOARD_DIR = Path(__file__).resolve().parents[2] / "dashboard"
 
@@ -36,9 +52,7 @@ if "metrics" in sys.modules:
 _ROOT_CONFTEST = Path(__file__).resolve().parents[1] / "conftest.py"
 import importlib.util  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location(
-    "_cicdecoy_root_conftest", _ROOT_CONFTEST
-)
+_spec = importlib.util.spec_from_file_location("_cicdecoy_root_conftest", _ROOT_CONFTEST)
 _root = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_root)
 

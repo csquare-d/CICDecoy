@@ -27,7 +27,7 @@ var (
 	kube     *k8s.Client
 	natsConn *nats.Client
 	dbConn   *db.Client
-	printer  *output.Printer
+	printer = output.NewPrinter(false, false)
 )
 
 var rootCmd = &cobra.Command{
@@ -83,6 +83,7 @@ func init() {
 		newRotateCmd(),
 		newProfileCmd(),
 		newConfigCmd(),
+		newHoneytokenCmd(),
 	)
 }
 

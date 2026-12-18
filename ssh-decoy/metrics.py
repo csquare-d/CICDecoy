@@ -36,6 +36,17 @@ CREDENTIALS_CAPTURED = Counter(
     "Unique credentials captured",
 )
 
+EVENTS_DROPPED = Counter(
+    "ssh_events_dropped_total",
+    "Events dropped due to telemetry backpressure",
+)
+
+HONEYTOKENS_ACCESSED = Counter(
+    "ssh_honeytokens_accessed_total",
+    "Honeytoken access attempts detected",
+    ["access_vector"],
+)
+
 BUILD_INFO = Info(
     "ssh_server",
     "SSH server build info",

@@ -7,6 +7,9 @@ import (
 	"math/rand"
 	"sync"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
 // RetryPolicy controls exponential backoff for transient failures.
@@ -69,6 +72,13 @@ func (s CircuitState) String() string {
 	}
 }
 
+// circuitBreakerStateGauge is a Prometheus gauge that exposes the current
+// state of each circuit breaker: 0 = closed, 1 = open, 2 = half-open.
+var circuitBreakerStateGauge = promauto.NewGaugeVec(prometheus.GaugeOpts{
+	Name: "siem_circuit_breaker_state",
+	Help: "Current circuit breaker state per sink (0=closed, 1=open, 2=half_open)",
+}, []string{"sink"})
+
 // CircuitBreaker protects an output sink from cascading failures.
 // It tracks consecutive failures and, once a threshold is reached,
 // trips open to shed load. After a cooldown period it moves to
@@ -83,12 +93,19 @@ type CircuitBreaker struct {
 	successThreshold int
 	openTimeout      time.Duration
 	lastFailureTime  time.Time
+	sinkName         string
 	logger           *slog.Logger
 }
 
 // NewCircuitBreaker creates a CircuitBreaker with the given thresholds.
 // Zero/negative values are replaced with sensible defaults.
 func NewCircuitBreaker(failureThreshold, successThreshold int, openTimeout time.Duration, logger *slog.Logger) *CircuitBreaker {
+	return NewCircuitBreakerForSink("default", failureThreshold, successThreshold, openTimeout, logger)
+}
+
+// NewCircuitBreakerForSink creates a CircuitBreaker bound to the given
+// sink name, which is used as the "sink" label on the Prometheus gauge.
+func NewCircuitBreakerForSink(sinkName string, failureThreshold, successThreshold int, openTimeout time.Duration, logger *slog.Logger) *CircuitBreaker {
 	if failureThreshold <= 0 {
 		failureThreshold = 5
 	}
@@ -98,13 +115,17 @@ func NewCircuitBreaker(failureThreshold, successThreshold int, openTimeout time.
 	if openTimeout <= 0 {
 		openTimeout = 30 * time.Second
 	}
-	return &CircuitBreaker{
+	cb := &CircuitBreaker{
 		state:            CircuitClosed,
 		failureThreshold: failureThreshold,
 		successThreshold: successThreshold,
 		openTimeout:      openTimeout,
+		sinkName:         sinkName,
 		logger:           logger,
 	}
+	// Initialize the gauge to closed (0).
+	circuitBreakerStateGauge.WithLabelValues(sinkName).Set(float64(CircuitClosed))
+	return cb
 }
 
 // Allow reports whether the circuit breaker permits a request.
@@ -188,7 +209,9 @@ func (cb *CircuitBreaker) String() string {
 func (cb *CircuitBreaker) setState(new CircuitState) {
 	old := cb.state
 	cb.state = new
+	circuitBreakerStateGauge.WithLabelValues(cb.sinkName).Set(float64(new))
 	cb.logger.Info("circuit breaker state change",
+		"sink", cb.sinkName,
 		"from", old.String(),
 		"to", new.String(),
 	)

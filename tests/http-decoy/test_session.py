@@ -254,6 +254,7 @@ class TestSessionIsolation:
 
         # Forge a cookie using a different secret
         from itsdangerous import URLSafeSerializer
+
         forged_signer = URLSafeSerializer("wrong-secret")
         forged_cookie = forged_signer.dumps(sid1)
 
@@ -275,6 +276,7 @@ class TestSessionIsolation:
 
         # Forge a cookie using a different secret
         from itsdangerous import URLSafeSerializer
+
         forged_signer = URLSafeSerializer("wrong-secret")
         forged_cookie = forged_signer.dumps(sid1)
 
@@ -292,9 +294,7 @@ class TestSessionIsolation:
             req = _make_request(host=ip)
             return await tracker.get_or_create_session(req)
 
-        results = await asyncio.gather(
-            *[create_session(f"10.{i}.0.1") for i in range(20)]
-        )
+        results = await asyncio.gather(*[create_session(f"10.{i}.0.1") for i in range(20)])
 
         session_ids = [r[0] for r in results]
         # All session IDs should be unique
@@ -303,7 +303,6 @@ class TestSessionIsolation:
 
 
 class TestCSRFTokenInvalidation:
-
     @pytest.mark.asyncio
     async def test_csrf_token_invalidated_after_use(self):
         """CSRF token should be consumed after successful validation."""
@@ -312,12 +311,12 @@ class TestCSRFTokenInvalidation:
         session_id, _ = await tracker.get_or_create_session(request)
 
         token = secrets.token_hex(32)
-        tracker.store_csrf_token(session_id, token)
+        await tracker.store_csrf_token(session_id, token)
 
         # First validation should succeed
-        assert tracker.validate_csrf_token(session_id, token) is True
+        assert await tracker.validate_csrf_token(session_id, token) is True
         # Second validation with same token should fail (consumed)
-        assert tracker.validate_csrf_token(session_id, token) is False
+        assert await tracker.validate_csrf_token(session_id, token) is False
 
     @pytest.mark.asyncio
     async def test_csrf_token_wrong_value_rejected(self):
@@ -327,15 +326,15 @@ class TestCSRFTokenInvalidation:
         session_id, _ = await tracker.get_or_create_session(request)
 
         token = secrets.token_hex(32)
-        tracker.store_csrf_token(session_id, token)
+        await tracker.store_csrf_token(session_id, token)
 
-        assert tracker.validate_csrf_token(session_id, "wrong-token") is False
+        assert await tracker.validate_csrf_token(session_id, "wrong-token") is False
 
     @pytest.mark.asyncio
     async def test_csrf_token_missing_session_rejected(self):
         """CSRF validation for a non-existent session should return False."""
         tracker = SessionTracker("test-secret")
-        assert tracker.validate_csrf_token("nonexistent", "some-token") is False
+        assert await tracker.validate_csrf_token("nonexistent", "some-token") is False
 
     @pytest.mark.asyncio
     async def test_csrf_token_not_set_rejected(self):
@@ -344,7 +343,7 @@ class TestCSRFTokenInvalidation:
         request = _make_request()
         session_id, _ = await tracker.get_or_create_session(request)
 
-        assert tracker.validate_csrf_token(session_id, "any-token") is False
+        assert await tracker.validate_csrf_token(session_id, "any-token") is False
 
     @pytest.mark.asyncio
     async def test_csrf_wrong_token_does_not_consume(self):
@@ -354,20 +353,20 @@ class TestCSRFTokenInvalidation:
         session_id, _ = await tracker.get_or_create_session(request)
 
         token = secrets.token_hex(32)
-        tracker.store_csrf_token(session_id, token)
+        await tracker.store_csrf_token(session_id, token)
 
         # Wrong token should fail but not consume
-        assert tracker.validate_csrf_token(session_id, "wrong") is False
+        assert await tracker.validate_csrf_token(session_id, "wrong") is False
         # Correct token should still work
-        assert tracker.validate_csrf_token(session_id, token) is True
+        assert await tracker.validate_csrf_token(session_id, token) is True
 
 
 class TestGlobalCredentialCap:
-
     @pytest.mark.asyncio
     async def test_global_credential_cap(self):
         """Global credential cap should prevent unbounded growth."""
         import http_session
+
         tracker = SessionTracker("test-secret")
         original_cap = http_session._GLOBAL_CREDENTIAL_CAP
         http_session._GLOBAL_CREDENTIAL_CAP = 5
@@ -385,6 +384,7 @@ class TestGlobalCredentialCap:
     async def test_global_credential_cap_across_sessions(self):
         """Global credential cap should apply across all sessions."""
         import http_session
+
         tracker = SessionTracker("test-secret")
         original_cap = http_session._GLOBAL_CREDENTIAL_CAP
         http_session._GLOBAL_CREDENTIAL_CAP = 4
@@ -399,8 +399,9 @@ class TestGlobalCredentialCap:
             for i in range(3):
                 await tracker.record_credential(sid2, f"u{i}", f"p{i}", "aws")
 
-            total = (len(tracker._sessions[sid1]["credentials_submitted"])
-                     + len(tracker._sessions[sid2]["credentials_submitted"]))
+            total = len(tracker._sessions[sid1]["credentials_submitted"]) + len(
+                tracker._sessions[sid2]["credentials_submitted"]
+            )
             assert total <= 4
             assert tracker._total_credentials <= 4
         finally:

@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"time"
@@ -75,7 +76,7 @@ func (a *DionaeaAdapter) Start(ctx context.Context, events chan<- schema.Event) 
 	}
 	defer f.Close()
 
-	f.Seek(0, os.SEEK_END)
+	f.Seek(0, io.SeekEnd)
 
 	scanner := bufio.NewScanner(f)
 	for {
@@ -128,6 +129,7 @@ type dionaeaEvent struct {
 	// Auth fields
 	Username string `json:"username,omitempty"`
 	Password string `json:"password,omitempty"`
+	Action   string `json:"action,omitempty"` // "login", "reject", "accept", etc.
 }
 
 func (a *DionaeaAdapter) translate(raw []byte) (*schema.Event, error) {
@@ -184,7 +186,7 @@ func (a *DionaeaAdapter) translate(raw []byte) (*schema.Event, error) {
 			"password":    de.Password,
 			"method":      "password",
 			"protocol":    protocol,
-			"accepted":    false, // Dionaea typically logs all attempts
+			"accepted":    de.Action == "accept" || de.Action == "login", // Map Dionaea action: "accept"/"login" = success, "reject"/other = failure
 		}
 
 	default:

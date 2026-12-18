@@ -15,13 +15,16 @@ const BG = {
 };
 
 /** Colored dot only */
-export function SeverityDot({ severity, size = 8 }) {
+export function SeverityDot({ severity, size = 6 }) {
   const color = COLORS[severity] || COLORS.info;
   return (
     <span
       style={{
-        display: "inline-block", width: size, height: size, borderRadius: "50%",
-        backgroundColor: color, boxShadow: `0 0 6px ${color}80`,
+        display: "inline-block",
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        backgroundColor: color,
         flexShrink: 0,
       }}
     />
@@ -34,9 +37,13 @@ export default function SeverityBadge({ severity, style: extra }) {
   return (
     <span
       style={{
-        fontFamily: "var(--mono)", fontSize: 9, fontWeight: 600,
-        padding: "2px 6px", borderRadius: 3,
-        textTransform: "uppercase", letterSpacing: "0.5px",
+        fontFamily: "var(--mono)",
+        fontSize: 10,
+        fontWeight: 600,
+        padding: "2px 6px",
+        borderRadius: 3,
+        textTransform: "uppercase",
+        letterSpacing: "0.5px",
         whiteSpace: "nowrap",
         background: BG[sev] || BG.info,
         color: COLORS[sev] || COLORS.info,

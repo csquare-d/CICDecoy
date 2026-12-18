@@ -42,6 +42,28 @@ NATS_CONSUMER_LAG = Gauge(
     ["consumer"],
 )
 
+THREAT_FEED_LOOKUPS = Counter(
+    "cicdecoy_threat_feed_lookups_total",
+    "Total threat feed IP lookups",
+)
+
+THREAT_FEED_CACHE_HITS = Counter(
+    "cicdecoy_threat_feed_cache_hits_total",
+    "Threat feed cache hits",
+)
+
+THREAT_FEED_ERRORS = Counter(
+    "cicdecoy_threat_feed_errors_total",
+    "Threat feed query errors",
+    ["feed"],
+)
+
+IOC_CORRELATIONS = Counter(
+    "cicdecoy_ioc_correlations_total",
+    "Cross-session IOC correlations detected",
+    ["ioc_type"],
+)
+
 BUILD_INFO = Info(
     "cicdecoy_cti",
     "CTI pipeline build info",

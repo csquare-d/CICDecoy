@@ -1,0 +1,47 @@
+# Zarf variable overrides for air-gapped CICDecoy deployments.
+#
+# Usage:
+#   export ZARF_CONFIG=zarf-config.yaml
+#   zarf package deploy cicdecoy-amd64-0.2.0.tar.zst
+#
+# Zarf rewrites image references at deploy time to point at the in-cluster
+# registry it provisions, so global.imageRegistry typically does not need to
+# be changed here. These overrides focus on operational knobs that differ
+# between online and air-gapped environments.
+
+package:
+  deploy:
+    set:
+      # ── Pull policy ──────────────────────────────────────────
+      # In air-gapped clusters images are pre-seeded by Zarf; Never is safest
+      # to guarantee no outbound pull attempts.
+      IMAGE_PULL_POLICY: "Never"
+
+      # ── NATS ─────────────────────────────────────────────────
+      NATS_ENABLED: "true"
+      NATS_JETSTREAM_ENABLED: "true"
+
+      # ── TimescaleDB ─────────────────────────────────────────
+      TIMESCALEDB_ENABLED: "true"
+      TIMESCALEDB_STORAGE_SIZE: "10Gi"
+
+      # ── Inference (Tier 3) ──────────────────────────────────
+      # Disable by default in air-gapped since Ollama model pull
+      # requires network. Pre-load the model into the Ollama volume
+      # or disable entirely.
+      INFERENCE_ENABLED: "false"
+
+      # ── Dashboard ───────────────────────────────────────────
+      DASHBOARD_ENABLED: "true"
+      DASHBOARD_SERVICE_TYPE: "ClusterIP"
+
+      # ── CTI Pipeline ────────────────────────────────────────
+      CTI_PIPELINE_ENABLED: "true"
+
+      # ── SIEM Forwarder ──────────────────────────────────────
+      SIEM_FORWARDER_ENABLED: "false"
+
+      # ── Network Policy ──────────────────────────────────────
+      NETWORK_POLICY_ENABLED: "true"
+      # Disable external HTTPS egress in air-gapped environments
+      ALLOW_EXTERNAL_HTTPS: "false"

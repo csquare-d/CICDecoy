@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/cicdecoy/adapters/adapters/cowrie"
@@ -119,7 +120,10 @@ func main() {
 	)
 
 	// Start publisher (consumes from channel, publishes to NATS)
+	var wg sync.WaitGroup
+	wg.Add(1)
 	go func() {
+		defer wg.Done()
 		if err := pub.Run(ctx, events); err != nil && ctx.Err() == nil {
 			logger.Error("publisher error", "error", err)
 		}
@@ -128,8 +132,14 @@ func main() {
 	// Start adapter (reads from honeypot, produces to channel)
 	if err := a.Start(ctx, events); err != nil && ctx.Err() == nil {
 		logger.Error("adapter error", "error", err, "adapter", a.Name())
-		os.Exit(1)
 	}
+
+	// Adapter has stopped producing; close the channel so the publisher
+	// drains remaining events instead of blocking forever.
+	close(events)
+
+	// Wait for the publisher to finish draining buffered events.
+	wg.Wait()
 
 	logger.Info("adapter shutdown complete", "adapter", a.Name())
 }

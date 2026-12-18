@@ -80,6 +80,75 @@ func TestParseDuration(t *testing.T) {
 	}
 }
 
+// ── parseDuration error-path tests ─────────────────────
+
+func TestParseDuration_InvalidInput_LogsWarning(t *testing.T) {
+	// "xyzd" has the "d" suffix but the prefix is not a valid integer.
+	// parseDuration should fall back to the 24h default.
+	got := parseDuration("xyzd")
+	want := 24 * time.Hour
+	if got != want {
+		t.Errorf("parseDuration(%q) = %v, want %v", "xyzd", got, want)
+	}
+}
+
+func TestParseDuration_NegativeDays(t *testing.T) {
+	got := parseDuration("-5d")
+	want := 24 * time.Hour
+	if got != want {
+		t.Errorf("parseDuration(%q) = %v, want %v", "-5d", got, want)
+	}
+}
+
+func TestParseDuration_ZeroDays(t *testing.T) {
+	got := parseDuration("0d")
+	want := 24 * time.Hour
+	if got != want {
+		t.Errorf("parseDuration(%q) = %v, want %v", "0d", got, want)
+	}
+}
+
+func TestParseDuration_LargeDays(t *testing.T) {
+	got := parseDuration("365d")
+	want := 365 * 24 * time.Hour
+	if got != want {
+		t.Errorf("parseDuration(%q) = %v, want %v", "365d", got, want)
+	}
+}
+
+func TestParseDuration_ValidGoDuration(t *testing.T) {
+	got := parseDuration("2h30m")
+	want := 2*time.Hour + 30*time.Minute
+	if got != want {
+		t.Errorf("parseDuration(%q) = %v, want %v", "2h30m", got, want)
+	}
+}
+
+// ── capLimit tests ──────────────────────────────────────
+
+func TestCapLimit(t *testing.T) {
+	tests := []struct {
+		name  string
+		input int
+		want  int
+	}{
+		{"zero returns max", 0, maxQueryLimit},
+		{"negative returns max", -1, maxQueryLimit},
+		{"above max returns max", maxQueryLimit + 1, maxQueryLimit},
+		{"valid value unchanged", 50, 50},
+		{"max value unchanged", maxQueryLimit, maxQueryLimit},
+		{"one is valid", 1, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := capLimit(tc.input)
+			if got != tc.want {
+				t.Errorf("capLimit(%d) = %d, want %d", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
 // ── Data type tests ─────────────────────────────────────
 
 func TestSessionQuery_Defaults(t *testing.T) {

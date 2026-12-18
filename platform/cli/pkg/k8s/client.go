@@ -131,6 +131,11 @@ func (d DecoyResource) Validate() []string {
 		errs = append(errs, fmt.Sprintf("%s: metadata.name required", kind))
 	}
 
+	if spec == nil {
+		errs = append(errs, fmt.Sprintf("%s: spec required", name))
+		return errs
+	}
+
 	if kind == "Decoy" {
 		svc, _ := spec["service"].(map[string]interface{})
 		if svc == nil {
@@ -185,30 +190,43 @@ func (d DecoyResource) FidelityWarnings() []string {
 	}
 
 	spec, _ := d.raw["spec"].(map[string]interface{})
+	if spec == nil {
+		return warns
+	}
 	svc, _ := spec["service"].(map[string]interface{})
 	fid, _ := spec["fidelity"].(map[string]interface{})
 	ident, _ := spec["identity"].(map[string]interface{})
 
-	tier, _ := fid["tier"].(float64)
-	banner, _ := svc["banner"].(string)
-	svcType, _ := svc["type"].(string)
+	var tier float64
+	if fid != nil {
+		tier, _ = fid["tier"].(float64)
+	}
+	var banner, svcType string
+	if svc != nil {
+		banner, _ = svc["banner"].(string)
+		svcType, _ = svc["type"].(string)
+	}
 
 	if svcType == "ssh" && banner != "" && !strings.HasPrefix(banner, "SSH-") {
 		warns = append(warns, fmt.Sprintf("%s: SSH banner doesn't start with 'SSH-'", d.GetName()))
 	}
 
-	if tier >= 2 {
+	if tier >= 2 && ident != nil {
 		hostname, _ := ident["hostname"].(string)
 		if hostname == "" {
 			warns = append(warns, fmt.Sprintf("%s: tier %.0f should have identity.hostname", d.GetName(), tier))
 		}
+	} else if tier >= 2 {
+		warns = append(warns, fmt.Sprintf("%s: tier %.0f should have identity.hostname", d.GetName(), tier))
 	}
 
-	if tier == 3 {
+	if tier == 3 && ident != nil {
 		profileRef, _ := ident["profileRef"].(string)
 		if profileRef == "" {
 			warns = append(warns, fmt.Sprintf("%s: tier 3 should reference a DecoyProfile", d.GetName()))
 		}
+	} else if tier == 3 {
+		warns = append(warns, fmt.Sprintf("%s: tier 3 should reference a DecoyProfile", d.GetName()))
 	}
 
 	if spec["telemetry"] == nil {
@@ -292,12 +310,19 @@ func (c *Client) WaitForDecoys(docs []DecoyResource, timeout string) error {
 
 func (c *Client) DestroyDecoy(name string, cascade bool) error {
 	args := []string{"delete", "decoy", name}
+	if !cascade {
+		args = append(args, "--cascade=orphan")
+	}
 	_, err := c.kubectl(args...)
 	return err
 }
 
 func (c *Client) DestroyAllDecoys(cascade bool) error {
-	_, err := c.kubectl("delete", "decoy", "--all")
+	args := []string{"delete", "decoy", "--all"}
+	if !cascade {
+		args = append(args, "--cascade=orphan")
+	}
+	_, err := c.kubectl(args...)
 	return err
 }
 
@@ -555,6 +580,77 @@ func (c *Client) GetProfile(name string) (interface{}, error) {
 		return nil, fmt.Errorf("parse profile detail: %w", err)
 	}
 	return detail, nil
+}
+
+// ── Honeytoken CRD Operations ────────────────────────
+
+type HoneytokenCRDRow struct {
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Decoy  string `json:"decoy"`
+	Path   string `json:"path"`
+	Alert  string `json:"alert"`
+	Status string `json:"status"`
+}
+
+func (c *Client) ListHoneytokenCRDs() ([]HoneytokenCRDRow, error) {
+	out, err := c.kubectl("get", "honeytokens", "-o", "json")
+	if err != nil {
+		return nil, fmt.Errorf("listing honeytokens: %s", string(out))
+	}
+
+	var list struct {
+		Items []struct {
+			Metadata struct {
+				Name string `json:"name"`
+			} `json:"metadata"`
+			Spec struct {
+				Type     string `json:"type"`
+				DecoyRef string `json:"decoyRef"`
+				Path     string `json:"path"`
+				Alert    string `json:"alert"`
+			} `json:"spec"`
+			Status struct {
+				Phase string `json:"phase"`
+			} `json:"status"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(out, &list); err != nil {
+		return nil, fmt.Errorf("parse honeytoken list: %w", err)
+	}
+
+	var rows []HoneytokenCRDRow
+	for _, item := range list.Items {
+		rows = append(rows, HoneytokenCRDRow{
+			Name:   item.Metadata.Name,
+			Type:   item.Spec.Type,
+			Decoy:  item.Spec.DecoyRef,
+			Path:   item.Spec.Path,
+			Alert:  item.Spec.Alert,
+			Status: strings.ToLower(item.Status.Phase),
+		})
+	}
+	return rows, nil
+}
+
+func (c *Client) GetHoneytoken(name string) (interface{}, error) {
+	out, err := c.kubectl("get", "honeytoken", name, "-o", "json")
+	if err != nil {
+		return nil, fmt.Errorf("getting honeytoken %s: %s", name, string(out))
+	}
+	var detail interface{}
+	if err := json.Unmarshal(out, &detail); err != nil {
+		return nil, fmt.Errorf("parse honeytoken detail: %w", err)
+	}
+	return detail, nil
+}
+
+func (c *Client) DeleteHoneytoken(name string) error {
+	out, err := c.kubectl("delete", "honeytoken", name)
+	if err != nil {
+		return fmt.Errorf("deleting honeytoken %s: %s", name, string(out))
+	}
+	return nil
 }
 
 func (c *Client) RunFidelityTests(docs []DecoyResource) error {

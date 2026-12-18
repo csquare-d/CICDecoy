@@ -1,0 +1,43 @@
+kind: ZarfPackageConfig
+metadata:
+  name: cicdecoy
+  description: "CI/CDecoy — Deception as Code platform for Kubernetes"
+  version: "0.2.0"
+  architecture: amd64
+
+components:
+  - name: cicdecoy
+    required: true
+    description: "Full CICDecoy platform deployment"
+    charts:
+      - name: cicdecoy
+        localPath: platform/helm/cicdecoy
+        namespace: cicdecoy
+        version: "0.2.0"
+        valuesFiles:
+          - platform/helm/cicdecoy/values.yaml
+    images:
+      # ── CICDecoy platform images (built by release workflow) ──
+      - ghcr.io/csquare-d/cicdecoy-operator:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-ssh:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-http-decoy:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-telemetry:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-inference:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-cti-pipeline:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-dashboard:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-siem-forwarder:0.2.0
+      - ghcr.io/csquare-d/cicdecoy-fidelity:0.2.0
+      # ── NATS (sub-chart dependency) ───────────────────────────
+      - nats:2.11-alpine
+      - natsio/nats-box:0.19.3
+      # ── TimescaleDB ──────────────────────────────────────────
+      - timescale/timescaledb:2.17.2-pg16
+      # ── Tier 3 — Ollama local LLM ───────────────────────────
+      - ollama/ollama:0.4.7
+      - curlimages/curl:8.11.1
+      # ── Security — Falco sidekick ───────────────────────────
+      - falcosecurity/falcosidekick:2.29.0
+    manifests:
+      - name: cicdecoy-crds
+        files:
+          - platform/helm/cicdecoy/crds/decoys.cicdecoy.io.yaml

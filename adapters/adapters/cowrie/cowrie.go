@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -86,7 +87,7 @@ func (a *CowrieAdapter) Start(ctx context.Context, events chan<- schema.Event) e
 	// Seek to end — only process new events.
 	// On first deploy you might want to process the full file;
 	// add a --backfill flag for that.
-	f.Seek(0, os.SEEK_END)
+	f.Seek(0, io.SeekEnd)
 
 	scanner := bufio.NewScanner(f)
 	for {

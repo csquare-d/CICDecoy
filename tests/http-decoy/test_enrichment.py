@@ -192,7 +192,7 @@ class TestInjectionDetection:
         assert "xss" in tags
 
     def test_xss_onerror(self):
-        tags = self.classifier.detect_injection('<img src=x onerror=alert(1)>')
+        tags = self.classifier.detect_injection("<img src=x onerror=alert(1)>")
         assert "xss" in tags
 
     def test_path_traversal_detected(self):
@@ -224,9 +224,7 @@ class TestInjectionDetection:
         assert len(tags) == 0
 
     def test_multiple_injections_detected(self):
-        tags = self.classifier.detect_injection(
-            "' OR 1=1 -- <script>alert(1)</script> ../etc/passwd"
-        )
+        tags = self.classifier.detect_injection("' OR 1=1 -- <script>alert(1)</script> ../etc/passwd")
         assert "sqli" in tags
         assert "xss" in tags
         assert "path-traversal" in tags
@@ -286,7 +284,8 @@ class TestCombinedClassification:
 
     def test_classify_with_scanner_ua(self):
         result = self.classifier.classify(
-            "GET", "/robots.txt",
+            "GET",
+            "/robots.txt",
             {"User-Agent": "sqlmap/1.7"},
         )
         assert result["tool_signature"] == "sqlmap"
@@ -294,7 +293,8 @@ class TestCombinedClassification:
 
     def test_classify_with_injection_in_query(self):
         result = self.classifier.classify(
-            "GET", "/api/v1/search",
+            "GET",
+            "/api/v1/search",
             {},
             query="q=' OR 1=1 --",
         )
@@ -303,7 +303,8 @@ class TestCombinedClassification:
 
     def test_classify_combines_tags(self):
         result = self.classifier.classify(
-            "PUT", "/.env",
+            "PUT",
+            "/.env",
             {"User-Agent": "curl/8.0"},
         )
         assert "config-exposure" in result["tags"]
@@ -312,7 +313,8 @@ class TestCombinedClassification:
 
     def test_classify_normal_request_is_info(self):
         result = self.classifier.classify(
-            "GET", "/about",
+            "GET",
+            "/about",
             {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120"},
         )
         assert result["severity"] == "info"
@@ -336,7 +338,8 @@ class TestEnrichmentEdgeCases:
 
         # When traversal appears in a query string, classify() surfaces it
         result = self.classifier.classify(
-            "GET", "/read",
+            "GET",
+            "/read",
             {},
             query="file=/../../../etc/passwd",
         )
