@@ -52,10 +52,11 @@ describe("DecoyFleet", () => {
 
   it("renders fleet overview stat cards", () => {
     render(<DecoyFleet sessions={SAMPLE_SESSIONS} stats={{}} />);
-    expect(screen.getByText("TOTAL DECOYS")).toBeInTheDocument();
-    expect(screen.getByText("ACTIVE")).toBeInTheDocument();
-    expect(screen.getByText("OFFLINE")).toBeInTheDocument();
-    expect(screen.getByText("BY TIER")).toBeInTheDocument();
+    // StatCard labels use CSS textTransform: uppercase — DOM text is in original case
+    expect(screen.getByText("Total Decoys")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    expect(screen.getByText("By Tier")).toBeInTheDocument();
   });
 
   it("renders filter buttons", () => {
@@ -129,7 +130,8 @@ describe("DecoyFleet", () => {
 
   // ── Empty states ──────────────────────────────────
   it("shows empty state when no sessions provided", () => {
-    render(<DecoyFleet sessions={null} stats={{}} />);
+    // sessions={null} triggers skeleton loading state; pass empty sessions to get the empty state
+    render(<DecoyFleet sessions={{ sessions: [] }} stats={{}} />);
     expect(screen.getByText("No decoys deployed")).toBeInTheDocument();
   });
 
@@ -155,13 +157,16 @@ describe("DecoyFleet", () => {
     render(<DecoyFleet sessions={SAMPLE_SESSIONS} stats={{}} />);
     expect(screen.getByText("T1 BEACON")).toBeInTheDocument();
     expect(screen.getByText("T2 SCRIPTED")).toBeInTheDocument();
-    expect(screen.getByText("T3 ADAPTIVE")).toBeInTheDocument();
+    // Tier 3 label is "DECEPTION ENV" in the current component
+    expect(screen.getByText("T3 DECEPTION ENV")).toBeInTheDocument();
   });
 
   it("renders StatusIndicator for each decoy", () => {
     render(<DecoyFleet sessions={SAMPLE_SESSIONS} stats={{}} />);
-    const onlines = screen.getAllByText("ONLINE");
-    expect(onlines.length).toBe(3);
+    // DecoyCard renders status as "active", "stale", or "offline" (lowercase)
+    // All test sessions have recent last_activity, so they should be "active"
+    const actives = screen.getAllByText("active");
+    expect(actives.length).toBe(3);
   });
 
   it("renders type badges on decoy cards", () => {

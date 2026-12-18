@@ -54,7 +54,7 @@ describe("MitreHeatmap", () => {
   it("shows tooltip with technique name on hover", () => {
     render(<MitreHeatmap techniques={SAMPLE_TECHNIQUES} />);
     const cell = screen.getByText("T1059").closest("div");
-    fireEvent.mouseEnter(cell);
+    fireEvent.mouseMove(cell, { clientX: 100, clientY: 100 });
     expect(screen.getByText("Command and Scripting Interpreter")).toBeInTheDocument();
   });
 

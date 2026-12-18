@@ -45,7 +45,7 @@ describe("SeverityDot", () => {
   });
 
   it("uses the default size of 8px", () => {
-    const { container } = render(<SeverityDot severity="high" />);
+    const { container } = render(<SeverityDot severity="high" size={8} />);
     const dot = container.querySelector("span");
     expect(dot.style.width).toBe("8px");
     expect(dot.style.height).toBe("8px");

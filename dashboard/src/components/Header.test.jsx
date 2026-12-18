@@ -33,7 +33,8 @@ describe("Header", () => {
     expect(screen.getByText("Sessions")).toBeInTheDocument();
     expect(screen.getByText("Intelligence")).toBeInTheDocument();
     expect(screen.getByText("Honeytokens")).toBeInTheDocument();
-    expect(screen.getByText("Decoy Fleet")).toBeInTheDocument();
+    // The nav label is "Fleet" in the current component
+    expect(screen.getByText("Fleet")).toBeInTheDocument();
   });
 
   it("renders nav links as anchors pointing to correct routes", () => {
@@ -42,7 +43,7 @@ describe("Header", () => {
     const sessions = screen.getByText("Sessions").closest("a");
     const intel = screen.getByText("Intelligence").closest("a");
     const honeytokens = screen.getByText("Honeytokens").closest("a");
-    const fleet = screen.getByText("Decoy Fleet").closest("a");
+    const fleet = screen.getByText("Fleet").closest("a");
 
     expect(overview).toHaveAttribute("href", "/");
     expect(sessions).toHaveAttribute("href", "/sessions");
@@ -53,30 +54,34 @@ describe("Header", () => {
 
   it("renders Inject, x10, and Session action buttons", () => {
     renderHeader();
-    expect(screen.getByText("Inject")).toBeInTheDocument();
-    expect(screen.getByText("x10")).toBeInTheDocument();
-    expect(screen.getByText("Session")).toBeInTheDocument();
+    // Actions are in a dropdown — open it first
+    fireEvent.click(screen.getByText("Actions"));
+    expect(screen.getByText("Inject event")).toBeInTheDocument();
+    expect(screen.getByText("Inject x10")).toBeInTheDocument();
+    expect(screen.getByText("Inject session")).toBeInTheDocument();
   });
 
   it("calls injectTestEvent when Inject button is clicked", async () => {
     const { injectTestEvent } = await import("../api/client");
     renderHeader();
-    fireEvent.click(screen.getByText("Inject"));
+    fireEvent.click(screen.getByText("Actions"));
+    fireEvent.click(screen.getByText("Inject event"));
     expect(injectTestEvent).toHaveBeenCalled();
   });
 
   it("calls injectTestSession when Session button is clicked", async () => {
     const { injectTestSession } = await import("../api/client");
     renderHeader();
-    fireEvent.click(screen.getByText("Session"));
+    fireEvent.click(screen.getByText("Actions"));
+    fireEvent.click(screen.getByText("Inject session"));
     expect(injectTestSession).toHaveBeenCalled();
   });
 
   it("renders status dots for SSE, NATS, and DB", () => {
     const { container } = renderHeader();
-    // 3 status dots (8px round spans)
+    // 3 status dots — 7px round spans inside the status area
     const dots = Array.from(container.querySelectorAll("span")).filter(
-      (el) => el.style.width === "8px" && el.style.borderRadius === "50%",
+      (el) => el.style.width === "7px" && el.style.borderRadius === "50%",
     );
     expect(dots.length).toBe(3);
   });

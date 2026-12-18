@@ -131,7 +131,7 @@ jobs:
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: "1.26"
+          go-version: "1.26.12"
           cache-dependency-path: ${{ matrix.module }}/go.mod
 
       - name: Verify dependency checksums
@@ -161,6 +161,7 @@ jobs:
         run: CGO_ENABLED=0 go build -o ${{ matrix.binary }} .
 
       - name: Run govulncheck
+
         working-directory: ${{ matrix.module }}
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -174,7 +175,7 @@ jobs:
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: "1.26"
+          go-version: "1.26.12"
 
       - name: Verify dependency checksums
         working-directory: adapters
@@ -203,6 +204,7 @@ jobs:
         run: CGO_ENABLED=0 go build ./...
 
       - name: Run govulncheck
+
         working-directory: adapters
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -222,7 +224,7 @@ jobs:
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version: "1.26"
+          go-version: "1.26.12"
           cache-dependency-path: ${{ matrix.module }}/go.mod
 
       - name: Verify dependency checksums
@@ -234,6 +236,7 @@ jobs:
         run: go test ./... -v -count=1 -coverprofile=coverage.out
 
       - name: Run govulncheck
+
         working-directory: ${{ matrix.module }}
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest

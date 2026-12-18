@@ -60,7 +60,7 @@ describe("App", () => {
     expect(screen.getAllByText("Overview").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Sessions/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Intelligence").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Decoy Fleet").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Fleet").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders the Footer", () => {
@@ -85,8 +85,11 @@ describe("App", () => {
     expect(screen.getByText("Source Geography")).toBeInTheDocument();
   });
 
-  it("renders DecoyFleet page on /fleet route", () => {
+  it("renders DecoyFleet page on /fleet route", async () => {
     renderApp("/fleet");
+    // Initial render shows skeleton; after data loads "DECOY FLEET" title appears
+    // Wait for the section title to appear after async data resolves
+    await screen.findByText(/DECOY FLEET/);
     expect(screen.getAllByText(/DECOY FLEET/).length).toBeGreaterThanOrEqual(1);
   });
 });

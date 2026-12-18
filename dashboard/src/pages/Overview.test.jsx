@@ -36,10 +36,12 @@ describe("Overview", () => {
   });
 
   it("renders fallback dashes when stats is null", () => {
-    renderWithRouter(<Overview stats={null} />);
-    // StatCards with null/undefined values show "--"
-    const dashes = screen.getAllByText("--");
-    expect(dashes.length).toBeGreaterThanOrEqual(5);
+    // When stats is null, the component renders SkeletonCards (loading placeholders)
+    // rather than StatCards with "--" values
+    const { container } = renderWithRouter(<Overview stats={null} />);
+    // SkeletonCards are rendered as aria-hidden loading placeholders
+    const skeletons = container.querySelectorAll("[aria-hidden='true']");
+    expect(skeletons.length).toBeGreaterThanOrEqual(5);
   });
 
   it("renders the LIVE EVENT FEED panel", () => {
