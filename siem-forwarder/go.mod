@@ -3,7 +3,7 @@ module github.com/cicdecoy/siem-forwarder
 go 1.26.12
 
 require (
-	github.com/nats-io/nats.go v1.52.0
+	github.com/nats-io/nats.go v1.56.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 )
