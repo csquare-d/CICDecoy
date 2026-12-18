@@ -192,7 +192,7 @@ OUTPUT:"""
         """
         profile = self.profiles.get(profile_name)
         if profile is None:
-            logger.warning("Profile %r not found, using defaults", profile_name)
+            logger.warning("Profile %r not found, using defaults", _sanitize_prompt_field(profile_name, 128))
             profile = {}
         system = profile.get("system", {})
         users = profile.get("users", [])

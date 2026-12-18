@@ -404,7 +404,9 @@ class InferenceService:
                 session_context=request.session_context,
             )
         except Exception as e:
-            logger.error("Prompt construction failed for profile %r: %s", request.profile, e)
+            logger.error(
+                "Prompt construction failed for profile %r: %s", _sanitize_label(request.profile), type(e).__name__
+            )
             return CommandResponse(
                 output=f"-bash: {request.command.split()[0] if request.command.split() else 'unknown'}: command not found",
                 cacheable=False,
