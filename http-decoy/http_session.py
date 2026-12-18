@@ -166,6 +166,7 @@ class SessionTracker:
             session["credentials_submitted"].append(
                 {
                     "username": username,
+                    # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
                     "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
                     "portal": portal,
                     "timestamp": datetime.now(UTC).isoformat(),

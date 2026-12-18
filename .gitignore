@@ -17,6 +17,11 @@ coverage.xml
 bin/
 dist/
 
+# Go build output
+adapters/adapter
+platform/cli/cli
+siem-forwarder/siem-forwarder
+
 # IDE files
 .vscode/
 .idea/
