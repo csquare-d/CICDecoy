@@ -203,6 +203,7 @@ async def phpmyadmin_login_submit(
         source_ip=get_source_ip(request),
         data={
             "username": pma_username,
+            # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
             "password_sha256": hashlib.sha256(pma_password.encode()).hexdigest(),
             "server": pma_serverchoice,
             "portal": "phpmyadmin",

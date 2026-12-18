@@ -338,12 +338,12 @@ class TestTemplateNetwork:
     def test_nslookup(self, engine, state, fs):
         result = engine.handle("nslookup example.com", state, fs)
         if result is not None:
-            assert "example.com" in result
+            assert "example.com" in result  # lgtm[py/incomplete-url-substring-sanitization]
 
     def test_dig(self, engine, state, fs):
         result = engine.handle("dig example.com", state, fs)
         if result is not None:
-            assert "example.com" in result or "DiG" in result
+            assert "example.com" in result or "DiG" in result  # lgtm[py/incomplete-url-substring-sanitization]
 
     def test_curl_url(self, engine, state, fs):
         result = engine.handle("curl http://example.com", state, fs)
