@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   python-lint:
@@ -22,7 +21,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install ruff
-        run: pip install ruff
+        run: pip install ruff==0.17.8
 
       - name: Lint Python code
         run: ruff check ssh-decoy/ cti/ dashboard/ inference/ http-decoy/ platform/operator/
@@ -44,12 +43,12 @@ jobs:
 
       - name: Install component dependencies
         run: |
-          pip install pyyaml asyncssh httpx nats-py asyncpg geoip2 pydantic
-          pip install fastapi uvicorn sse-starlette prometheus-client itsdangerous jinja2 python-multipart
+          pip install pyyaml==6.0.3 asyncssh==2.24.0 httpx==0.28.1 nats-py==2.15.0 asyncpg==0.31.0 geoip2==5.2.0 pydantic==2.13.4
+          pip install fastapi==0.138.0 uvicorn==0.49.0 sse-starlette==3.4.5 prometheus-client==0.25.0 itsdangerous==2.2.0 jinja2==3.1.6 python-multipart==0.0.32
 
       - name: Run dependency audit (tests)
         run: |
-          pip install pip-audit
+          pip install pip-audit==2.10.1
           pip-audit -r tests/requirements.txt
 
       - name: Run dependency audit (ssh-decoy)
@@ -82,7 +81,7 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: always()
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         with:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -150,7 +149,7 @@ jobs:
         run: go vet ./...
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
           version: v2.15.0
           working-directory: ${{ matrix.module }}
@@ -164,7 +163,7 @@ jobs:
 
         working-directory: ${{ matrix.module }}
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           govulncheck ./...
 
   go-build-adapters:
@@ -193,7 +192,7 @@ jobs:
         run: go vet ./...
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
           version: v2.15.0
           working-directory: adapters
@@ -207,7 +206,7 @@ jobs:
 
         working-directory: adapters
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           govulncheck ./...
 
   go-test:
@@ -239,7 +238,7 @@ jobs:
 
         working-directory: ${{ matrix.module }}
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           govulncheck ./...
 
       - name: Upload coverage report
@@ -323,6 +322,9 @@ jobs:
   secret-scan:
     name: Secret Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
@@ -345,6 +347,9 @@ jobs:
     name: Security Scan (${{ matrix.image }})
     needs: docker-build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:

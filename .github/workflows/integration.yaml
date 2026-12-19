@@ -38,7 +38,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install test tools
-        run: pip install asyncssh asyncpg nats-py
+        run: pip install asyncssh==2.24.0 asyncpg==0.31.0 nats-py==2.15.0
 
       - name: Build and start services
         env:

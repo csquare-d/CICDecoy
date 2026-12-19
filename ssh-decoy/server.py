@@ -530,6 +530,7 @@ class DecoySSHServer(asyncssh.SSHServer):
             {
                 "client_ip": self._client_ip,
                 "username": username,
+                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
                 "password_hash": hashlib.sha256(password.encode()).hexdigest(),
                 "accepted": result.accepted,
                 "reason": result.reason,

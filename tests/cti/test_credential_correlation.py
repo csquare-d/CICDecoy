@@ -136,6 +136,7 @@ class TestCredentialCorrelation:
     async def test_credential_match_detected(self, collector):
         """Auth event with matching canary credentials publishes a reuse event."""
         password = "s3cret"
+        # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
         pw_hash = hashlib.sha256(password.encode()).hexdigest()
 
         # Seed the collector with a canary credential

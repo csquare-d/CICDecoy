@@ -178,6 +178,15 @@ jobs:
       - name: Wait for decoy pod to be ready
         timeout-minutes: 3
         run: |
+          # Wait for the operator to reconcile the Decoy CR into a pod
+          echo "Waiting for decoy pod to appear..."
+          for i in $(seq 1 30); do
+            if kubectl get pod -l cicdecoy.io/decoy=test-decoy -n decoys-test 2>/dev/null | grep -q .; then
+              echo "Pod found after ${i}s"
+              break
+            fi
+            sleep 2
+          done
           kubectl wait --for=condition=ready --timeout=2m \
             pod -l cicdecoy.io/decoy=test-decoy -n decoys-test
 

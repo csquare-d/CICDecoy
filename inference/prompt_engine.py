@@ -45,19 +45,16 @@ def _sanitize_prompt_field(value: str, max_length: int = 4096) -> str:
     - Truncates to prevent context window abuse
     """
     if isinstance(value, bytes):
-        value = value.decode('utf-8', errors='replace')
+        value = value.decode("utf-8", errors="replace")
     elif not isinstance(value, str):
         value = str(value)
     # Truncate first to bound work
     value = value[:max_length]
     # Normalize Unicode to NFKC form (maps lookalike chars to ASCII equivalents)
-    value = unicodedata.normalize('NFKC', value)
+    value = unicodedata.normalize("NFKC", value)
     # Replace invisible Unicode characters with spaces so word boundaries
     # are preserved for injection pattern detection
-    value = re.sub(
-        r'[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u061c\ufeff\ufff9-\ufffb]',
-        ' ', value
-    )
+    value = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u061c\ufeff\ufff9-\ufffb]", " ", value)
     # Replace triple-dash separators (our prompt delimiter)
     value = value.replace("---", "___")
     # Neutralise injection patterns
@@ -131,15 +128,13 @@ OUTPUT:"""
 
     async def load_profiles(self):
         """Load all available DecoyProfile definitions."""
-        profiles_dir = os.environ.get(
-            "PROFILES_DIR", "/etc/cicdecoy/profiles"
-        )
+        profiles_dir = os.environ.get("PROFILES_DIR", "/etc/cicdecoy/profiles")
         if not os.path.isdir(profiles_dir):
             logger.warning(f"Profiles directory not found: {profiles_dir}")
             return
 
         for filename in os.listdir(profiles_dir):
-            if not re.match(r'^[a-zA-Z0-9_-]+\.json$', filename):
+            if not re.match(r"^[a-zA-Z0-9_-]+\.json$", filename):
                 if filename.endswith(".json"):
                     logger.warning("Skipping invalid profile filename: %s", filename)
                 continue
@@ -157,9 +152,7 @@ OUTPUT:"""
                     required_keys = {"system", "users"}
                     missing = required_keys - set(loaded.keys())
                     if missing:
-                        logger.warning(
-                            f"Profile {profile_name} missing keys: {missing}, skipping"
-                        )
+                        logger.warning(f"Profile {profile_name} missing keys: {missing}, skipping")
                         continue
                     self.profiles[profile_name] = loaded
                     logger.info(f"Loaded profile: {profile_name}")
@@ -167,9 +160,7 @@ OUTPUT:"""
                     logger.error(f"Failed to load profile {filename}: {e}")
 
         # Also load any prompt template overrides
-        prompts_dir = os.environ.get(
-            "PROMPTS_DIR", "/etc/cicdecoy/prompts"
-        )
+        prompts_dir = os.environ.get("PROMPTS_DIR", "/etc/cicdecoy/prompts")
         if os.path.isdir(prompts_dir):
             for filename in os.listdir(prompts_dir):
                 if filename.endswith(".txt"):
@@ -201,7 +192,7 @@ OUTPUT:"""
         """
         profile = self.profiles.get(profile_name)
         if profile is None:
-            logger.warning(f"Profile '{profile_name}' not found, using defaults")
+            logger.warning("Profile %r not found, using defaults", _sanitize_prompt_field(profile_name, 128))
             profile = {}
         system = profile.get("system", {})
         users = profile.get("users", [])
@@ -223,8 +214,8 @@ OUTPUT:"""
         packages = software.get("packages", [])
         sw_lines = []
         for pkg in packages:
-            name = _sanitize_prompt_field(str(pkg.get('name', '')), 128)
-            version = _sanitize_prompt_field(str(pkg.get('version', '')), 64)
+            name = _sanitize_prompt_field(str(pkg.get("name", "")), 128)
+            version = _sanitize_prompt_field(str(pkg.get("version", "")), 64)
             sw_lines.append(f"- {name} {version}")
         installed_software = "\n".join(sw_lines) if sw_lines else "Standard Ubuntu packages"
 
@@ -232,8 +223,8 @@ OUTPUT:"""
         services = software.get("services", [])
         svc_lines = []
         for svc in services:
-            svc_name = _sanitize_prompt_field(str(svc.get('name', '')), 128)
-            status = _sanitize_prompt_field(str(svc.get('status', 'active')), 32)
+            svc_name = _sanitize_prompt_field(str(svc.get("name", "")), 128)
+            status = _sanitize_prompt_field(str(svc.get("status", "active")), 32)
             port_str = f" (port {_sanitize_prompt_field(str(svc.get('port', '')), 16)})" if svc.get("port") else ""
             svc_lines.append(f"- {svc_name}: {status}{port_str}")
         running_services = "\n".join(svc_lines) if svc_lines else "sshd, cron"
@@ -241,10 +232,10 @@ OUTPUT:"""
         # Format user accounts
         user_lines = []
         for user in users:
-            uname = _sanitize_prompt_field(str(user.get('name', '')), 64)
-            fullname = _sanitize_prompt_field(str(user.get('fullName', '')), 128)
+            uname = _sanitize_prompt_field(str(user.get("name", "")), 64)
+            fullname = _sanitize_prompt_field(str(user.get("fullName", "")), 128)
             groups = ", ".join(_sanitize_prompt_field(str(g), 32) for g in user.get("groups", []))
-            shell = _sanitize_prompt_field(str(user.get('shell', '/bin/bash')), 64)
+            shell = _sanitize_prompt_field(str(user.get("shell", "/bin/bash")), 64)
             user_lines.append(f"- {uname} ({fullname}) groups=[{groups}] shell={shell}")
         user_accounts = "\n".join(user_lines)
 
@@ -287,10 +278,11 @@ OUTPUT:"""
             if _INJECTION_PATTERNS.search(cmd):
                 cmd = "[redacted]"
             sanitized_history.append(cmd)
-        history_str = "\n".join(
-            f"  {i+1}. {cmd}"
-            for i, cmd in enumerate(sanitized_history)
-        ) if sanitized_history else "  (no previous commands)"
+        history_str = (
+            "\n".join(f"  {i+1}. {cmd}" for i, cmd in enumerate(sanitized_history))
+            if sanitized_history
+            else "  (no previous commands)"
+        )
 
         # Format cwd contents from filesystem snapshot
         fs = session_context.filesystem_snapshot
@@ -300,25 +292,25 @@ OUTPUT:"""
             type_indicator = "d" if entry.get("type") == "dir" else "-"
             name = _sanitize_prompt_field(entry.get("name", ""), 256)
             owner = _sanitize_prompt_field(entry.get("owner", ""), 32)
-            cwd_str += (
-                f"  {type_indicator} {owner:<8} "
-                f"{entry.get('size', 0):>8}  {name}\n"
-            )
+            cwd_str += f"  {type_indicator} {owner:<8} " f"{entry.get('size', 0):>8}  {name}\n"
         if not cwd_str:
             cwd_str = "  (empty directory)"
 
         # Summarize env (only relevant vars, not the full set)
         env = session_context.env or {}
         relevant_keys = [
-            "PATH", "HOME", "USER", "PWD", "KUBECONFIG",
-            "AWS_DEFAULT_REGION", "AWS_PROFILE", "NODE_ENV",
-            "ANSIBLE_INVENTORY", "VAULT_ADDR",
+            "PATH",
+            "HOME",
+            "USER",
+            "PWD",
+            "KUBECONFIG",
+            "AWS_DEFAULT_REGION",
+            "AWS_PROFILE",
+            "NODE_ENV",
+            "ANSIBLE_INVENTORY",
+            "VAULT_ADDR",
         ]
-        env_summary = ", ".join(
-            f"{k}={_sanitize_prompt_field(v, 256)}"
-            for k, v in env.items()
-            if k in relevant_keys
-        )
+        env_summary = ", ".join(f"{k}={_sanitize_prompt_field(v, 256)}" for k, v in env.items() if k in relevant_keys)
 
         return self.USER_PROMPT_TEMPLATE.format(
             username=_sanitize_prompt_field(session_context.username, 64),

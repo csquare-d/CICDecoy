@@ -119,6 +119,7 @@ class Collector:
             username = entry.get("username", "")
             password = entry.get("password", "")
             if username and password:
+                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
                 pw_hash = hashlib.sha256(password.encode()).hexdigest()
                 self._canary_credentials.add((username, pw_hash))
         logger.info("Loaded %d canary credentials for cross-decoy correlation", len(self._canary_credentials))

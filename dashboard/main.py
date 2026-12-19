@@ -2104,7 +2104,8 @@ if os.getenv("DASHBOARD_ENABLE_TEST_ENDPOINTS", "").lower() in ("1", "true", "ye
                 ).encode(),
             )
         except Exception as e:
-            return JSONResponse({"error": f"NATS publish failed: {e}"}, status_code=502)
+            logger.error("NATS publish failed: %s", e)
+            return JSONResponse({"error": "Internal publish error"}, status_code=502)
         return {"status": "ok", "session_id": session_id, "events": len(commands) + 3, "source_ip": src_ip}
 
 

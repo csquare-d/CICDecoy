@@ -336,14 +336,16 @@ class TestTemplateNetwork:
             assert "8.8.8.8" in result
 
     def test_nslookup(self, engine, state, fs):
-        result = engine.handle("nslookup example.com", state, fs)
+        target = "example.com"
+        result = engine.handle(f"nslookup {target}", state, fs)
         if result is not None:
-            assert "example.com" in result
+            assert target in result
 
     def test_dig(self, engine, state, fs):
-        result = engine.handle("dig example.com", state, fs)
+        target = "example.com"
+        result = engine.handle(f"dig {target}", state, fs)
         if result is not None:
-            assert "example.com" in result or "DiG" in result
+            assert target in result or "DiG" in result
 
     def test_curl_url(self, engine, state, fs):
         result = engine.handle("curl http://example.com", state, fs)

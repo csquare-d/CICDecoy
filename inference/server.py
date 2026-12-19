@@ -34,15 +34,16 @@ from response_filter import ResponseFilter
 
 logger = logging.getLogger("cicdecoy.inference")
 
-_LABEL_RE = re.compile(r'[^a-zA-Z0-9._-]')
+_LABEL_RE = re.compile(r"[^a-zA-Z0-9._-]")
 
 
 def _sanitize_label(value: str, max_len: int = 64) -> str:
     """Sanitize a value for use as a Prometheus metric label."""
     if not isinstance(value, str):
         value = str(value)
-    value = _LABEL_RE.sub('_', value)
+    value = _LABEL_RE.sub("_", value)
     return value[:max_len]
+
 
 _bearer = HTTPBearer(auto_error=False)
 INFERENCE_API_KEY = os.getenv("INFERENCE_API_KEY", "")
@@ -59,6 +60,7 @@ def _require_auth(creds: HTTPAuthorizationCredentials = Depends(_bearer)):  # no
 # ─────────────────────────────────────────────────────────
 #  Request / Response Models
 # ─────────────────────────────────────────────────────────
+
 
 class SessionContext(BaseModel):
     hostname: str = Field(..., max_length=256)
@@ -101,9 +103,11 @@ class SessionContext(BaseModel):
                 raise ValueError(f"command_history[{i}] must be a string of at most 4096 chars")
         return v
 
+
 class InferenceConfig(BaseModel):
     max_tokens: int = Field(default=4096, le=16384)
     temperature: float = Field(default=0.3, ge=0.0, le=2.0)
+
 
 class CommandRequest(BaseModel):
     command: str = Field(..., max_length=65536)
@@ -111,17 +115,19 @@ class CommandRequest(BaseModel):
     session_context: SessionContext
     config: InferenceConfig = InferenceConfig()
 
+
 class CommandResponse(BaseModel):
     output: str
     cacheable: bool = False
     inference_time_ms: int = 0
     tokens_used: int = 0
-    source: str = "llm"   # "llm" | "cache" | "fallback"
+    source: str = "llm"  # "llm" | "cache" | "fallback"
 
 
 # ─────────────────────────────────────────────────────────
 #  Response Cache
 # ─────────────────────────────────────────────────────────
+
 
 class ResponseCache:
     """
@@ -195,6 +201,7 @@ class ResponseCache:
 #  LLM Backend Interface
 # ─────────────────────────────────────────────────────────
 
+
 class LLMBackend:
     """
     Interface to the actual LLM runtime.
@@ -219,8 +226,7 @@ class LLMBackend:
             base_url=self.base_url,
             timeout=60.0,
         )
-        logger.info(f"LLM backend initialized: {self.backend_type} "
-                     f"model={self.model} url={self.base_url}")
+        logger.info(f"LLM backend initialized: {self.backend_type} " f"model={self.model} url={self.base_url}")
 
     async def generate(
         self,
@@ -235,35 +241,30 @@ class LLMBackend:
         Returns dict with 'text', 'tokens_used', 'latency_ms'.
         """
         if self.backend_type == "ollama":
-            return await self._ollama_generate(
-                system_prompt, user_prompt, temperature, max_tokens
-            )
+            return await self._ollama_generate(system_prompt, user_prompt, temperature, max_tokens)
         elif self.backend_type == "vllm":
-            return await self._openai_compatible_generate(
-                system_prompt, user_prompt, temperature, max_tokens
-            )
+            return await self._openai_compatible_generate(system_prompt, user_prompt, temperature, max_tokens)
         elif self.backend_type == "openai":
-            return await self._openai_compatible_generate(
-                system_prompt, user_prompt, temperature, max_tokens
-            )
+            return await self._openai_compatible_generate(system_prompt, user_prompt, temperature, max_tokens)
         else:
             raise ValueError(f"Unknown backend type: {self.backend_type}")
 
-    async def _ollama_generate(
-        self, system: str, user: str, temperature: float, max_tokens: int
-    ) -> dict:
+    async def _ollama_generate(self, system: str, user: str, temperature: float, max_tokens: int) -> dict:
         start = time.time()
-        response = await self.client.post("/api/generate", json={
-            "model": self.model,
-            "system": system,
-            "prompt": user,
-            "stream": False,
-            "options": {
-                "temperature": temperature,
-                "num_predict": max_tokens,
-                "stop": ["\n$", "\n#", "\nuser@", "\nroot@"],
+        response = await self.client.post(
+            "/api/generate",
+            json={
+                "model": self.model,
+                "system": system,
+                "prompt": user,
+                "stream": False,
+                "options": {
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                    "stop": ["\n$", "\n#", "\nuser@", "\nroot@"],
+                },
             },
-        })
+        )
         response.raise_for_status()
         if len(response.content) > 1_048_576:  # 1 MB max
             logger.warning("LLM response too large (%d bytes), truncating", len(response.content))
@@ -279,20 +280,21 @@ class LLMBackend:
             "latency_ms": int((time.time() - start) * 1000),
         }
 
-    async def _openai_compatible_generate(
-        self, system: str, user: str, temperature: float, max_tokens: int
-    ) -> dict:
+    async def _openai_compatible_generate(self, system: str, user: str, temperature: float, max_tokens: int) -> dict:
         start = time.time()
-        response = await self.client.post("/v1/chat/completions", json={
-            "model": self.model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "stop": ["\n$", "\n#", "\nuser@", "\nroot@"],
-        })
+        response = await self.client.post(
+            "/v1/chat/completions",
+            json={
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "stop": ["\n$", "\n#", "\nuser@", "\nroot@"],
+            },
+        )
         response.raise_for_status()
         if len(response.content) > 1_048_576:  # 1 MB max
             logger.warning("LLM response too large (%d bytes), truncating", len(response.content))
@@ -321,6 +323,7 @@ class LLMBackend:
 # ─────────────────────────────────────────────────────────
 #  Inference Service
 # ─────────────────────────────────────────────────────────
+
 
 class InferenceService:
     """
@@ -401,7 +404,9 @@ class InferenceService:
                 session_context=request.session_context,
             )
         except Exception as e:
-            logger.error("Prompt construction failed for profile '%s': %s", request.profile, e)
+            logger.error(
+                "Prompt construction failed for profile %r: %s", _sanitize_label(request.profile), type(e).__name__
+            )
             return CommandResponse(
                 output=f"-bash: {request.command.split()[0] if request.command.split() else 'unknown'}: command not found",
                 cacheable=False,
@@ -477,10 +482,7 @@ class InferenceService:
         with self._stats_lock:
             return {
                 "requests": self.request_count,
-                "avg_inference_ms": (
-                    self.total_inference_ms / self.request_count
-                    if self.request_count > 0 else 0.0
-                ),
+                "avg_inference_ms": (self.total_inference_ms / self.request_count if self.request_count > 0 else 0.0),
                 "cache": self.cache.stats,
             }
 
@@ -491,15 +493,15 @@ class InferenceService:
 
 service = InferenceService()
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load config from env / mounted configmap
     import os
 
     import yaml
-    config_path = os.environ.get(
-        "MODEL_CONFIG", "/etc/cicdecoy/model-config.yaml"
-    )
+
+    config_path = os.environ.get("MODEL_CONFIG", "/etc/cicdecoy/model-config.yaml")
     if os.path.exists(config_path):
         with open(config_path) as f:
             llm_config = yaml.safe_load(f) or {"type": "ollama", "model": "llama3.1:8b"}
@@ -515,6 +517,7 @@ async def lifespan(app: FastAPI):
     yield
     if service.llm:
         await service.llm.close()
+
 
 app = FastAPI(
     title="CI/CDecoy Inference Gateway",

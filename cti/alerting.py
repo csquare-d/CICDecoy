@@ -282,10 +282,10 @@ class AlertForwarder:
     # ── Type detection ───────────────────────────────────────────────
 
     def _detect_type(self) -> str:
-        url = self.webhook_url.lower()
-        if "hooks.slack.com" in url:
+        hostname = urlparse(self.webhook_url).hostname or ""
+        if hostname == "hooks.slack.com" or hostname.endswith(".hooks.slack.com"):
             return "slack"
-        if "outlook.office.com/webhook" in url or ".webhook.office.com" in url:
+        if hostname.endswith(".office.com") or hostname.endswith(".webhook.office.com"):
             return "teams"
         if self.pagerduty_key:
             return "pagerduty"

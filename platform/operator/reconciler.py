@@ -423,9 +423,9 @@ def reconcile_decoy(spec, name, namespace, labels, status, patch, **_):
                     else:
                         raise
             except Exception as e:
-                logger.error("Failed to create credentials secret for %s: %s", name, e)
+                logger.error("Failed to create credentials secret for %s: %s", name, type(e).__name__)
                 patch.status["phase"] = "Error"
-                patch.status["message"] = f"Secret creation failed: {e}"
+                patch.status["message"] = "Secret creation failed"
                 return
 
         # Apply deployment

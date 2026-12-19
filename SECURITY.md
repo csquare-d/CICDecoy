@@ -6,9 +6,10 @@ CI/CDecoy is a deception and honeypot framework. By design, it exposes fake serv
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x (pre-release) | Yes |
+| 0.2.x   | Yes       |
+| 0.1.x   | No        |
 
-As a pre-release project, security fixes are applied to the latest development branch only.
+Security fixes are applied to the latest release branch only. Users on older versions should upgrade to receive patches.
 
 ## What Counts as a Vulnerability
 
