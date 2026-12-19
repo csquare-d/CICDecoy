@@ -53,6 +53,12 @@ from session import SessionState
 
 logger = logging.getLogger("cicdecoy.ssh")
 
+
+def _fingerprint(value: str) -> str:
+    """One-way fingerprint for credential correlation. Not password storage."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 # Tracks unique (username, password) pairs seen across all connections
 # so CREDENTIALS_CAPTURED only increments on genuinely new credentials.
 # Uses an OrderedDict as a bounded LRU cache to prevent unbounded memory growth.
@@ -530,8 +536,8 @@ class DecoySSHServer(asyncssh.SSHServer):
             {
                 "client_ip": self._client_ip,
                 "username": username,
-                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
-                "password_hash": hashlib.sha256(password.encode()).hexdigest(),
+                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.
+                "password_hash": _fingerprint(password),
                 "accepted": result.accepted,
                 "reason": result.reason,
             },

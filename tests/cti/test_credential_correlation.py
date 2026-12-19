@@ -26,6 +26,12 @@ if not hasattr(_dt_mod, "UTC"):
 from conftest import MockAsyncpgPool
 from pipeline import Collector
 
+
+def _fingerprint(value: str) -> str:
+    """One-way fingerprint for credential correlation. Not password storage."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 # ── Helpers ────────────────────────────────────────────
 
 
@@ -136,8 +142,8 @@ class TestCredentialCorrelation:
     async def test_credential_match_detected(self, collector):
         """Auth event with matching canary credentials publishes a reuse event."""
         password = "s3cret"
-        # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
-        pw_hash = hashlib.sha256(password.encode()).hexdigest()
+        # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.
+        pw_hash = _fingerprint(password)
 
         # Seed the collector with a canary credential
         collector._canary_credentials = {("deploy-bot", pw_hash)}

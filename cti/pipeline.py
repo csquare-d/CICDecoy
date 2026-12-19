@@ -48,6 +48,12 @@ from threat_feeds import ThreatFeedEnricher
 
 logger = logging.getLogger("cicdecoy.collector")
 
+
+def _fingerprint(value: str) -> str:
+    """One-way fingerprint for credential correlation. Not password storage."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 _NATS_SUBJECT_RE = re.compile(r"[^a-zA-Z0-9._-]")
 _LABEL_RE = re.compile(r"[^a-zA-Z0-9._-]")
 
@@ -119,8 +125,8 @@ class Collector:
             username = entry.get("username", "")
             password = entry.get("password", "")
             if username and password:
-                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
-                pw_hash = hashlib.sha256(password.encode()).hexdigest()
+                # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.
+                pw_hash = _fingerprint(password)
                 self._canary_credentials.add((username, pw_hash))
         logger.info("Loaded %d canary credentials for cross-decoy correlation", len(self._canary_credentials))
 

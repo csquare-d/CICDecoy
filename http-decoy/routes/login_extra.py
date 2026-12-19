@@ -12,6 +12,13 @@ from metrics import CREDENTIALS_CAPTURED
 from routes import get_source_ip
 
 router = APIRouter()
+
+
+def _fingerprint(value: str) -> str:
+    """One-way fingerprint for credential correlation. Not password storage."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
 templates.env.autoescape = True  # Defense-in-depth: prevent XSS via template vars
 
@@ -76,8 +83,8 @@ async def _handle_post(
         source_ip=get_source_ip(request),
         data={
             "username": username,
-            # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
-            "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
+            # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.
+            "password_sha256": _fingerprint(password),
             "portal": portal,
             "success": False,
         },

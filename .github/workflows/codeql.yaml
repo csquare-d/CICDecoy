@@ -20,15 +20,16 @@ on:
     # Every Monday at 06:00 UTC — picks up new CodeQL query packs
     - cron: "0 6 * * 1"
 
-permissions:
-  actions: read            # required for workflow run telemetry
-  security-events: write   # required to upload SARIF results
-  contents: read           # required to check out the repository
+permissions: {}
 
 jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
+    permissions:
+      actions: read            # required for workflow run telemetry
+      security-events: write   # required to upload SARIF results
+      contents: read           # required to check out the repository
     strategy:
       fail-fast: false
       matrix:
