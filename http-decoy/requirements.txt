@@ -1,7 +1,7 @@
 # images/http-decoy/requirements.txt
 # Core HTTP decoy dependencies
 
-fastapi~=0.138.0
+fastapi~=0.168.3
 uvicorn[standard]~=0.49.0
 sse-starlette~=3.4.5
 nats-py~=2.15.0
