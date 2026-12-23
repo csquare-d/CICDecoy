@@ -56,7 +56,7 @@ logger = logging.getLogger("cicdecoy.ssh")
 
 def _fingerprint(value: str) -> str:
     """One-way fingerprint for credential correlation. Not password storage."""
-    return hashlib.sha256(value.encode()).hexdigest()  # codeql[py/weak-sensitive-data-hashing]
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
 # Tracks unique (username, password) pairs seen across all connections

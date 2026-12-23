@@ -1,0 +1,15 @@
+# CodeQL configuration for CI/CDecoy
+#
+# CI/CDecoy is a honeypot platform. Attacker-submitted credentials are
+# SHA-256 fingerprinted for cross-decoy correlation (detecting when the
+# same password appears on multiple honeypots). This is NOT password
+# storage — bcrypt/argon2 would be counterproductive since we need
+# deterministic, fast hashes for matching across services.
+#
+# The py/weak-sensitive-data-hashing query flags SHA-256 on password-
+# tainted data, which is correct for real applications but a false
+# positive for honeypot credential fingerprinting.
+
+query-filters:
+  - exclude:
+      id: py/weak-sensitive-data-hashing
