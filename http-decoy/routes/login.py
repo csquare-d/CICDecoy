@@ -16,7 +16,7 @@ router = APIRouter()
 
 def _fingerprint(value: str) -> str:
     """One-way fingerprint for credential correlation. Not password storage."""
-    return hashlib.sha256(value.encode()).hexdigest()
+    return hashlib.sha256(value.encode()).hexdigest()  # codeql[py/weak-sensitive-data-hashing]
 
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
