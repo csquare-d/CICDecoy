@@ -1,0 +1,6 @@
+apiVersion: v2
+name: pypitrap
+description: PyPITrap PyPI registry honeypot with optional CI/CDecoy adapter sidecar
+type: application
+version: 0.1.0
+appVersion: "latest"

@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: cowrie/cowrie
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports:
+    - name: ssh
+      port: 2222
+      targetPort: 2222
+      protocol: TCP
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+adapter:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-adapter
+    tag: latest
+  natsUrl: nats://nats.cicdecoy:4222
+  decoyName: ""
+  decoyTier: 2
+  backfill: false
+
+config: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

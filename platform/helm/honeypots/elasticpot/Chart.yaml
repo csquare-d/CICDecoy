@@ -1,0 +1,6 @@
+apiVersion: v2
+name: elasticpot
+description: Helm chart for Elasticpot Elasticsearch honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: rdpy
+description: Helm chart for RDPY RDP honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"

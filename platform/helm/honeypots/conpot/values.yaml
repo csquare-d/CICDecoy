@@ -1,0 +1,54 @@
+replicaCount: 1
+
+image:
+  repository: honeynet/conpot
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports:
+    - name: s7comm
+      port: 10201
+      targetPort: 10201
+      protocol: TCP
+    - name: modbus
+      port: 502
+      targetPort: 502
+      protocol: TCP
+    - name: bacnet
+      port: 47808
+      targetPort: 47808
+      protocol: UDP
+    - name: enip
+      port: 5020
+      targetPort: 5020
+      protocol: TCP
+    - name: http
+      port: 8800
+      targetPort: 8800
+      protocol: TCP
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+adapter:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-adapter
+    tag: latest
+  natsUrl: nats://nats.cicdecoy:4222
+  decoyName: ""
+  decoyTier: 2
+  backfill: false
+
+config: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

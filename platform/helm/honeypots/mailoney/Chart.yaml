@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mailoney
+description: Helm chart for Mailoney SMTP honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"

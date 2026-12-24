@@ -1,0 +1,6 @@
+apiVersion: v2
+name: honeydb
+description: Helm chart for HoneyDB generic TCP/UDP honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"

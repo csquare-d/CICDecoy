@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: golang
+  tag: "1.22"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+adapter:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-adapter
+    tag: latest
+  natsUrl: nats://nats.cicdecoy:4222
+  decoyName: ""
+  decoyTier: 2
+  backfill: false
+
+config: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

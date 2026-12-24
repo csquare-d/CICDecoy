@@ -1,0 +1,82 @@
+replicaCount: 1
+
+image:
+  repository: johnnykv/heralding
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22
+      protocol: TCP
+    - name: ftp
+      port: 21
+      targetPort: 21
+      protocol: TCP
+    - name: telnet
+      port: 23
+      targetPort: 23
+      protocol: TCP
+    - name: smtp
+      port: 25
+      targetPort: 25
+      protocol: TCP
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+    - name: pop3
+      port: 110
+      targetPort: 110
+      protocol: TCP
+    - name: imap
+      port: 143
+      targetPort: 143
+      protocol: TCP
+    - name: imaps
+      port: 993
+      targetPort: 993
+      protocol: TCP
+    - name: pop3s
+      port: 995
+      targetPort: 995
+      protocol: TCP
+    - name: socks5
+      port: 1080
+      targetPort: 1080
+      protocol: TCP
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      protocol: TCP
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+adapter:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-adapter
+    tag: latest
+  natsUrl: nats://nats.cicdecoy:4222
+  decoyName: ""
+  decoyTier: 2
+  backfill: false
+
+config: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

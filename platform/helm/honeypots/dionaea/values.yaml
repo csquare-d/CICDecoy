@@ -1,0 +1,58 @@
+replicaCount: 1
+
+image:
+  repository: dinotools/dionaea
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  ports:
+    - name: smb
+      port: 445
+      targetPort: 445
+      protocol: TCP
+    - name: ftp
+      port: 21
+      targetPort: 21
+      protocol: TCP
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      protocol: TCP
+    - name: mssql
+      port: 1433
+      targetPort: 1433
+      protocol: TCP
+    - name: sip
+      port: 5060
+      targetPort: 5060
+      protocol: TCP
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+adapter:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-adapter
+    tag: latest
+  natsUrl: nats://nats.cicdecoy:4222
+  decoyName: ""
+  decoyTier: 2
+  backfill: false
+
+config: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

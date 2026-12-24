@@ -1,0 +1,6 @@
+apiVersion: v2
+name: conpot
+description: Helm chart for Conpot ICS/SCADA honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"

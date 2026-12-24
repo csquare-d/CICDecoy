@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dionaea.fullname" . }}
+  labels:
+    {{- include "dionaea.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "dionaea.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "dionaea.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+      containers:
+        - name: dionaea
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            {{- range .Values.service.ports }}
+            - name: {{ .name }}
+              containerPort: {{ .targetPort }}
+              protocol: {{ .protocol }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: logs
+              mountPath: /var/lib/dionaea
+        {{- if .Values.adapter.enabled }}
+        - name: adapter
+          image: "{{ .Values.adapter.image.repository }}:{{ .Values.adapter.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ADAPTER_TYPE
+              value: "dionaea"
+            - name: ADAPTER_DECOY_NAME
+              value: {{ include "dionaea.decoyName" . }}
+            - name: ADAPTER_DECOY_TIER
+              value: "{{ .Values.adapter.decoyTier }}"
+            - name: NATS_URL
+              value: "{{ .Values.adapter.natsUrl }}"
+            - name: DIONAEA_BACKFILL
+              value: "{{ .Values.adapter.backfill }}"
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 32Mi
+          volumeMounts:
+            - name: logs
+              mountPath: /var/lib/dionaea
+              readOnly: true
+        {{- end }}
+      volumes:
+        - name: logs
+          emptyDir: {}

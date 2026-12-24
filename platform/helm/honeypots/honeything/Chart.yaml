@@ -1,0 +1,6 @@
+apiVersion: v2
+name: honeything
+description: HoneyThing TR-069 honeypot with optional CI/CDecoy adapter sidecar
+type: application
+version: 0.1.0
+appVersion: "latest"

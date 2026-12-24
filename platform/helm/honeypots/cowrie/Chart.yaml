@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cowrie
+description: Helm chart for Cowrie SSH/Telnet honeypot with optional CI/CDecoy adapter
+type: application
+version: 0.1.0
+appVersion: "latest"
