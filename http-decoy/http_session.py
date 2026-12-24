@@ -24,6 +24,12 @@ except ImportError:
     CREDENTIALS_STORED = None
     SESSION_DURATION = None  # Tests may not have metrics available
 
+
+def _fingerprint(value: str) -> str:
+    """One-way fingerprint for credential correlation. Not password storage."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 COOKIE_NAME = "_sess"
 COOKIE_MAX_AGE = 86400  # 24 hours
 # Worst case: MAX_SESSIONS (10,000) × 1,000 credentials/session
@@ -166,8 +172,8 @@ class SessionTracker:
             session["credentials_submitted"].append(
                 {
                     "username": username,
-                    # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.  # noqa: S324
-                    "password_sha256": hashlib.sha256(password.encode()).hexdigest(),
+                    # Intentional: SHA-256 for honeypot credential fingerprinting, not password storage.
+                    "password_sha256": _fingerprint(password),
                     "portal": portal,
                     "timestamp": datetime.now(UTC).isoformat(),
                 }
