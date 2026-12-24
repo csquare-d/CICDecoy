@@ -1,0 +1,145 @@
+# CI/CDecoy -- Third-Party Honeypot Adapters Overlay
+#
+# Spins up external honeypots (Cowrie, Dionaea, Conpot) alongside the
+# CI/CDecoy stack with sidecar adapters that translate events into the
+# common schema and publish to NATS.
+#
+# Usage:
+#   docker compose -f docker-compose.yaml -f docker-compose.adapters.yaml \
+#     --profile adapters up --build
+#
+# Or shorthand (if your shell supports it):
+#   docker compose -f docker-compose.yaml -f docker-compose.adapters.yaml \
+#     --profile adapters up -d --build
+#
+# Test:
+#   ./scripts/test-adapters.sh
+
+services:
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #  Cowrie SSH/Telnet Honeypot + Adapter
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  cowrie-honeypot:
+    image: cowrie/cowrie:latest
+    ports:
+      - "2223:2222"
+    volumes:
+      - cowrie-logs:/cowrie/cowrie-git/var/log/cowrie/
+    environment:
+      COWRIE_OUTPUT_JSON: "true"
+    profiles: [adapters]
+
+  cowrie-adapter:
+    build:
+      context: ./adapters
+      dockerfile: Dockerfile
+    environment:
+      ADAPTER_TYPE: cowrie
+      COWRIE_LOG_PATH: /var/log/cowrie/cowrie.json
+      ADAPTER_DECOY_NAME: cowrie-external-01
+      ADAPTER_DECOY_TIER: "2"
+      NATS_URL: nats://nats:4222
+      COWRIE_BACKFILL: "true"
+    volumes:
+      - cowrie-logs:/var/log/cowrie/
+    depends_on:
+      cowrie-honeypot:
+        condition: service_started
+      nats:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    profiles: [adapters]
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #  Dionaea Multi-Protocol Honeypot + Adapter
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  dionaea-honeypot:
+    image: dinotools/dionaea:latest
+    platform: linux/amd64
+    ports:
+      - "8445:445"
+      - "8023:21"
+      - "8889:80"
+    volumes:
+      - dionaea-logs:/opt/dionaea/var/log/
+    profiles: [adapters]
+
+  dionaea-adapter:
+    build:
+      context: ./adapters
+      dockerfile: Dockerfile
+    environment:
+      ADAPTER_TYPE: dionaea
+      DIONAEA_LOG_PATH: /var/log/dionaea/dionaea.json
+      ADAPTER_DECOY_NAME: dionaea-smb-01
+      ADAPTER_DECOY_TIER: "2"
+      NATS_URL: nats://nats:4222
+      DIONAEA_BACKFILL: "true"
+    volumes:
+      - dionaea-logs:/var/log/dionaea/
+    depends_on:
+      dionaea-honeypot:
+        condition: service_started
+      nats:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    profiles: [adapters]
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #  Conpot ICS/SCADA Honeypot
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  #
+  # Conpot emulates industrial control system protocols (Modbus, BACnet,
+  # S7comm, IPMI). No adapter yet -- this service provides raw protocol
+  # endpoints for manual testing and future adapter development.
+
+  conpot-honeypot:
+    image: honeynet/conpot:latest
+    platform: linux/amd64
+    ports:
+      - "10201:10201"
+      - "10202:502"
+      - "47808:47808/udp"
+      - "5020:5020"
+      - "8800:8800"
+      - "2121:2121"
+      - "16100:16100/udp"
+      - "6230:6230"
+    volumes:
+      - conpot-logs:/var/log/conpot/
+    profiles: [adapters]
+
+  conpot-adapter:
+    build:
+      context: ./adapters
+      dockerfile: Dockerfile
+    environment:
+      ADAPTER_TYPE: conpot
+      CONPOT_LOG_PATH: /var/log/conpot/conpot.log
+      ADAPTER_DECOY_NAME: conpot-ics-01
+      ADAPTER_DECOY_TIER: "3"
+      NATS_URL: nats://nats:4222
+      CONPOT_BACKFILL: "true"
+    volumes:
+      - conpot-logs:/var/log/conpot/
+    depends_on:
+      conpot-honeypot:
+        condition: service_started
+      nats:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    profiles: [adapters]
+
+volumes:
+  cowrie-logs:
+  dionaea-logs:
+  conpot-logs:

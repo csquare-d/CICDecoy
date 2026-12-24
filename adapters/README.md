@@ -57,11 +57,33 @@ whether the event came from a native CI/CDecoy decoy or a third-party honeypot.
 
 ## Available Adapters
 
-| Adapter  | Source           | Protocols                | Status  |
-|----------|-----------------|--------------------------|---------|
-| Cowrie   | JSON log (tail)  | SSH, Telnet              | Draft   |
-| Dionaea  | JSON log (tail)  | SMB, HTTP, FTP, MySQL    | Draft   |
-| T-Pot    | Elasticsearch    | All T-Pot honeypots      | Reserved (planned v0.3.0) |
+| Adapter  | Source           | Protocols                    | Status     |
+|----------|-----------------|------------------------------|------------|
+| Cowrie   | JSON log (tail)  | SSH, Telnet                  | Production |
+| Dionaea  | JSON log (tail)  | SMB, HTTP, FTP, MySQL, SIP   | Production |
+| T-Pot    | Elasticsearch    | All T-Pot honeypots (15+)    | Production |
+
+## Quick Start
+
+Run the full CI/CDecoy stack with third-party honeypots using the adapters
+profile:
+
+```bash
+# Start the stack with Cowrie, Dionaea, and Conpot alongside CI/CDecoy
+docker compose -f docker-compose.yaml -f docker-compose.adapters.yaml \
+  --profile adapters up --build
+
+# In another terminal, run the integration test
+./scripts/test-adapters.sh
+```
+
+This deploys:
+- **Cowrie** (SSH honeypot on port 2223) with a sidecar adapter publishing to NATS
+- **Dionaea** (SMB/HTTP/FTP honeypot on ports 8445/8889/8021) with a sidecar adapter
+- **Conpot** (ICS/SCADA honeypot on ports 10201/10202/47808) for manual testing
+
+Events from all adapters flow through the same enrichment pipeline as native
+CI/CDecoy decoys: NATS -> CTI Collector -> TimescaleDB -> Dashboard.
 
 ## Event Flow
 

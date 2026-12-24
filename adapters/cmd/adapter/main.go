@@ -21,6 +21,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/cicdecoy/adapters/adapters/conpot"
 	"github.com/cicdecoy/adapters/adapters/cowrie"
 	"github.com/cicdecoy/adapters/adapters/dionaea"
 	"github.com/cicdecoy/adapters/adapters/tpot"
@@ -59,6 +60,13 @@ func main() {
 	case "dionaea":
 		a = dionaea.New(dionaea.Config{
 			LogPath: envOr("DIONAEA_LOG_PATH", "/var/lib/dionaea/dionaea.json"),
+		}, commonCfg, logger)
+
+	case "conpot":
+		a = conpot.New(conpot.Config{
+			LogPath:        envOr("CONPOT_LOG_PATH", "/var/log/conpot/conpot.log"),
+			CheckpointPath: envOr("CONPOT_CHECKPOINT_PATH", ""),
+			Backfill:       envOr("CONPOT_BACKFILL", "") == "true",
 		}, commonCfg, logger)
 
 	case "tpot":
