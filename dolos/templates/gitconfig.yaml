@@ -1,0 +1,55 @@
+name: gitconfig
+description: Realistic .gitconfig with user identity, aliases, and common settings
+content_type: filesystem
+output_path: "home/{{ user.username }}/.gitconfig"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic Git configuration files. Output raw gitconfig INI-style content only,
+  exactly as it would appear in ~/.gitconfig. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic ~/.gitconfig file for {{ user.username }}
+  {% if user.full_name %}({{ user.full_name }}){% endif %} who works as a {{ user.role }} at
+  {{ profile.organization.name }} ({{ profile.organization.domain }}).
+
+  Primary language: {{ profile.infrastructure.primary_language }}
+  CI/CD: {{ profile.infrastructure.ci_cd }}
+
+  Requirements:
+  - [user] section with name and email (use {{ user.full_name | default(user.username) }} and
+    {{ user.username }}@{{ profile.organization.domain }})
+  - [core] section with editor (vim or code), autocrlf, pager settings
+  - [alias] section with 5-10 common git aliases (co = checkout, br = branch, ci = commit,
+    st = status, lg = log --oneline --graph, etc.)
+  - [pull] section with rebase = true or false
+  - [push] section with default = current or simple
+  - [init] section with defaultBranch = main
+  - [credential] section with a credential helper appropriate to the OS (cache, store, or osxkeychain)
+  - [url] section with insteadOf rewrite for the organization's Git hosting
+    (e.g., gh: = https://github.com/{{ profile.organization.name | lower | replace(' ', '-') }}/)
+  - [diff] and [merge] tool settings
+  - Include [gpg] and [commit] gpgsign = true if the user role is senior/lead/staff
+  - Include a few blank lines between sections for readability
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw .gitconfig file content.
+
+validation:
+  min_lines: 20
+  max_lines: 60
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "[user]"
+    - "[alias]"
+    - "[core]"
+  format_check: ""

@@ -1,0 +1,68 @@
+# CI/CDecoy Dolos Profile: SRE Workstation
+#
+# Generic tech company SRE workstation. AWS-based infrastructure
+# with Kubernetes (EKS), PostgreSQL databases, and Python/Go
+# microservices. Represents a typical cloud-native operations
+# environment.
+
+organization:
+  name: Meridian Systems
+  domain: meridiansys.io
+  industry: cloud infrastructure
+  size: mid-market
+
+infrastructure:
+  cloud_provider: aws
+  region: us-east-1
+  kubernetes: true
+  ci_cd: github-actions
+  primary_language: python
+  database: postgresql
+
+users:
+  - username: jchen
+    role: site reliability engineer
+    sudo: true
+    full_name: Jamie Chen
+  - username: deploy
+    role: deployment service account
+    sudo: false
+  - username: mwilliams
+    role: backend engineer
+    sudo: false
+    full_name: Morgan Williams
+
+network:
+  internal_domain: internal.meridiansys.io
+  hosts:
+    - name: bastion-01
+      role: SSH bastion / jump host
+      ip: 10.0.1.10
+    - name: k8s-ctrl-01
+      role: Kubernetes control plane
+      ip: 10.0.2.10
+    - name: k8s-ctrl-02
+      role: Kubernetes control plane
+      ip: 10.0.2.11
+    - name: pg-primary
+      role: PostgreSQL primary
+      ip: 10.0.3.20
+    - name: pg-replica-01
+      role: PostgreSQL read replica
+      ip: 10.0.3.21
+    - name: redis-01
+      role: Redis cache cluster
+      ip: 10.0.4.10
+    - name: monitoring-01
+      role: Prometheus / Grafana stack
+      ip: 10.0.5.10
+    - name: vault-01
+      role: HashiCorp Vault
+      ip: 10.0.6.10
+
+content_directives:
+  - "Include references to recent incident response (database failover, pod crash loop)."
+  - "Show evidence of Terraform usage for infrastructure management."
+  - "Include kubectl commands interacting with namespaces: platform, api, monitoring."
+  - "Reference Datadog or Prometheus for observability."
+  - "Include occasional typos and command corrections (realistic human behavior)."

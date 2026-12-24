@@ -1,0 +1,66 @@
+name: env_file
+description: Realistic .env file with API keys, database URLs, and service credentials
+content_type: credential
+output_path: "home/{{ user.username }}/projects/{{ profile.organization.name | lower | replace(' ', '-') }}/.env"
+honeytoken: true
+honeytoken_type: api_token
+
+system_prompt: |
+  You generate realistic .env files for application projects. Output raw environment variable
+  assignments only, exactly as they would appear in a .env file. No markdown, no code fences,
+  no explanations.
+
+user_prompt: |
+  Generate a realistic .env file for a {{ profile.infrastructure.primary_language }} project at
+  {{ profile.organization.name }} ({{ profile.organization.industry }}).
+
+  Infrastructure:
+  - Database: {{ profile.infrastructure.database }}
+  - Cloud: {{ profile.infrastructure.cloud_provider }} ({{ profile.infrastructure.region }})
+  - Internal domain: {{ profile.network.internal_domain }}
+  {% if profile.infrastructure.kubernetes %}- Kubernetes enabled{% endif %}
+
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Include DATABASE_URL using {{ profile.infrastructure.database }} connection string format
+    pointing to an internal host IP from the list above
+  - Include REDIS_URL pointing to an internal host if one has a cache/redis role
+  - Include SECRET_KEY (a random 64-character hex string)
+  - Include API keys for 2-3 third-party services appropriate to {{ profile.organization.industry }}
+    (e.g., Stripe, SendGrid, Twilio, Datadog, Sentry, PagerDuty, Slack webhook)
+  - Each API key should use a realistic format (sk_live_ prefix for Stripe, SG. for SendGrid, etc.)
+  - Include AWS_ACCESS_KEY_ID (AKIA format, 20 chars) and AWS_SECRET_ACCESS_KEY (40 chars)
+  - Include internal service URLs using {{ profile.network.internal_domain }} hostnames
+  - Include APP_ENV=production or ENVIRONMENT=production
+  - Include LOG_LEVEL, PORT, and other common app settings
+  - Use comments (# lines) to group related variables
+  - Total of 20-40 variable assignments
+  - Use realistic values -- no placeholder text like "your-key-here"
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw .env file content.
+
+validation:
+  min_lines: 20
+  max_lines: 50
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+    - "your-key-here"
+    - "changeme"
+    - "EXAMPLE"
+  should_contain_any:
+    - "DATABASE_URL"
+    - "SECRET_KEY"
+    - "API"
+  format_check: ""

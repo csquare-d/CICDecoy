@@ -1,0 +1,69 @@
+name: bash_history
+description: Realistic .bash_history for a user persona with role-appropriate commands
+content_type: filesystem
+output_path: "home/{{ user.username }}/.bash_history"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic Linux shell command histories. Output raw shell commands only,
+  one per line, exactly as they would appear in a .bash_history file. No line numbers,
+  no timestamps, no markdown formatting, no explanations.
+
+user_prompt: |
+  Generate a realistic .bash_history file for a {{ user.role }} at {{ profile.organization.name }}
+  ({{ profile.organization.industry }}, {{ profile.organization.size }}).
+
+  The user's name is {{ user.username }} and they work with {{ profile.infrastructure.primary_language }}
+  on {{ profile.infrastructure.cloud_provider }} infrastructure in {{ profile.infrastructure.region }}.
+  They use {{ profile.infrastructure.ci_cd }} for CI/CD and {{ profile.infrastructure.database }} as the
+  primary database.
+  {% if profile.infrastructure.kubernetes %}They manage Kubernetes clusters and use kubectl regularly.{% endif %}
+
+  Internal domain: {{ profile.network.internal_domain }}
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Generate between 200 and 400 lines of shell commands
+  - Include SSH connections to the internal hosts listed above (ssh user@hostname)
+  - Include git operations (clone, pull, push, checkout, merge, log, diff, stash)
+  - Include Docker commands (docker build, run, ps, logs, exec, compose)
+  {% if profile.infrastructure.kubernetes %}- Include kubectl commands (get pods, logs, describe, apply, rollout, exec){% endif %}
+  - Include {{ profile.infrastructure.primary_language }}-specific tooling commands
+  - Include database CLI usage (psql, mysql, redis-cli, etc. for {{ profile.infrastructure.database }})
+  - Include common sysadmin commands (ls, cd, grep, find, tail, cat, vim, less, top, df, du)
+  - Include curl/wget calls to internal service URLs using {{ profile.network.internal_domain }}
+  - Include occasional typos and corrections (command not found, then corrected command)
+  - Include environment variable references ($HOME, $USER, project-specific vars)
+  - Mix commands realistically -- not grouped by type, but interleaved as in real work sessions
+  - Some commands should reference credential files (.aws/credentials, .env, .ssh/id_rsa)
+  - Include pip/npm/cargo install commands appropriate to the role
+  {% if user.sudo %}- Include occasional sudo commands{% endif %}
+
+  {% for directive in profile.content_directives %}
+  - {{ directive }}
+  {% endfor %}
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw commands, one per line.
+
+validation:
+  min_lines: 200
+  max_lines: 400
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "ssh "
+    - "git "
+    - "docker "
+  format_check: ""

@@ -1,0 +1,69 @@
+# CI/CDecoy Dolos Profile: Fintech Startup
+#
+# Early-stage fintech company processing payments via Stripe.
+# AWS EKS infrastructure, Python microservices, PostgreSQL,
+# and Redis. Fast-moving team with startup-typical tooling
+# and configuration patterns.
+
+organization:
+  name: PayGrid
+  domain: paygrid.dev
+  industry: fintech
+  size: startup
+
+infrastructure:
+  cloud_provider: aws
+  region: us-west-2
+  kubernetes: true
+  ci_cd: github-actions
+  primary_language: python
+  database: postgresql
+
+users:
+  - username: agarcia
+    role: full-stack engineer
+    sudo: true
+    full_name: Alex Garcia
+  - username: svc-deploy
+    role: CI/CD deployment bot
+    sudo: false
+  - username: lnguyen
+    role: backend engineer
+    sudo: false
+    full_name: Lisa Nguyen
+
+network:
+  internal_domain: corp.paygrid.dev
+  hosts:
+    - name: bastion
+      role: SSH bastion
+      ip: 10.10.0.5
+    - name: api-01
+      role: API gateway
+      ip: 10.10.1.10
+    - name: payments-01
+      role: Payment processing service
+      ip: 10.10.1.20
+    - name: pg-main
+      role: PostgreSQL primary (transactions)
+      ip: 10.10.2.10
+    - name: pg-analytics
+      role: PostgreSQL analytics replica
+      ip: 10.10.2.11
+    - name: redis-sessions
+      role: Redis session store
+      ip: 10.10.3.10
+    - name: redis-queue
+      role: Redis task queue (Celery)
+      ip: 10.10.3.11
+    - name: stripe-webhook
+      role: Stripe webhook receiver
+      ip: 10.10.4.10
+
+content_directives:
+  - "Include Stripe API key references (sk_test_ and sk_live_ prefixed, fake values)."
+  - "Show evidence of Celery task queue usage and worker management."
+  - "Include database migration commands (alembic, Django-style)."
+  - "Reference PCI DSS compliance concerns in comments or config."
+  - "Show interaction with Plaid, Stripe, and internal payment APIs."
+  - "Include docker-compose and local development workflow artifacts."

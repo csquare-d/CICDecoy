@@ -1,0 +1,66 @@
+name: docker_compose
+description: Realistic docker-compose.yaml for a plausible internal project
+content_type: filesystem
+output_path: "home/{{ user.username }}/projects/{{ profile.organization.name | lower | replace(' ', '-') }}/docker-compose.yaml"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic Docker Compose configuration files in YAML format. Output raw YAML content
+  only, exactly as it would appear in a docker-compose.yaml file. No markdown, no code fences,
+  no explanations.
+
+user_prompt: |
+  Generate a realistic docker-compose.yaml for an internal project at {{ profile.organization.name }}
+  ({{ profile.organization.industry }}).
+
+  Infrastructure:
+  - Primary language: {{ profile.infrastructure.primary_language }}
+  - Database: {{ profile.infrastructure.database }}
+  - Internal domain: {{ profile.network.internal_domain }}
+
+  Internal hosts for reference:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Use version: "3.8" or the services-only format
+  - Include 3-5 services appropriate for a {{ profile.infrastructure.primary_language }} web application:
+    - An application service (web/api) built from a local Dockerfile
+    - A {{ profile.infrastructure.database }} database service with volume mount
+    - A Redis or Memcached cache service
+    - A worker/celery/sidekiq background job service if appropriate
+    - An nginx reverse proxy or similar
+  - Use realistic image tags (not :latest for production-like configs)
+  - Include environment variables referencing internal hostnames and {{ profile.network.internal_domain }}
+  - Include volume mounts for data persistence and config files
+  - Include a named network (e.g., {{ profile.organization.name | lower | replace(' ', '-') }}-net)
+  - Include depends_on relationships between services
+  - Include healthcheck for the database service
+  - Include port mappings (but not all services should expose ports)
+  - Include resource limits (mem_limit, cpus) for at least one service
+  - Include restart: unless-stopped or restart: always policies
+  - Database environment should include realistic credentials (POSTGRES_PASSWORD, MYSQL_ROOT_PASSWORD, etc.)
+  - Application environment should reference database connection using internal service names
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw docker-compose.yaml YAML content.
+
+validation:
+  min_lines: 40
+  max_lines: 120
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "services:"
+    - "image:"
+    - "ports:"
+  format_check: yaml

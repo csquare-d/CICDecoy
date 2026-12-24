@@ -1,0 +1,59 @@
+name: crontab
+description: Realistic user crontab with scheduled maintenance and monitoring jobs
+content_type: filesystem
+output_path: "var/spool/cron/crontabs/{{ user.username }}"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic crontab files. Output raw crontab content only,
+  exactly as it would appear when running 'crontab -l'. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic crontab for {{ user.username }} ({{ user.role }}) at
+  {{ profile.organization.name }}.
+
+  Infrastructure:
+  - Database: {{ profile.infrastructure.database }}
+  - Cloud: {{ profile.infrastructure.cloud_provider }}
+  - Internal domain: {{ profile.network.internal_domain }}
+
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Include a SHELL=/bin/bash and PATH= header line
+  - Include a MAILTO={{ user.username }}@{{ profile.organization.domain }} line
+  - Generate 3-5 scheduled jobs with realistic cron expressions, such as:
+    - Database backup (pg_dump, mysqldump) to an S3 bucket or local path, running nightly
+    - Log rotation or cleanup of old files in /tmp or /var/log, running weekly
+    - Health check script that curls an internal service endpoint, running every 5 minutes
+    - Certificate renewal check or SSL expiry monitoring, running weekly
+    - Data sync or ETL job appropriate for the organization's industry, running hourly or daily
+  - Each job should have a descriptive comment line above it (# Nightly database backup, etc.)
+  - Use realistic paths (/opt/scripts/, /usr/local/bin/, ~/bin/)
+  - Redirect output to log files or /dev/null with 2>&1
+  - Use flock or a similar mechanism for at least one job to prevent overlap
+  {% if user.sudo %}- Include one job that uses sudo{% endif %}
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw crontab content.
+
+validation:
+  min_lines: 10
+  max_lines: 30
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "* *"
+    - "/bin/"
+  format_check: ""

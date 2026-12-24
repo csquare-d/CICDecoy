@@ -1,0 +1,68 @@
+name: bash_profile
+description: Realistic .bashrc/.bash_profile with aliases, PATH, PS1, and environment exports
+content_type: filesystem
+output_path: "home/{{ user.username }}/.bashrc"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic Bash shell profile files. Output raw shell script content only,
+  exactly as it would appear in ~/.bashrc. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic ~/.bashrc file for {{ user.username }} ({{ user.role }}) at
+  {{ profile.organization.name }}.
+
+  Infrastructure:
+  - Primary language: {{ profile.infrastructure.primary_language }}
+  - Cloud: {{ profile.infrastructure.cloud_provider }}
+  - Region: {{ profile.infrastructure.region }}
+  - Internal domain: {{ profile.network.internal_domain }}
+  {% if profile.infrastructure.kubernetes %}- Kubernetes enabled{% endif %}
+
+  Requirements:
+  - Start with standard bashrc boilerplate (check for interactive shell, source /etc/bashrc if exists)
+  - Include a customized PS1 prompt with username, hostname, current directory, and git branch
+  - Add PATH modifications for:
+    - ~/bin and ~/.local/bin
+    - Language-specific paths (e.g., ~/.cargo/bin, ~/go/bin, ~/.pyenv/bin, ~/.nvm, ~/.rbenv)
+    - /opt/scripts or /usr/local/bin
+  - Include 10-15 aliases:
+    - Navigation shortcuts (ll, la, .., ...)
+    - Git shortcuts (gs, gp, gl, gd, gc)
+    - Docker shortcuts (dps, dlog, dexec)
+    {% if profile.infrastructure.kubernetes %}- kubectl shortcuts (k, kgp, kl, kd, kctx, kns){% endif %}
+    - Project-specific shortcuts (e.g., alias deploy='ssh deploy@...')
+    - SSH aliases to internal hosts
+  - Export environment variables:
+    - EDITOR=vim or EDITOR=code
+    - Standard locale settings (LANG, LC_ALL)
+    - Cloud-specific vars (AWS_DEFAULT_REGION, AWS_PROFILE, GOOGLE_PROJECT, etc.)
+    - Application-specific vars (DATABASE_URL, REDIS_URL referencing internal infrastructure)
+    - ORG_NAME or COMPANY={{ profile.organization.name }}
+  - Include shell options (shopt -s histappend, cdspell, checkwinsize)
+  - Include HISTSIZE, HISTFILESIZE, HISTCONTROL settings
+  - Source completions for tools (kubectl, docker, aws, git)
+  - Include a function or two (e.g., mkcd, extract, docker-cleanup)
+  - Include comments grouping sections (# Aliases, # Environment, # Functions, etc.)
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw .bashrc file content.
+
+validation:
+  min_lines: 40
+  max_lines: 120
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "alias "
+    - "export "
+    - "PATH"
+  format_check: ""

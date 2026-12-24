@@ -1,0 +1,54 @@
+name: etc_hosts
+description: Realistic /etc/hosts file with internal hostname-to-IP mappings
+content_type: filesystem
+output_path: "etc/hosts"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic /etc/hosts files. Output raw hosts file content only,
+  exactly as it would appear in /etc/hosts. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic /etc/hosts file for a server at {{ profile.organization.name }}
+  ({{ profile.organization.industry }}).
+
+  Internal domain: {{ profile.network.internal_domain }}
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Start with the standard localhost entries:
+    127.0.0.1    localhost
+    ::1          localhost
+  - Include an entry for every internal host listed above, mapping IP to both short name
+    and FQDN (e.g., 10.0.1.5    db-primary    db-primary.{{ profile.network.internal_domain }})
+  - Group entries with comments (# Database servers, # Application servers, # Monitoring, etc.)
+  - Include 2-3 additional plausible internal hosts not in the list (e.g., ntp, ldap, dns)
+  - Include entries for internal services (registry.{{ profile.network.internal_domain }},
+    nexus.{{ profile.network.internal_domain }}, etc.)
+  - Use consistent IP addressing within plausible subnets (10.x.x.x or 172.16.x.x)
+  - Total of 15-30 host entries (not counting localhost)
+  - Align columns with tabs or spaces for readability
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw /etc/hosts file content.
+
+validation:
+  min_lines: 15
+  max_lines: 40
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "127.0.0.1"
+    - "localhost"
+  format_check: ""

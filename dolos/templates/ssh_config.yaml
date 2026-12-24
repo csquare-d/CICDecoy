@@ -1,0 +1,58 @@
+name: ssh_config
+description: Realistic .ssh/config with Host entries for internal infrastructure
+content_type: filesystem
+output_path: "home/{{ user.username }}/.ssh/config"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic SSH client configuration files. Output raw SSH config content only,
+  exactly as it would appear in ~/.ssh/config. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic ~/.ssh/config file for {{ user.username }} ({{ user.role }}) at
+  {{ profile.organization.name }}.
+
+  Internal domain: {{ profile.network.internal_domain }}
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Cloud provider: {{ profile.infrastructure.cloud_provider }}
+  Region: {{ profile.infrastructure.region }}
+
+  Requirements:
+  - Create a Host entry for each internal host listed above
+  - Include a "Host *" block at the top with sensible defaults (ServerAliveInterval, AddKeysToAgent, etc.)
+  - Use HostName with both short names and FQDN (hostname.{{ profile.network.internal_domain }})
+  - Include IdentityFile references (~/.ssh/id_ed25519 or ~/.ssh/id_rsa depending on host)
+  - Add ProxyJump entries for hosts that would logically be behind a bastion/jump host
+  - Include a bastion/jump host entry if one exists, or create a plausible one
+  - Add User directives matching {{ user.username }} or service-specific users (deploy, ubuntu, ec2-user)
+  - Include realistic comments (# Added for project X, # Bastion host, etc.)
+  - Include 1-2 wildcard Host entries for cloud instances (e.g., Host *.compute.amazonaws.com)
+  - Set appropriate Port values (22 for most, non-standard for some)
+  - Total of 8-15 Host entries
+  - Include ForwardAgent yes for some entries
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw SSH config file content.
+
+validation:
+  min_lines: 30
+  max_lines: 120
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+  should_contain_any:
+    - "Host "
+    - "HostName"
+    - "IdentityFile"
+  format_check: ""

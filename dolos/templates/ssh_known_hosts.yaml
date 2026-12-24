@@ -1,0 +1,54 @@
+name: ssh_known_hosts
+description: Realistic .ssh/known_hosts with key fingerprints for internal hosts
+content_type: filesystem
+output_path: "home/{{ user.username }}/.ssh/known_hosts"
+honeytoken: false
+honeytoken_type: ""
+
+system_prompt: |
+  You generate realistic SSH known_hosts files. Output raw known_hosts content only,
+  exactly as it would appear in ~/.ssh/known_hosts. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic ~/.ssh/known_hosts file for {{ user.username }} at
+  {{ profile.organization.name }}.
+
+  Internal domain: {{ profile.network.internal_domain }}
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Include an entry for every internal host listed above, using both IP and hostname formats
+  - Some entries should use the FQDN (hostname.{{ profile.network.internal_domain }})
+  - Some entries should combine hostname and IP on the same line (comma-separated)
+  - Use realistic key types: ssh-ed25519, ecdsa-sha2-nistp256, ssh-rsa
+  - Generate plausible base64-encoded public key data (68-400 characters of base64)
+  - Include a few entries for github.com, gitlab.com, and bitbucket.org
+  - Include 1-2 entries with [hostname]:port format for non-standard SSH ports
+  - Total of 15-30 entries
+  - Some entries should have hashed hostnames (|1|base64salt|base64hash format)
+  - Do not include any comments -- known_hosts files typically have none
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw known_hosts file content, one entry per line.
+
+validation:
+  min_lines: 15
+  max_lines: 30
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+    - "#"
+  should_contain_any:
+    - "ssh-ed25519"
+    - "ssh-rsa"
+    - "ecdsa-sha2"
+  format_check: ""

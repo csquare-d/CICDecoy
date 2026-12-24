@@ -1,0 +1,58 @@
+name: pgpass
+description: Realistic .pgpass file with PostgreSQL database credentials
+content_type: credential
+output_path: "home/{{ user.username }}/.pgpass"
+honeytoken: true
+honeytoken_type: database_dsn
+
+system_prompt: |
+  You generate realistic PostgreSQL .pgpass files. Output raw .pgpass content only,
+  exactly as it would appear in ~/.pgpass. No markdown, no code fences, no explanations.
+
+user_prompt: |
+  Generate a realistic ~/.pgpass file for {{ user.username }} ({{ user.role }}) at
+  {{ profile.organization.name }}.
+
+  Database: {{ profile.infrastructure.database }}
+  Internal domain: {{ profile.network.internal_domain }}
+  Internal hosts:
+  {% for host in profile.network.hosts %}
+  - {{ host.name }} ({{ host.role }}, {{ host.ip }})
+  {% endfor %}
+
+  Requirements:
+  - Use the .pgpass format: hostname:port:database:username:password
+  - Include 3-5 entries for different database instances:
+    - A primary production database using an internal host IP or FQDN from the list above
+    - A read replica or standby (same host or different internal host)
+    - A staging or development database
+    - A monitoring/metrics database (e.g., grafana, prometheus_tsdb)
+  - Use port 5432 for most entries, but include at least one non-standard port (5433, 5434)
+  - Database names should be realistic for a {{ profile.organization.industry }} company
+    (e.g., app_production, analytics, user_service, billing)
+  - Usernames should include {{ user.username }}, app_service, readonly, replication
+  - Passwords should be realistic random strings (16-24 characters, mixed alphanumeric + symbols)
+  - Include a comment at the top (# PostgreSQL password file - see man pgpass)
+  - Include a wildcard entry for localhost: localhost:*:*:{{ user.username }}:password
+
+  Do NOT include any reference to honeypot, decoy, fake, cicdecoy, or canary.
+  Do NOT prefix your response with explanations or "Here's".
+  Output ONLY the raw .pgpass file content.
+
+validation:
+  min_lines: 4
+  max_lines: 12
+  must_not_contain:
+    - "honeypot"
+    - "decoy"
+    - "cicdecoy"
+    - "canary"
+    - "As an AI"
+    - "Here's"
+    - "```"
+    - "changeme"
+    - "password123"
+  should_contain_any:
+    - ":5432:"
+    - ":*:"
+  format_check: ""
