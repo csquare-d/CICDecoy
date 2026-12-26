@@ -1,0 +1,63 @@
+# CI/CDecoy Dolos Profile: Government Agency
+#
+# Federal bureau with enterprise-scale IT infrastructure.
+# AWS GovCloud with FedRAMP compliance, CAC/PIV authentication,
+# and Oracle databases. Java-based applications behind
+# a strict boundary proxy.
+
+organization:
+  name: Bureau of Resource Management
+  domain: brm.gov
+  industry: government
+  size: enterprise
+
+infrastructure:
+  cloud_provider: aws-govcloud
+  region: us-gov-east-1
+  kubernetes: true
+  ci_cd: gitlab
+  primary_language: java
+  database: oracle
+
+users:
+  - username: mrichards
+    role: system administrator
+    sudo: true
+    full_name: Mark Richards
+  - username: ctaylor
+    role: policy analyst
+    sudo: false
+    full_name: Claire Taylor
+  - username: svc-gitlab
+    role: GitLab CI service account
+    sudo: false
+  - username: jnakamura
+    role: PKI administrator
+    sudo: true
+    full_name: Jun Nakamura
+
+network:
+  internal_domain: internal.brm.gov
+  hosts:
+    - name: sharepoint-intra
+      role: SharePoint intranet portal
+      ip: 10.200.1.10
+    - name: ldap-dc01
+      role: LDAP domain controller
+      ip: 10.200.0.10
+    - name: pki-ca
+      role: PKI certificate authority
+      ip: 10.200.0.20
+    - name: email-gateway
+      role: Email security gateway
+      ip: 10.200.2.10
+    - name: boundary-proxy
+      role: Boundary proxy / web gateway
+      ip: 10.200.0.5
+
+content_directives:
+  - "CAC/PIV authentication references in SSH and web configs."
+  - ".gov domain references throughout all artifacts."
+  - "FedRAMP compliance markers in cloud configurations."
+  - "FIPS 140-2 validated encryption references."
+  - "NIST SP 800-53 control family references in audit configs."

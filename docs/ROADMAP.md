@@ -334,13 +334,13 @@ These are larger efforts that significantly improve deception quality for skille
 - [x] **SFTP subsystem** — asyncssh SFTPServer backed by per-session virtual filesystem. Full stat/scandir/read/write/mkdir/rmdir/remove/rename with telemetry.
 - [x] **SCP protocol** — SCP binary protocol handler for upload and download. Files captured in virtual FS with telemetry. 10 MB cap.
 - [x] **SSH port forwarding** — accepts local (-L), remote (-R), and dynamic (-D) forwarding requests. Logs tunnel endpoints but black-holes traffic (no actual forwarding).
-- [ ] **SSH agent forwarding** — accept agent forwarding requests. Log forwarded key fingerprints.
-- [ ] **Script execution** — `bash script.sh`, `python script.py`, `chmod +x && ./script` should attempt to parse and execute commands within the script content. Even basic line-by-line execution would be a major improvement.
-- [ ] **Symlink support** — `ln -s` should create symlinks in the virtual filesystem. `ls -l` should show symlink indicators. Currently silently ignored.
+- [x] **SSH agent forwarding** — accept agent forwarding requests. Log forwarded key fingerprints.
+- [x] **Script execution** — `bash script.sh`, `python script.py`, `chmod +x && ./script` should attempt to parse and execute commands within the script content. Even basic line-by-line execution would be a major improvement.
+- [x] **Symlink support** — `ln -s` should create symlinks in the virtual filesystem. `ls -l` should show symlink indicators. Currently silently ignored.
 - [x] **Shell control flow** — `if/then/fi`, `for/do/done`, `while` loop support for one-liners. Iteration capped at 100. Supports `seq` expansion.
-- [ ] **Input redirection** — support `< file` (read from file) and `2>` (stderr redirect). Currently only `>` and `>>` work.
-- [ ] **Here-documents** — `cat << EOF ... EOF` should work. Common in attacker scripts.
-- [ ] **Arithmetic expansion** — `$((2+2))` should evaluate to `4`.
+- [x] **Input redirection** — support `< file` (read from file) and `2>` (stderr redirect). Currently only `>` and `>>` work.
+- [x] **Here-documents** — `cat << EOF ... EOF` should work. Common in attacker scripts.
+- [x] **Arithmetic expansion** — `$((2+2))` should evaluate to `4`.
 
 ### CTI Pipeline — Enrichment Expansion
 

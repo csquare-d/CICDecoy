@@ -1,0 +1,94 @@
+[
+  {
+    "name": "[PayGrid] Payment API P99 Latency > 2s",
+    "type": "metric alert",
+    "query": "percentile(last_10m):p99:trace.fastapi.request{env:production,service:paygrid-api,resource_name:post_/v1/payments} > 2",
+    "message": "Payment API P99 latency has exceeded 2 seconds.\n\nCurrent value: {{value}}s\n\nThis impacts merchant payment processing times. Check for:\n- Database connection pool exhaustion (dashboard: https://app.datadoghq.com/dashboard/pgd-db-connections)\n- Stripe API degradation (https://status.stripe.com)\n- Increased traffic patterns\n\n@slack-paygrid-oncall @pagerduty-paygrid-api-prod",
+    "tags": [
+      "service:paygrid-api",
+      "env:production",
+      "team:platform"
+    ],
+    "options": {
+      "thresholds": {
+        "critical": 2,
+        "warning": 1.5
+      },
+      "notify_no_data": false,
+      "renotify_interval": 300,
+      "escalation_message": "Payment latency still elevated after 5 minutes. Consider scaling up API pods.\n\n@slack-paygrid-engineering",
+      "include_tags": true,
+      "evaluation_delay": 60,
+      "new_group_delay": 60
+    },
+    "priority": 2
+  },
+  {
+    "name": "[PayGrid] Payment Error Rate > 5%",
+    "type": "metric alert",
+    "query": "sum(last_5m):sum:trace.fastapi.request.errors{env:production,service:paygrid-api,resource_name:post_/v1/payments}.as_count() / sum:trace.fastapi.request.hits{env:production,service:paygrid-api,resource_name:post_/v1/payments}.as_count() * 100 > 5",
+    "message": "Payment endpoint error rate has exceeded 5%.\n\nCurrent error rate: {{value}}%\n\nImmediate actions:\n1. Check Sentry for new exceptions: https://paygrid.sentry.io/issues/?project=paygrid-api\n2. Verify Stripe connectivity: check trace errors in APM\n3. Review recent deployments: `kubectl rollout history deployment/paygrid-api -n paygrid-prod`\n\nIf caused by a bad deploy, rollback:\n`kubectl rollout undo deployment/paygrid-api -n paygrid-prod`\n\n@slack-paygrid-oncall @pagerduty-paygrid-api-prod",
+    "tags": [
+      "service:paygrid-api",
+      "env:production",
+      "team:platform"
+    ],
+    "options": {
+      "thresholds": {
+        "critical": 5,
+        "warning": 2
+      },
+      "notify_no_data": false,
+      "renotify_interval": 120,
+      "include_tags": true,
+      "evaluation_delay": 60
+    },
+    "priority": 1
+  },
+  {
+    "name": "[PayGrid] Celery Queue Depth > 500",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:celery.queue.length{env:production,queue_name:payment-webhooks} > 500",
+    "message": "The payment-webhooks Celery queue has more than 500 pending tasks.\n\nThis usually means webhook delivery is backed up. Common causes:\n- Worker pods crashed or OOM-killed\n- Merchant webhook endpoints returning errors (slow/down)\n- Redis memory pressure\n\nCheck worker status:\n`kubectl get pods -n paygrid-prod -l app=paygrid-worker`\n`kubectl logs -n paygrid-prod -l app=paygrid-worker --tail=50`\n\nRedis memory:\nhttps://app.datadoghq.com/dashboard/pgd-redis-overview\n\n@slack-paygrid-oncall",
+    "tags": [
+      "service:paygrid-worker",
+      "env:production",
+      "team:platform"
+    ],
+    "options": {
+      "thresholds": {
+        "critical": 500,
+        "warning": 200
+      },
+      "notify_no_data": true,
+      "no_data_timeframe": 10,
+      "renotify_interval": 600,
+      "include_tags": true
+    },
+    "priority": 2
+  },
+  {
+    "name": "[PayGrid] RDS Connection Pool > 80% Utilized",
+    "type": "metric alert",
+    "query": "avg(last_10m):avg:aws.rds.database_connections{dbinstanceidentifier:paygrid-prod-primary} / 200 * 100 > 80",
+    "message": "RDS connection pool utilization is above 80% (max_connections=200).\n\nCurrent connections: ~{{value}}% of max\n\nThis can cause new API requests to fail with connection timeout errors.\n\nCheck:\n1. Are there long-running queries? `SELECT * FROM pg_stat_activity WHERE state = 'active' AND query_start < now() - interval '30 seconds';`\n2. Did we scale up API pods without adjusting pool size?\n3. Is there a connection leak? Check DB_POOL_SIZE in config (currently 20 per pod x 3 pods = 60 baseline)\n\nDashboard: https://app.datadoghq.com/dashboard/pgd-db-connections\nRDS Console: https://us-west-2.console.aws.amazon.com/rds/home?region=us-west-2#database:id=paygrid-prod-primary\n\n@slack-paygrid-oncall @pagerduty-paygrid-database",
+    "tags": [
+      "service:paygrid-api",
+      "env:production",
+      "team:platform",
+      "resource:rds"
+    ],
+    "options": {
+      "thresholds": {
+        "critical": 80,
+        "warning": 60
+      },
+      "notify_no_data": true,
+      "no_data_timeframe": 15,
+      "renotify_interval": 300,
+      "include_tags": true,
+      "evaluation_delay": 120
+    },
+    "priority": 2
+  }
+]

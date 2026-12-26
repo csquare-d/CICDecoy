@@ -1,0 +1,362 @@
+=== FILE: /home/mtorres/maintenance/network-topology.txt ===
+Precision Kinetics LLC - Network Topology
+Updated: 2026-10-15 by M. Torres
+=========================================
+
+                            INTERNET
+                               |
+                          [Spectrum Business]
+                          65.189.42.17/30
+                               |
+                    +---------------------+
+                    | SonicWall TZ470     |
+                    | 192.168.1.1         |
+                    | WAN: 65.189.42.17   |
+                    | LAN: 192.168.1.1    |
+                    | VLAN10: 192.168.2.1 |
+                    +---------------------+
+                        |            |
+           +------------+            +------------+
+           | Office LAN                Shop Floor |
+           | 192.168.1.0/24           VLAN 10     |
+           |                        192.168.2.0/24|
+           |                                      |
+     +-----+------+                   +-----------+
+     | Cisco       |                   | Cisco      |
+     | SG350-28P   |                   | SG250-10P  |
+     | 192.168.1.2 |                   | 192.168.2.1|
+     +-----+------+                   +-----+------+
+           |                                 |
+   +-------+-------+-------+          +-----+-----+-----+
+   |       |       |       |          |           |     |
+  Servers  WS    Laptops  WAP        CNC         CNC   CNC
+                                     Haas VF-2   Mazak Haas
+                                     .2.10       .2.11 .2.12
+
+SERVERS (192.168.1.x):
+  dc01          .10   Domain Controller / DNS / DHCP
+  fileserver    .20   File Server (CUI share)
+  erp           .30   JobBOSS ERP
+  backup-srv    .60   Veeam Backup
+  linux-jump    .100  Linux Jump Host (THIS MACHINE)
+
+WORKSTATIONS:
+  cam-ws-01     .50   Mastercam / SolidWorks (K. Hendricks)
+  cmm-pc        .51   Zeiss CMM (J. Liu)
+  mtorres-ws    .42   IT Admin (M. Torres)
+
+LAPTOPS:
+  treeves-lt    .41   Owner (T. Reeves)
+  dvasquez-lt   .35   Ops/FSO (D. Vasquez)
+
+SHOP FLOOR VLAN (192.168.2.x):
+  haas-vf2      .10   Haas VF-2 (3-axis mill)
+  mazak-qtn200  .11   Mazak QTN-200 (turning)
+  haas-st20     .12   Haas ST-20 (lathe)
+
+VPN:
+  SonicWall Global VPN Client
+  Pool: 192.168.3.0/24
+  Split tunnel: DISABLED (see POA&M AC-17)
+  Auth: AD credentials + TOTP
+
+=== FILE: /home/mtorres/maintenance/firewall-rules.txt ===
+Precision Kinetics LLC - SonicWall TZ470 Firewall Rules Summary
+Updated: 2026-11-22 by M. Torres
+SonicOS 7.0.1-5145
+================================================================
+
+RULE #  SRC ZONE      DST ZONE      SRC NET             DST NET             SERVICE         ACTION  LOG
+------  ----------    ----------    ------------------  ------------------  --------------  ------  ---
+1       VPN           LAN           192.168.3.0/24      192.168.1.0/24      Any             ALLOW   Yes
+2       VPN           LAN           192.168.3.0/24      192.168.1.0/24      RDP             DENY    Yes
+3       LAN           WAN           192.168.1.0/24      Any                 HTTPS (443)     ALLOW   No
+4       LAN           WAN           192.168.1.0/24      Any                 HTTP (80)       ALLOW   No
+5       LAN           WAN           192.168.1.0/24      Any                 DNS (53)        ALLOW   No
+6       LAN           WAN           192.168.1.10/32     Any                 SMTP (587)      ALLOW   Yes
+7       LAN           SHOPFLOOR     192.168.1.0/24      192.168.2.0/24      ICMP            ALLOW   No
+8       LAN           SHOPFLOOR     192.168.1.50/32     192.168.2.0/24      FTP (21)        ALLOW   Yes
+9       LAN           SHOPFLOOR     192.168.1.50/32     192.168.2.0/24      SSH (22)        ALLOW   Yes
+10      LAN           SHOPFLOOR     192.168.1.100/32    192.168.2.0/24      SSH (22)        ALLOW   Yes
+11      SHOPFLOOR     LAN           192.168.2.0/24      192.168.1.20/32     SMB (445)       ALLOW   Yes
+12      SHOPFLOOR     WAN           192.168.2.0/24      Any                 Any             DENY    Yes
+13      SHOPFLOOR     LAN           192.168.2.0/24      192.168.1.0/24      Any             DENY    Yes
+14      WAN           LAN           Any                 Any                 Any             DENY    Yes
+15      LAN           WAN           192.168.1.0/24      Any                 Any             DENY    Yes
+
+NOTES:
+- Rule 2: RDP over VPN explicitly blocked per STIG finding. Use SSH tunnel if needed.
+- Rule 8-9: cam-ws-01 needs FTP/SSH to push CNC programs to shop floor machines.
+- Rule 10: linux-jump SSH to shop floor for monitoring scripts.
+- Rule 11: CNC machines can read programs from fileserver CUI share (read-only SMB).
+- Rule 12: Shop floor has ZERO internet access. This is mandatory for ITAR compliance.
+- Rule 13: Shop floor cannot initiate connections to office LAN (exception: rule 11).
+
+NAT:
+- 1:1 NAT: None (no inbound services published)
+- Outbound NAT: PAT via WAN IP 65.189.42.17
+
+CONTENT FILTERING:
+- CrowdStrike Falcon proxy: enabled for LAN zone
+- Category blocks: Gambling, Adult, P2P, Anonymizers, Crypto Mining
+- SSL DPI: enabled (CA cert deployed via GPO)
+
+=== FILE: /home/mtorres/maintenance/vendor-contacts.txt ===
+Precision Kinetics LLC - Vendor & Partner Contacts
+Updated: 2026-12-01 by M. Torres
+====================================================
+
+PRIME CONTRACTORS
+-----------------
+Raytheon Missiles & Defense (GBU-39 SDB Program)
+  Contract: FA8650-25-C-1847
+  PM: Sarah Mitchell
+  Email: sarah.e.mitchell@rtx.com
+  Phone: (520) 794-8847
+  Contracts: David Park
+  Email: david.j.park@rtx.com
+  Phone: (520) 794-9201
+  Quality: Linda Fernandez
+  Email: linda.m.fernandez@rtx.com
+  Phone: (520) 794-8502
+
+L3Harris Technologies (GMLRS Program)
+  Contract: W31P4Q-26-C-0093
+  PM: Brian Kowalski
+  Email: brian.kowalski@l3harris.com
+  Phone: (256) 726-4201
+  Contracts: Amanda Chen
+  Email: amanda.chen@l3harris.com
+  Phone: (256) 726-4305
+  Quality: Robert Simmons
+  Email: robert.simmons@l3harris.com
+  Phone: (256) 726-4118
+
+IT / SECURITY VENDORS
+---------------------
+SonicWall Support
+  Account: SONIC-PK-2024-887
+  Support Case (open): SR-2026-11-44872 (firmware upgrade to 7.1.x)
+  TAC Phone: 1-888-793-2830
+  Partner: TechSolve IT (Huntsville)
+  Contact: Jason Webb
+  Email: jwebb@techsolveit.com
+  Phone: (256) 489-3301
+
+CrowdStrike Falcon
+  CID: 7f8a9b2c3d4e5f6071829a3b4c5d6e7f
+  TAM: Nicole Reeves
+  Email: nicole.reeves@crowdstrike.com
+  Phone: (512) 847-2201
+  License: Falcon Pro - 15 endpoints
+  Renewal: 2027-05-01
+
+Wasabi Technologies (S3-compatible backup)
+  Account: preckinetics-prod
+  Bucket: preckinetics-cui-backup
+  Region: us-east-1
+  Account Rep: Mark Davidson
+  Email: mdavidson@wasabi.com
+  Phone: (617) 848-8847
+
+Microsoft 365
+  Tenant: precisionkinetics.onmicrosoft.com
+  License: M365 Business Premium x 8
+  Partner: TechSolve IT (Huntsville)
+  Admin: mtorres@precisionkinetics.com
+
+TOOLING / CAD/CAM
+-----------------
+Mastercam Reseller
+  Reseller: CNC Software Solutions (Nashville)
+  Contact: Tyler Brooks
+  Email: tbrooks@cncsoftwaresolutions.com
+  Phone: (615) 332-8847
+  License: Mastercam Mill 3D - 1 seat
+  Maintenance Renewal: 2027-03-01
+
+Zeiss Industrial Quality Solutions
+  Service Contract: ZIQ-SVC-2024-44017
+  Service Engineer: Paul Nguyen
+  Email: paul.nguyen@zeiss.com
+  Phone: (248) 597-8847
+  Next PM Visit: 2027-03-15
+
+REGULATORY
+----------
+DCSA (Defense Counterintelligence and Security Agency)
+  Industrial Security Rep: Karen Whitfield
+  Email: karen.l.whitfield.civ@mail.mil
+  Phone: (256) 842-7201
+  Facility Clearance: FCL pending (Restricted rating)
+
+=== FILE: /home/mtorres/scripts/check-cnc-network.sh ===
+#!/bin/bash
+# check-cnc-network.sh - Monitor shop floor CNC machine connectivity
+# Author: M. Torres
+# Last modified: 2026-08-14
+# Runs every 15 minutes via cron
+
+LOGFILE="/var/log/cnc-status.log"
+ALERT_EMAIL="mtorres@precisionkinetics.com"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+
+declare -A MACHINES
+MACHINES=(
+    ["haas-vf2"]="192.168.2.10"
+    ["mazak-qtn200"]="192.168.2.11"
+    ["haas-st20"]="192.168.2.12"
+)
+
+FAILURES=0
+
+for NAME in "${!MACHINES[@]}"; do
+    IP="${MACHINES[$NAME]}"
+    if ping -c 2 -W 3 "$IP" > /dev/null 2>&1; then
+        echo "$TIMESTAMP OK $NAME ($IP) responding" >> "$LOGFILE"
+    else
+        echo "$TIMESTAMP FAIL $NAME ($IP) not responding" >> "$LOGFILE"
+        FAILURES=$((FAILURES + 1))
+    fi
+done
+
+if [ "$FAILURES" -gt 0 ]; then
+    echo "$TIMESTAMP WARNING: $FAILURES CNC machine(s) not responding" >> "$LOGFILE"
+    echo "CNC Network Alert: $FAILURES machine(s) not responding at $TIMESTAMP. Check $LOGFILE for details." | \
+        mail -s "[ALERT] CNC Machine Connectivity Failure" "$ALERT_EMAIL"
+fi
+
+=== FILE: /home/mtorres/scripts/export-ad-users.sh ===
+#!/bin/bash
+# export-ad-users.sh - Export AD user list to CSV for compliance reporting
+# Author: M. Torres
+# Last modified: 2026-09-10
+# Runs weekly (Sunday 06:00) via cron
+
+OUTDIR="/mnt/cui-share/Internal"
+OUTFILE="$OUTDIR/ad-user-export-$(date '+%Y%m%d').csv"
+LOGFILE="/var/log/ad-export.log"
+DC="dc01.precisionkinetics.local"
+BASE_DN="DC=precisionkinetics,DC=local"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+
+echo "$TIMESTAMP Starting AD user export" >> "$LOGFILE"
+
+echo "sAMAccountName,displayName,mail,memberOf,lastLogon,accountExpires,userAccountControl" > "$OUTFILE"
+
+ldapsearch -H ldap://"$DC" -b "OU=Users,$BASE_DN" \
+    -Y GSSAPI -Q \
+    "(objectClass=user)" \
+    sAMAccountName displayName mail memberOf lastLogon accountExpires userAccountControl 2>>"$LOGFILE" | \
+    awk '
+    BEGIN { OFS="," }
+    /^dn:/ { if (sam != "") print sam, dn_name, email, groups, lastlogon, expires, uac; sam=""; dn_name=""; email=""; groups=""; lastlogon=""; expires=""; uac="" }
+    /^sAMAccountName:/ { sam = $2 }
+    /^displayName:/ { $1=""; dn_name = substr($0,2) }
+    /^mail:/ { email = $2 }
+    /^memberOf:/ { if (groups != "") groups = groups "|" $2; else groups = $2 }
+    /^lastLogon:/ { lastlogon = $2 }
+    /^accountExpires:/ { expires = $2 }
+    /^userAccountControl:/ { uac = $2 }
+    END { if (sam != "") print sam, dn_name, email, groups, lastlogon, expires, uac }
+    ' >> "$OUTFILE"
+
+LINECOUNT=$(wc -l < "$OUTFILE")
+echo "$TIMESTAMP Export complete: $LINECOUNT records written to $OUTFILE" >> "$LOGFILE"
+
+# Keep only last 12 weekly exports
+find "$OUTDIR" -name "ad-user-export-*.csv" -mtime +84 -delete
+
+=== FILE: /home/mtorres/.config/rclone/rclone.conf ===
+[wasabi]
+type = s3
+provider = Wasabi
+access_key_id = WKBIA4TOZN7GJ9EXAMPLE
+secret_access_key = rT8kL2mN5pQ7wX9yA1bC3dF6gH0jK4sV8uEXAMPLE
+region = us-east-1
+endpoint = s3.us-east-1.wasabisys.com
+acl = private
+server_side_encryption = AES256
+
+=== FILE: /home/mtorres/scripts/backup-cui.sh ===
+#!/bin/bash
+# backup-cui.sh - Nightly CUI share backup to Wasabi S3
+# Author: M. Torres
+# Last modified: 2026-10-02
+# Runs nightly at 22:00 via cron
+
+RCLONE_CONFIG="/home/mtorres/.config/rclone/rclone.conf"
+SOURCE="/mnt/cui-share/"
+DEST="wasabi:preckinetics-cui-backup"
+LOGFILE="/var/log/backup-cui.log"
+ALERT_EMAIL="mtorres@precisionkinetics.com"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+
+echo "======================================" >> "$LOGFILE"
+echo "$TIMESTAMP Starting CUI backup" >> "$LOGFILE"
+
+/usr/bin/rclone sync "$SOURCE" "$DEST" \
+    --config "$RCLONE_CONFIG" \
+    --transfers 4 \
+    --checkers 8 \
+    --log-file "$LOGFILE" \
+    --log-level INFO \
+    --exclude "*.tmp" \
+    --exclude "~*" \
+    --bwlimit 10M \
+    --retries 3 \
+    --stats 30s
+
+EXIT_CODE=$?
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+
+if [ $EXIT_CODE -eq 0 ]; then
+    echo "$TIMESTAMP CUI backup completed successfully" >> "$LOGFILE"
+else
+    echo "$TIMESTAMP CUI backup FAILED with exit code $EXIT_CODE" >> "$LOGFILE"
+    echo "CUI Backup FAILED at $TIMESTAMP with exit code $EXIT_CODE. Check $LOGFILE for details." | \
+        mail -s "[CRITICAL] CUI Backup Failure" "$ALERT_EMAIL"
+fi
+
+=== FILE: /home/mtorres/crontab ===
+# Crontab for mtorres on linux-jump
+# Last modified: 2026-10-02
+SHELL=/bin/bash
+MAILTO=mtorres@precisionkinetics.com
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# CNC network monitoring - every 15 minutes
+*/15 * * * * /home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1
+
+# CrowdStrike sensor health check - hourly
+0 * * * * /usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor
+
+# Nightly CUI backup to Wasabi
+0 22 * * * /home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1
+
+# Weekly AD user export - Sunday at 06:00
+0 6 * * 0 /home/mtorres/scripts/export-ad-users.sh >> /var/log/ad-export.log 2>&1
+
+# Monthly log rotation check
+0 3 1 * * /usr/sbin/logrotate -f /etc/logrotate.conf >> /var/log/logrotate-manual.log 2>&1
+
+=== FILE: /home/dvasquez/compliance/visitor-log-2026-12.csv ===
+Date,Visitor Name,Company,Purpose,Escort,Badge Number,Time In,Time Out,Areas Accessed,Citizenship Verified,Notes
+2026-12-02,Sarah Mitchell,Raytheon Missiles & Defense,Quarterly Program Review - FA8650-25-C-1847,T. Reeves,V-1201,09:00,16:30,"Conference Room, Quality Lab",Yes,Reviewed FAI documentation and production schedule
+2026-12-02,Linda Fernandez,Raytheon Missiles & Defense,Quarterly Program Review - FA8650-25-C-1847,J. Liu,V-1202,09:00,15:00,"Conference Room, Quality Lab, Shop Floor",Yes,Source inspection of Lot 2026-087 housings
+2026-12-05,Jason Webb,TechSolve IT,SonicWall firmware assessment,M. Torres,V-1203,10:00,14:30,"Server Room, IT Office",Yes,Evaluated TZ470 upgrade path to 7.1.x. See SR-2026-11-44872
+2026-12-09,Karen Whitfield,DCSA,Annual security vulnerability assessment,D. Vasquez,V-1204,08:30,17:00,"All areas except shop floor CNC bays",Yes,"DCSA annual review. Reviewed SSP, POA&M items, physical security controls. Exit briefing with T. Reeves."
+2026-12-09,James Calloway,DCSA,Annual security vulnerability assessment,D. Vasquez,V-1205,08:30,17:00,"All areas except shop floor CNC bays",Yes,Supporting assessor for K. Whitfield
+2026-12-12,Tyler Brooks,CNC Software Solutions,Mastercam 2027 license renewal and upgrade planning,K. Hendricks,V-1206,13:00,15:30,"Engineering Office (cam-ws-01)",Yes,Discussed Mastercam 2027 migration. Quote sent to T. Reeves.
+2026-12-16,Paul Nguyen,Zeiss Industrial Quality Solutions,CMM preventive maintenance scheduling,J. Liu,V-1207,10:00,12:00,"Quality Lab",Yes,Scheduled March 2027 PM visit. Reviewed calibration certs.
+
+=== FILE: /home/dvasquez/compliance/training-tracker.csv ===
+Employee,Title,CUI Awareness Training,ITAR Awareness Training,Insider Threat Training,Cybersecurity Awareness,Phishing Simulation,Last Updated
+Tom Reeves,Owner/GM,2026-01-18,2026-01-18,2026-03-22,2026-06-15,2026-11-08,2026-12-01
+Diana Vasquez,Operations Manager/FSO,2026-01-15,2026-01-15,2026-03-20,2026-06-12,2026-11-08,2026-12-01
+Kyle Hendricks,Senior Machinist,2026-01-20,2026-01-20,2026-03-25,2026-06-18,2026-11-08,2026-12-01
+Jennifer Liu,Quality Engineer,2026-01-17,2026-01-17,2026-03-22,2026-06-14,2026-11-08,2026-12-01
+Marco Torres,IT Administrator,2026-01-15,2026-01-15,2026-03-20,2026-06-12,2026-11-08,2026-12-01
+Robert Caffey,Machinist,2026-02-05,2026-02-05,2026-03-28,2026-06-20,2026-11-08,2026-12-01
+Amy Stark,Admin Assistant,2026-02-08,2026-02-08,2026-04-01,2026-06-22,2026-11-08,2026-12-01
+Daniel Okafor,Machinist (Apprentice),2026-07-15,2026-07-15,2026-07-15,2026-07-15,2026-11-08,2026-12-01

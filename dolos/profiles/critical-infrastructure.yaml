@@ -1,0 +1,65 @@
+# CI/CDecoy Dolos Profile: Critical Infrastructure
+#
+# Regional power and water utility with on-premises SCADA/ICS
+# infrastructure. Air-gapped OT network with strict IT/OT
+# segregation, historian databases, and NERC CIP compliance.
+
+organization:
+  name: Pacific Power & Water
+  domain: pacpw.com
+  industry: critical_infrastructure
+  size: enterprise
+
+infrastructure:
+  cloud_provider: on-prem
+  region: us-west-1
+  kubernetes: false
+  ci_cd: jenkins
+  primary_language: python
+  database: historian-db
+
+users:
+  - username: ops-rgarcia
+    role: control room operator
+    sudo: false
+    full_name: Rosa Garcia
+  - username: eng-bharris
+    role: SCADA engineer
+    sudo: true
+    full_name: Brandon Harris
+  - username: net-jpetrov
+    role: IT/OT network administrator
+    sudo: true
+    full_name: Julia Petrov
+  - username: svc-historian
+    role: Historian data collection service
+    sudo: false
+
+network:
+  internal_domain: internal.pacpw.com
+  hosts:
+    - name: hmi-web-01
+      role: HMI web interface server
+      ip: 192.168.100.10
+    - name: historian-db
+      role: Process historian database
+      ip: 192.168.100.20
+    - name: plc-gateway
+      role: PLC communication gateway
+      ip: 192.168.100.30
+    - name: scada-server
+      role: SCADA master server
+      ip: 192.168.100.40
+    - name: ot-vpn-bridge
+      role: OT/IT VPN bridge
+      ip: 192.168.100.50
+    - name: corp-ad
+      role: Corporate Active Directory
+      ip: 10.10.0.10
+
+content_directives:
+  - "NERC CIP compliance references in access control configs."
+  - "Modbus/DNP3 protocol references in network configurations."
+  - "OT/IT network segregation with firewall rules."
+  - "SCADA system vendor references (Schneider, Siemens, ABB)."
+  - "Process control variable names (flow rates, pressure, voltage)."

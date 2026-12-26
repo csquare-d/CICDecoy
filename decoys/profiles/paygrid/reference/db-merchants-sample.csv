@@ -1,0 +1,16 @@
+id,name,email,stripe_account_id,plaid_item_id,status,business_type,website,created_at,updated_at
+a1f2d3e4-5b6c-7d8e-9f0a-1b2c3d4e5f6a,Ridgemont Property Group,billing@ridgemontpg.com,acct_1PkR3dLmN7qW2xYz,item_9kL2mN4pQ7rS1tUv,active,real_estate,https://ridgemontpg.com,2026-06-14 09:12:33,2026-11-02 14:38:21
+b2e3f4a5-6c7d-8e9f-0a1b-2c3d4e5f6a7b,Clearwater SaaS Inc,ap@clearwater-saas.io,acct_1PlS4eMoO8rX3yAb,item_2nM3oP5qR8sT4uWx,active,saas,https://clearwater-saas.io,2026-06-21 15:44:07,2026-12-01 10:22:15
+c3f4a5b6-7d8e-9f0a-1b2c-3d4e5f6a7b8c,Helix Dental Labs,invoices@helixdentallabs.com,acct_1PmT5fNpP9sY4zBc,,active,healthcare,https://helixdentallabs.com,2026-07-03 11:28:55,2026-11-18 09:15:42
+d4a5b6c7-8e9f-0a1b-2c3d-4e5f6a7b8c9d,Foxtail Coffee Roasters,finance@foxtailroasters.com,acct_1PnU6gOqQ0tZ5aCd,item_5pO6qR8sT1uV7wXy,active,food_beverage,https://foxtailroasters.com,2026-07-11 08:03:19,2026-12-10 16:45:33
+e5b6c7d8-9f0a-1b2c-3d4e-5f6a7b8c9d0e,Tandem Logistics LLC,ar@tandemlogistics.co,acct_1PoV7hPrR1uA6bDe,,active,logistics,https://tandemlogistics.co,2026-07-19 13:57:41,2026-12-15 11:30:08
+f6c7d8e9-0a1b-2c3d-4e5f-6a7b8c9d0e1f,BlueStar Tutoring,payments@bluestartutoring.com,acct_1PpW8iQsS2vB7cEf,item_8rQ9sT1uV4wX0yZa,active,education,https://bluestartutoring.com,2026-07-28 10:32:14,2026-12-12 08:19:57
+a7d8e9f0-1b2c-3d4e-5f6a-7b8c9d0e1f2a,Voss Architecture Studio,billing@vossarch.com,acct_1PqX9jRtT3wC8dFg,,active,professional_services,https://vossarch.com,2026-08-05 16:21:48,2026-11-29 13:44:26
+b8e9f0a1-2c3d-4e5f-6a7b-8c9d0e1f2a3b,Greenline EV Charging,accounts@greenline-ev.com,acct_1PrY0kSuU4xD9eGh,item_1tS2uV4wX7yZ3aBc,active,energy,https://greenline-ev.com,2026-08-12 09:08:36,2026-12-17 15:52:01
+c9f0a1b2-3d4e-5f6a-7b8c-9d0e1f2a3b4c,Meridian Cowork,hello@meridiancowork.com,acct_1PsZ1lTvV5yE0fHi,,active,coworking,https://meridiancowork.com,2026-08-20 14:45:22,2026-12-08 10:11:39
+d0a1b2c3-4e5f-6a7b-8c9d-0e1f2a3b4c5d,NovaPet Veterinary,billing@novapetvets.com,acct_1PtA2mUwW6zF1gIj,item_4vU5wX7yZ0aB2cDe,active,veterinary,https://novapetvets.com,2026-09-01 11:33:17,2026-12-14 09:28:44
+e1b2c3d4-5f6a-7b8c-9d0e-1f2a3b4c5d6e,Parkside Fitness Co,finance@parksidefitness.com,,,,fitness,,2026-09-15 17:22:08,2026-09-15 17:22:08
+f2c3d4e5-6a7b-8c9d-0e1f-2a3b4c5d6e7f,Atlas Digital Agency,ap@atlasdigital.dev,acct_1PvC4oWyY8bH3iKl,,active,agency,https://atlasdigital.dev,2026-09-22 08:14:53,2026-12-11 14:37:20
+a3d4e5f6-7b8c-9d0e-1f2a-3b4c5d6e7f8a,Summit Legal Partners,billing@summitlegal.law,acct_1PwD5pXzZ9cI4jLm,,suspended,legal,https://summitlegal.law,2026-10-04 12:09:31,2026-12-02 16:55:12
+b4e5f6a7-8c9d-0e1f-2a3b-4c5d6e7f8a9b,Brightloop Electronics,orders@brightloop.tech,acct_1PxE6qYaA0dJ5kNn,item_7xW8yZ0aB3cD5eFg,active,ecommerce,https://brightloop.tech,2026-10-18 15:41:29,2026-12-16 11:03:48
+c5f6a7b8-9d0e-1f2a-3b4c-5d6e7f8a9b0c,Driftwood Brewing Co,tap@driftwoodbrewing.com,acct_1PyF7rZbB1eK6lOo,,onboarding,food_beverage,https://driftwoodbrewing.com,2026-12-01 10:27:44,2026-12-18 09:16:55

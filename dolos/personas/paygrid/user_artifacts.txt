@@ -1,0 +1,421 @@
+=== FILE: /home/arivera/.bash_history ===
+cd projects/api
+git status
+git pull origin main
+git checkout -b feature/PG-251-idempotency-keys
+vim src/payments/idempotency.py
+python -m pytest tests/payments/test_idempotency.py -v
+git diff
+git add src/payments/idempotency.py tests/payments/test_idempotency.py
+git commit -m "feat(PG-251): add idempotency key support for payment intents"
+docker compose up -d postgres redis
+docker compose logs -f api
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "SELECT count(*) FROM transactions WHERE status='pending' AND created_at > now() - interval '1 hour';"
+psql -h localhost -U paygrid_dev -d paygrid_dev
+vim src/payments/processor.py
+python -m pytest tests/payments/ -v --tb=short
+git stash
+git pull origin main
+git stash pop
+vim src/models/transaction.py
+python -c "from src.models.transaction import Transaction; print(Transaction.__table__.columns.keys())"
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "\dt"
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "SELECT id, merchant_id, amount, currency, status FROM transactions ORDER BY created_at DESC LIMIT 20;"
+alembic revision --autogenerate -m "add idempotency_key column to transactions"
+alembic upgrade head
+python -m pytest tests/ -v -k "test_payment"
+vim src/api/routes/payments.py
+vim src/api/routes/webhooks.py
+grep -r "stripe.PaymentIntent" src/
+python -m pytest tests/api/test_payments.py -v
+git add -A
+git commit -m "feat(PG-251): wire idempotency keys through payment flow"
+git push origin feature/PG-251-idempotency-keys
+cd ..
+git clone git@github.com:paygrid/api.git api-review
+cd api-review
+git checkout feature/PG-268-merchant-onboarding-v2
+vim src/merchants/onboarding.py
+python -m pytest tests/merchants/test_onboarding.py -v
+cd ../api
+git log --oneline -10
+docker compose exec postgres psql -U paygrid_dev -d paygrid_dev -c "EXPLAIN ANALYZE SELECT * FROM transactions WHERE merchant_id='m_test_12345' AND created_at > '2026-12-01';"
+vim src/payments/refunds.py
+python -m pytest tests/payments/test_refunds.py -v
+docker compose down
+docker compose up -d
+curl -s http://localhost:8000/health | jq .
+curl -s -X POST http://localhost:8000/api/v1/payments -H "Content-Type: application/json" -d '{"amount": 1500, "currency": "usd", "merchant_id": "m_test_12345"}' | jq .
+vim tests/payments/test_processor.py
+python -m pytest tests/payments/test_processor.py::test_concurrent_payment_processing -v
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "SELECT status, count(*) FROM transactions GROUP BY status;"
+vim src/payments/validators.py
+python -m pytest tests/payments/test_validators.py -v
+git add src/payments/validators.py tests/payments/test_validators.py
+git commit -m "fix(PG-259): validate currency codes against ISO 4217"
+git push origin feature/PG-251-idempotency-keys
+less src/config/settings.py
+vim src/payments/stripe_client.py
+python -m pytest tests/payments/test_stripe_client.py -v
+docker compose logs api | tail -50
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "SELECT merchant_id, sum(amount)/100.0 as total_usd FROM transactions WHERE status='completed' AND created_at > '2026-12-01' GROUP BY merchant_id ORDER BY total_usd DESC LIMIT 10;"
+git log --oneline --graph -20
+vim src/workers/settlement.py
+python -m pytest tests/workers/test_settlement.py -v
+git status
+git diff src/workers/settlement.py
+git add src/workers/settlement.py tests/workers/test_settlement.py
+git commit -m "fix(PG-262): handle edge case in settlement batch processing"
+docker compose restart api worker
+curl -s http://localhost:8000/health | jq .
+vim src/api/middleware/auth.py
+grep -r "X-API-Key" src/
+python -m pytest tests/ -v --tb=short 2>&1 | tail -30
+git status
+git add .
+git commit -m "refactor: clean up auth middleware logging"
+git push origin feature/PG-251-idempotency-keys
+less requirements.txt
+pip install -r requirements.txt
+vim src/payments/ledger.py
+python -m pytest tests/payments/test_ledger.py -v -x
+psql -h localhost -U paygrid_dev -d paygrid_dev -c "SELECT * FROM ledger_entries WHERE transaction_id='txn_test_abc123' ORDER BY created_at;"
+git stash
+git checkout main
+git pull
+git checkout feature/PG-251-idempotency-keys
+git rebase main
+git stash pop
+python -m pytest tests/ -v
+git add -A
+git commit -m "feat(PG-251): add ledger reconciliation for idempotent retries"
+git push --force-with-lease origin feature/PG-251-idempotency-keys
+docker compose down
+history
+
+=== FILE: /home/arivera/.gitconfig ===
+[user]
+	name = Alex Rivera
+	email = alex@paygrid.dev
+	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1sT3uW5xY7
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true
+[core]
+	editor = vim
+	autocrlf = input
+[pull]
+	rebase = true
+[init]
+	defaultBranch = main
+[alias]
+	co = checkout
+	br = branch
+	ci = commit
+	st = status
+	lg = log --oneline --graph --decorate
+	last = log -1 HEAD
+[diff]
+	colorMoved = default
+[merge]
+	conflictstyle = diff3
+
+=== FILE: /home/arivera/.ssh/config ===
+Host bastion
+    HostName 10.0.0.5
+    User arivera
+    IdentityFile ~/.ssh/id_ed25519
+    ForwardAgent yes
+
+Host staging-api
+    HostName 10.0.10.11
+    User arivera
+    ProxyJump bastion
+    IdentityFile ~/.ssh/id_ed25519
+
+Host prod-api-*
+    HostName 10.0.2.%h
+    User arivera
+    ProxyJump bastion
+    IdentityFile ~/.ssh/id_ed25519
+
+Host *
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    AddKeysToAgent yes
+
+=== FILE: /home/psharma/.bash_history ===
+kubectl get nodes
+kubectl get pods -n paygrid-prod
+kubectl top nodes
+kubectl top pods -n paygrid-prod --sort-by=memory
+kubectl describe node ip-10-0-2-50.us-west-2.compute.internal
+terraform plan -var-file=environments/prod.tfvars
+terraform apply -var-file=environments/prod.tfvars
+aws eks describe-cluster --name paygrid-prod --region us-west-2
+aws eks update-kubeconfig --name paygrid-prod --region us-west-2
+kubectl get ingress -n paygrid-prod
+kubectl logs -f deployment/api-server -n paygrid-prod --tail=100
+helm list -n paygrid-prod
+helm upgrade --install datadog-agent datadog/datadog -n monitoring -f values/datadog-prod.yaml
+kubectl get pvc -n paygrid-prod
+kubectl get events -n paygrid-prod --sort-by=.metadata.creationTimestamp | tail -30
+aws ec2 describe-instances --filters "Name=tag:Environment,Values=prod" --query "Reservations[].Instances[].{ID:InstanceId,Type:InstanceType,State:State.Name,IP:PrivateIpAddress}" --output table
+terraform state list | grep aws_eks
+terraform state show aws_eks_node_group.prod_workers
+aws rds describe-db-instances --db-instance-identifier paygrid-prod-pg --query "DBInstances[0].{Status:DBInstanceStatus,Class:DBInstanceClass,Engine:Engine,Version:EngineVersion}"
+aws elasticache describe-cache-clusters --cache-cluster-id paygrid-prod-redis
+kubectl get hpa -n paygrid-prod
+kubectl autoscale deployment api-server -n paygrid-prod --min=2 --max=8 --cpu-percent=70
+kubectl rollout status deployment/api-server -n paygrid-prod
+kubectl rollout history deployment/api-server -n paygrid-prod
+ansible-playbook -i inventory/prod playbooks/update-bastion.yaml --check
+ansible-playbook -i inventory/prod playbooks/update-bastion.yaml
+sudo systemctl status node-exporter
+sudo systemctl restart node-exporter
+curl -s http://localhost:9100/metrics | head -20
+aws acm list-certificates --region us-west-2 --query "CertificateSummaryList[?DomainName=='*.paygrid.dev']"
+aws acm describe-certificate --certificate-arn arn:aws:acm:us-west-2:491847283716:certificate/a1b2c3d4-e5f6-7890-abcd-ef1234567890
+openssl s_client -connect api.paygrid.dev:443 -servername api.paygrid.dev < /dev/null 2>/dev/null | openssl x509 -noout -dates
+kubectl get secret -n paygrid-prod tls-paygrid-dev -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -enddate
+terraform plan -target=module.eks_nodes -var-file=environments/prod.tfvars
+aws ec2 describe-instance-types --instance-types t3.large t3.xlarge --query "InstanceTypes[].{Type:InstanceType,vCPUs:VCpuInfo.DefaultVCpus,MemGB:MemoryInfo.SizeInMiB}" --output table
+kubectl scale deployment api-server -n paygrid-prod --replicas=4
+kubectl get pods -n paygrid-prod -w
+kubectl rollout restart deployment/api-server -n paygrid-prod
+kubectl logs deployment/api-server -n paygrid-prod --since=5m | grep -i error
+aws cloudwatch get-metric-statistics --namespace AWS/EKS --metric-name node_cpu_utilization --dimensions Name=ClusterName,Value=paygrid-prod --start-time 2026-12-17T00:00:00Z --end-time 2026-12-18T00:00:00Z --period 3600 --statistics Average
+helm repo update
+helm search repo ingress-nginx
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx -f values/ingress-prod.yaml
+kubectl get svc -n ingress-nginx
+aws route53 list-hosted-zones
+aws route53 list-resource-record-sets --hosted-zone-id Z0123456789ABCDEFGHIJ --query "ResourceRecordSets[?Name=='api.paygrid.dev.']"
+terraform init
+terraform validate
+terraform fmt -recursive
+terraform plan -var-file=environments/staging.tfvars
+terraform apply -var-file=environments/staging.tfvars -auto-approve
+kubectl config use-context arn:aws:eks:us-west-2:491847283716:cluster/paygrid-staging
+kubectl get pods -n paygrid-staging
+kubectl logs -f deployment/api-server -n paygrid-staging --tail=50
+kubectl config use-context arn:aws:eks:us-west-2:491847283716:cluster/paygrid-prod
+aws s3 ls s3://paygrid-prod-backups/rds/ --recursive | tail -10
+aws s3 cp s3://paygrid-prod-backups/rds/pg-prod-20261218-0400.sql.gz /tmp/
+ls -lh /tmp/pg-prod-20261218-0400.sql.gz
+rm /tmp/pg-prod-20261218-0400.sql.gz
+kubectl exec -it deployment/api-server -n paygrid-prod -- python manage.py shell
+kubectl get networkpolicies -n paygrid-prod
+kubectl describe networkpolicy default-deny -n paygrid-prod
+aws iam list-roles --query "Roles[?contains(RoleName,'paygrid')].[RoleName,Arn]" --output table
+aws sts get-caller-identity
+sudo apt update
+sudo apt upgrade -y
+sudo apt autoremove -y
+docker system prune -f
+df -h
+free -m
+uptime
+last -10
+cat /var/log/auth.log | grep "Failed password" | wc -l
+cat /var/log/auth.log | grep "Failed password" | awk '{print $11}' | sort | uniq -c | sort -rn | head
+sudo fail2ban-client status sshd
+kubectl get pods -n monitoring
+kubectl logs -f deployment/prometheus-server -n monitoring --tail=20
+aws cloudwatch describe-alarms --state-value ALARM --query "MetricAlarms[].{Name:AlarmName,State:StateValue}"
+helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager --set installCRDs=true
+kubectl get certificates -n paygrid-prod
+kubectl describe certificate tls-paygrid-dev -n paygrid-prod
+aws eks list-addons --cluster-name paygrid-prod
+aws eks describe-addon --cluster-name paygrid-prod --addon-name vpc-cni
+kubectl get daemonset -n kube-system
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin 491847283716.dkr.ecr.us-west-2.amazonaws.com
+docker pull 491847283716.dkr.ecr.us-west-2.amazonaws.com/paygrid-api:v1.4.4
+docker images | grep paygrid
+kubectl set image deployment/api-server api-server=491847283716.dkr.ecr.us-west-2.amazonaws.com/paygrid-api:v1.4.4 -n paygrid-prod
+kubectl rollout status deployment/api-server -n paygrid-prod
+kubectl get pods -n paygrid-prod
+curl -s https://api.paygrid.dev/health | jq .
+aws logs describe-log-groups --query "logGroups[?contains(logGroupName,'paygrid')].[logGroupName]" --output table
+aws logs tail /aws/eks/paygrid-prod/cluster --since 1h --filter-pattern "ERROR"
+terraform workspace list
+terraform workspace select prod
+terraform output -json | jq '.eks_cluster_endpoint'
+ssh prod-api-01 'systemctl status paygrid-api'
+ssh prod-api-01 'journalctl -u paygrid-api --since "1 hour ago" | tail -30'
+ssh prod-worker-01 'supervisorctl status'
+kubectl apply -f k8s/prod/resource-quotas.yaml
+kubectl get resourcequota -n paygrid-prod
+history | grep terraform
+aws sts assume-role --role-arn arn:aws:iam::491847283716:role/PayGridAdmin --role-session-name psharma-admin
+vim ~/.kube/config
+cat ~/.aws/credentials
+kubectl get secrets -n paygrid-prod
+ansible-inventory -i inventory/prod --list | jq '.bastion'
+ping -c 3 prod-db.internal
+nslookup prod-cache.internal
+traceroute prod-api-01
+netstat -tlnp
+ss -tlnp
+htop
+history
+
+=== FILE: /home/psharma/.gitconfig ===
+[user]
+	name = Priya Sharma
+	email = priya@paygrid.dev
+[core]
+	editor = vim
+	pager = less -FRX
+[pull]
+	rebase = true
+[init]
+	defaultBranch = main
+[alias]
+	co = checkout
+	br = branch
+	ci = commit
+	st = status
+	lg = log --oneline --graph --all --decorate
+	df = diff --stat
+[diff]
+	tool = vimdiff
+
+=== FILE: /home/psharma/.ssh/config ===
+Host bastion
+    HostName 10.0.0.5
+    User psharma
+    IdentityFile ~/.ssh/id_ed25519
+    ForwardAgent yes
+
+Host prod-api-01
+    HostName 10.0.2.11
+    User psharma
+    ProxyJump bastion
+
+Host prod-api-02
+    HostName 10.0.2.12
+    User psharma
+    ProxyJump bastion
+
+Host prod-api-03
+    HostName 10.0.2.13
+    User psharma
+    ProxyJump bastion
+
+Host prod-worker-01
+    HostName 10.0.2.21
+    User psharma
+    ProxyJump bastion
+
+Host prod-worker-02
+    HostName 10.0.2.22
+    User psharma
+    ProxyJump bastion
+
+Host staging-api-01
+    HostName 10.0.10.11
+    User psharma
+    ProxyJump bastion
+
+Host ci-runner-01
+    HostName 10.0.1.30
+    User psharma
+    ProxyJump bastion
+
+Host monitoring
+    HostName 10.0.1.40
+    User psharma
+    ProxyJump bastion
+
+Host i-*
+    User psharma
+    ProxyJump bastion
+    IdentityFile ~/.ssh/id_ed25519
+    StrictHostKeyChecking accept-new
+
+Host 10.0.*
+    User psharma
+    ProxyJump bastion
+    IdentityFile ~/.ssh/id_ed25519
+
+Host *
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    AddKeysToAgent yes
+    IdentityFile ~/.ssh/id_ed25519
+
+=== FILE: /home/skim/.bash_history ===
+cd projects/analytics
+source venv/bin/activate
+jupyter notebook --no-browser --port=8888
+python scripts/daily_merchant_report.py
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT date_trunc('day', created_at) as day, count(*), sum(amount)/100.0 as volume_usd FROM transactions WHERE created_at > '2026-12-01' GROUP BY day ORDER BY day;"
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT merchant_id, count(*) as tx_count, sum(amount)/100.0 as total_usd, avg(amount)/100.0 as avg_usd FROM transactions WHERE created_at > '2026-12-01' AND status='completed' GROUP BY merchant_id ORDER BY total_usd DESC LIMIT 20;"
+python -c "import pandas as pd; df = pd.read_sql('SELECT * FROM transactions WHERE created_at > current_date - interval \'7 days\'', con); print(df.describe())"
+vim scripts/churn_analysis.py
+python scripts/churn_analysis.py --start-date 2026-11-01 --end-date 2026-12-01
+aws s3 sync s3://paygrid-prod-data-exports/merchant-reports/2026-12/ ./data/merchant-reports/ --profile analytics
+ls -la data/merchant-reports/
+python -c "import pandas as pd; df = pd.read_parquet('data/merchant-reports/merchant_summary_20261215.parquet'); print(df.head())"
+dbt run --models staging.stg_transactions
+dbt test --models staging.stg_transactions
+dbt run --models marts.merchant_metrics
+dbt docs generate
+vim models/staging/stg_transactions.sql
+vim models/marts/merchant_metrics.sql
+python scripts/export_weekly_metrics.py
+aws s3 cp data/weekly_metrics_20261216.csv s3://paygrid-prod-data-exports/weekly-metrics/ --profile analytics
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "\d transactions"
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT status, currency, count(*), sum(amount)/100.0 FROM transactions WHERE created_at > '2026-12-15' GROUP BY status, currency ORDER BY count DESC;"
+vim notebooks/fraud_detection_v2.ipynb
+python scripts/fraud_score_backfill.py --dry-run
+python scripts/fraud_score_backfill.py
+airflow dags list | grep paygrid
+airflow dags trigger paygrid_daily_etl
+airflow tasks list paygrid_daily_etl
+airflow dags test paygrid_daily_etl 2026-12-18
+vim dags/paygrid_daily_etl.py
+pip install --upgrade pandas pyarrow
+pip freeze > requirements.txt
+git add requirements.txt
+git commit -m "chore: bump pandas and pyarrow versions"
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT date_trunc('hour', created_at) as hour, count(*) FROM transactions WHERE created_at > now() - interval '24 hours' GROUP BY hour ORDER BY hour;"
+python -c "
+import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv('data/daily_volumes.csv')
+df['date'] = pd.to_datetime(df['date'])
+df.plot(x='date', y='volume_usd', kind='line', title='Daily Transaction Volume')
+plt.savefig('reports/daily_volume_chart.png')
+print('saved')
+"
+vim scripts/settlement_reconciliation.py
+python scripts/settlement_reconciliation.py --date 2026-12-17
+aws s3 ls s3://paygrid-prod-data-exports/ --recursive | wc -l
+dbt run --full-refresh --models marts
+git status
+git add .
+git commit -m "feat: add settlement reconciliation script and update dbt models"
+git push origin main
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT pg_size_pretty(pg_total_relation_size('transactions'));"
+psql -h prod-db.internal -U paygrid_readonly -d paygrid_prod -c "SELECT schemaname, tablename, pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as size FROM pg_tables WHERE schemaname='public' ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC LIMIT 10;"
+python scripts/data_quality_check.py
+cat reports/data_quality_20261218.json | jq .
+history
+
+=== FILE: /home/skim/.gitconfig ===
+[user]
+	name = Sarah Kim
+	email = sarah@paygrid.dev
+[core]
+	editor = code --wait
+	autocrlf = input
+[pull]
+	rebase = true
+[init]
+	defaultBranch = main
+[alias]
+	st = status
+	lg = log --oneline --graph --decorate -20

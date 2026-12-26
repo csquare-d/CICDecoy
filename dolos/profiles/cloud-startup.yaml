@@ -1,0 +1,63 @@
+# CI/CDecoy Dolos Profile: Cloud Startup
+#
+# Cloud-native SaaS startup on GCP with GKE clusters,
+# Go microservices, and modern DevOps tooling. Small
+# engineering team using Terraform and ArgoCD for
+# infrastructure management.
+
+organization:
+  name: NebulaByte
+  domain: nebulabyte.io
+  industry: tech
+  size: startup
+
+infrastructure:
+  cloud_provider: gcp
+  region: us-central1
+  kubernetes: true
+  ci_cd: github-actions
+  primary_language: go
+  database: postgresql
+
+users:
+  - username: ezhang
+    role: platform engineer
+    sudo: true
+    full_name: Emily Zhang
+  - username: troberts
+    role: site reliability engineer
+    sudo: true
+    full_name: Tyler Roberts
+  - username: mlee
+    role: frontend developer
+    sudo: false
+    full_name: Michelle Lee
+  - username: svc-argocd
+    role: ArgoCD service account
+    sudo: false
+
+network:
+  internal_domain: internal.nebulabyte.io
+  hosts:
+    - name: prod-gke-01
+      role: Production GKE cluster node
+      ip: 10.50.1.10
+    - name: staging-gke-01
+      role: Staging GKE cluster node
+      ip: 10.50.2.10
+    - name: cloud-sql-prod
+      role: Cloud SQL PostgreSQL primary
+      ip: 10.50.3.10
+    - name: redis-cache
+      role: Memorystore Redis cache
+      ip: 10.50.4.10
+    - name: monitoring-stack
+      role: Prometheus and Grafana
+      ip: 10.50.5.10
+
+content_directives:
+  - "GCP-native tooling references (gcloud, gsutil, bq)."
+  - "Terraform state references with GCS backend."
+  - "ArgoCD deployment manifests and sync status."
+  - "Go module paths matching nebulabyte.io domain."
+  - "Cloud Build and Container Registry references."

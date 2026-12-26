@@ -25,6 +25,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
@@ -65,6 +66,7 @@ class SessionState:
     has_sensitive_target: bool = False
     previous_alerts: deque = field(default_factory=lambda: deque(maxlen=200))
     honeytokens_accessed: list = field(default_factory=list)
+    timed_commands: deque = field(default_factory=lambda: deque(maxlen=500))
 
 
 # ═══════════════════════════════════════════════════════
@@ -84,6 +86,57 @@ _EVASION_TACTICS = {"defense-evasion"}
 
 MAX_SESSIONS = 10_000
 IDLE_TIMEOUT = 1800  # 30 minutes
+
+BEHAVIORAL_SEQUENCES = [
+    {
+        "name": "recon_to_privesc",
+        "severity": "high",
+        "window_seconds": 30,
+        "patterns": [
+            r"\bwhoami\b",
+            r"\bid\b",
+            r"\bsudo\s+-l\b",
+        ],
+    },
+    {
+        "name": "credential_harvesting_chain",
+        "severity": "critical",
+        "window_seconds": 60,
+        "patterns": [
+            r"\.aws/credentials|\.ssh/id_rsa|\.env",
+            r"\.aws/credentials|\.ssh/id_rsa|\.env",
+        ],
+    },
+    {
+        "name": "exfiltration_prep",
+        "severity": "critical",
+        "window_seconds": 120,
+        "patterns": [
+            r"\b(tar|zip)\b",
+            r"\b(curl|wget|scp)\b",
+        ],
+    },
+    {
+        "name": "container_escape_sequence",
+        "severity": "critical",
+        "window_seconds": 60,
+        "patterns": [
+            r"/proc/1/cgroup",
+            r"\bmount\b",
+            r"/proc/sys/kernel/core_pattern|nsenter",
+        ],
+    },
+    {
+        "name": "cloud_enumeration_chain",
+        "severity": "high",
+        "window_seconds": 60,
+        "patterns": [
+            r"\baws\s+sts\s+get-caller-identity\b",
+            r"\baws\s+s3\s+ls\b",
+            r"\baws\s+iam\s+list-users\b",
+        ],
+    },
+]
 
 
 class SessionAnalyzer:
@@ -283,9 +336,16 @@ class SessionAnalyzer:
         state.event_count += 1
 
         event_type = event.get("event_type", "")
+        data = event.get("data") or event.get("raw_data") or {}
+        if isinstance(data, dict):
+            cmd = data.get("command", "") or data.get("input", "") or ""
+        else:
+            cmd = ""
         if "command" in event_type:
             state.command_count += 1
             state.command_timestamps.append(now)
+            if cmd:
+                state.timed_commands.append((now, cmd))
 
         # Accumulate techniques
         for tech in event.get("mitre_techniques", []):
@@ -313,10 +373,8 @@ class SessionAnalyzer:
             state.max_severity = event_sev
 
         # Check for sensitive target access
-        data = event.get("data") or event.get("raw_data") or {}
-        if isinstance(data, dict):
-            command = data.get("command", "") or data.get("input", "") or ""
-            if command and any(target in command for target in _SENSITIVE_TARGETS):
+        if isinstance(data, dict) and cmd:
+            if any(target in cmd for target in _SENSITIVE_TARGETS):
                 state.has_sensitive_target = True
 
         # Track honeytoken accesses
@@ -461,6 +519,21 @@ class SessionAnalyzer:
             )
             state.previous_alerts.append("high_score")
 
+        # Behavioral sequence detection
+        for seq_result in self.detect_behavioral_sequences(state):
+            alert_key = f"behavioral:{seq_result['sequence_name']}"
+            if alert_key not in state.previous_alerts:
+                alerts.append(
+                    {
+                        "alert_type": "behavioral_sequence",
+                        "severity": seq_result["severity"],
+                        "session_id": state.session_id,
+                        "message": f"Behavioral sequence detected: {seq_result['sequence_name']}",
+                        "commands": seq_result["commands"],
+                    }
+                )
+                state.previous_alerts.append(alert_key)
+
         # C2 tool detection
         has_c2 = any(TOOL_CATEGORIES.get(t) == "c2" for t in state.tool_signatures)
         if has_c2 and "c2_detected" not in state.previous_alerts:
@@ -476,6 +549,42 @@ class SessionAnalyzer:
             state.previous_alerts.append("c2_detected")
 
         return alerts
+
+    def detect_behavioral_sequences(self, state: SessionState) -> list:
+        """Detect multi-stage attack sequences from timed command history.
+
+        Returns a list of dicts, each with sequence_name, severity, commands.
+        """
+        results = []
+        commands = list(state.timed_commands)
+        if len(commands) < 2:
+            return results
+
+        for seq in BEHAVIORAL_SEQUENCES:
+            matched_cmds = []
+            pattern_idx = 0
+            first_ts = None
+            for ts, cmd in commands:
+                if pattern_idx >= len(seq["patterns"]):
+                    break
+                if re.search(seq["patterns"][pattern_idx], cmd):
+                    if pattern_idx == 0:
+                        first_ts = ts
+                    matched_cmds.append(cmd)
+                    pattern_idx += 1
+
+            if pattern_idx >= len(seq["patterns"]) and first_ts is not None:
+                elapsed = commands[-1][0] - first_ts
+                if elapsed <= seq["window_seconds"]:
+                    results.append(
+                        {
+                            "sequence_name": seq["name"],
+                            "severity": seq["severity"],
+                            "commands": matched_cmds,
+                        }
+                    )
+
+        return results
 
     def _empty_verdict(self) -> dict:
         return {

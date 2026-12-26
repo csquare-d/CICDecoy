@@ -45,7 +45,6 @@ class SessionFilesystem:
       - self._mutations is an ordered log of every write operation
         for forensic replay.
 
-    # NOTE: Symlinks not supported — ln -s operations are silently ignored.
     """
 
     def __init__(self, base: VirtualFilesystem):
@@ -106,13 +105,89 @@ class SessionFilesystem:
     def file_exists(self, path: str) -> bool:
         return self.get_node(path) is not None
 
+    MAX_SYMLINK_DEPTH = 10
+
+    def create_symlink(self, link_path: str, target: str, owner: str = "root") -> bool:
+        link_path = _normalize(link_path)
+        basename = os.path.basename(link_path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
+        if self._overlay_count >= MAX_FILES_PER_SESSION:
+            logger.warning("Session file limit reached (%d)", MAX_FILES_PER_SESSION)
+            return False
+        parent_path = os.path.dirname(link_path)
+        parent = self._ensure_overlay_dir(parent_path)
+        if parent is None:
+            return False
+        parent.children[basename] = FSNode(
+            name=basename,
+            path=link_path,
+            is_symlink=True,
+            symlink_target=target,
+            owner=owner,
+            permissions="0777",
+            size=len(target),
+            modified=datetime.now(UTC).strftime("%b %d %H:%M"),
+        )
+        self._overlay_count += 1
+        self._tombstones.discard(link_path)
+        self._mutations.append(
+            {
+                "op": "create_symlink",
+                "path": link_path,
+                "target": target,
+                "time": datetime.now(UTC).isoformat(),
+            }
+        )
+        return True
+
+    def resolve_symlink(self, path: str, depth: int = 0) -> FSNode | None:
+        if depth > self.MAX_SYMLINK_DEPTH:
+            return None
+        path = _normalize(path)
+        if self._is_tombstoned(path):
+            return None
+        node = self._resolve_overlay(path)
+        if node is None:
+            node = self._base.get_node(path)
+        if node is None:
+            return None
+        if node.is_symlink and node.symlink_target:
+            target = node.symlink_target
+            if not target.startswith("/"):
+                parent = os.path.dirname(path)
+                target = os.path.normpath(os.path.join(parent, target))
+            return self.resolve_symlink(target, depth + 1)
+        return node
+
+    def readlink(self, path: str) -> str | None:
+        path = _normalize(path)
+        if self._is_tombstoned(path):
+            return None
+        node = self._resolve_overlay(path)
+        if node is None:
+            node = self._base.get_node(path)
+        if node and node.is_symlink:
+            return node.symlink_target
+        return None
+
     def read_file(self, path: str) -> str | None:
         path = _normalize(path)
         if self._is_tombstoned(path):
             return None
-        # Check overlay first
         node = self._resolve_overlay(path)
         if node is not None:
+            if node.is_symlink and node.symlink_target:
+                resolved = self.resolve_symlink(path)
+                if resolved is None or resolved.is_dir:
+                    return None
+                content = resolved.content or ""
+                if self._access_callback:
+                    try:
+                        self._access_callback(path)
+                    except Exception:
+                        pass
+                return content
             if node.is_dir:
                 return None
             content = node.content or ""
@@ -120,15 +195,26 @@ class SessionFilesystem:
                 try:
                     self._access_callback(path)
                 except Exception:
-                    pass  # Don't let callback errors crash file reads
+                    pass
             return content
-        # Fall through to base
+        base_node = self._base.get_node(path)
+        if base_node is not None and base_node.is_symlink:
+            resolved = self._base.resolve_symlink(path)
+            if resolved is None or resolved.is_dir:
+                return None
+            content = resolved.content or ""
+            if self._access_callback:
+                try:
+                    self._access_callback(path)
+                except Exception:
+                    pass
+            return content
         content = self._base.read_file(path)
         if content is not None and self._access_callback:
             try:
                 self._access_callback(path)
             except Exception:
-                pass  # Don't let callback errors crash file reads
+                pass
         return content
 
     def list_directory(self, path: str, long_format: bool = False, show_hidden: bool = False) -> str:
@@ -660,9 +746,18 @@ class SessionFilesystem:
 
     @staticmethod
     def _format_long(node: FSNode) -> str:
-        perm_str = ("d" if node.is_dir else "-") + _perm_bits(node.permissions)
+        if node.is_symlink:
+            prefix = "l"
+        elif node.is_dir:
+            prefix = "d"
+        else:
+            prefix = "-"
+        perm_str = prefix + _perm_bits(node.permissions)
         links = "2" if node.is_dir else "1"
-        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {node.name}"
+        name_display = node.name
+        if node.is_symlink and node.symlink_target:
+            name_display = f"{node.name} -> {node.symlink_target}"
+        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {name_display}"
 
 
 def _normalize(path: str) -> str:

@@ -13,12 +13,20 @@ import json
 import logging
 import os
 import re
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 import kopf
 import kubernetes
 import yaml
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from lib.mesh.control import MeshController
+from lib.mesh.discovery import DecoyInfo
 
 logger = logging.getLogger("cicdecoy.operator")
 
@@ -292,6 +300,53 @@ def _build_decoy_deployment(name: str, namespace: str, spec: dict, labels: dict)
         },
     }
 
+    init_containers = []
+    extra_volumes = []
+
+    dolos_config = spec.get("fidelity", {}).get("dolos", {})
+    tier_str = str(tier)
+    tier_numeric = int(tier_str.replace("+", ""))
+    needs_dolos = dolos_config.get("enabled") or tier_str.startswith("2+") or tier_numeric >= 3
+
+    if needs_dolos:
+        dolos_image = IMAGE_CONFIG.get("dolos", "ghcr.io/csquare-d/cicdecoy-dolos:latest")
+        profile_ref = dolos_config.get("profile") or identity.get("profileRef") or "sre-workstation"
+        model_endpoint = dolos_config.get("modelEndpoint") or INFERENCE_URL
+        model_name = dolos_config.get("model") or "dolphin-mistral"
+        seed = str(dolos_config.get("seed", ""))
+
+        dolos_env = [
+            {"name": "DOLOS_PROFILE", "value": _sanitize_env_value(profile_ref)},
+            {"name": "DOLOS_MODEL_ENDPOINT", "value": _sanitize_env_value(model_endpoint)},
+            {"name": "DOLOS_MODEL_NAME", "value": _sanitize_env_value(model_name)},
+            {"name": "DOLOS_OUTPUT_DIR", "value": "/generated"},
+        ]
+        if seed:
+            dolos_env.append({"name": "DOLOS_SEED", "value": _sanitize_env_value(seed)})
+
+        dolos_init = {
+            "name": "dolos",
+            "image": dolos_image,
+            "env": dolos_env,
+            "volumeMounts": [
+                {"name": "dolos-content", "mountPath": "/generated"},
+            ],
+            "resources": {
+                "requests": {"cpu": "100m", "memory": "256Mi"},
+                "limits": {"cpu": "500m", "memory": "512Mi"},
+            },
+            "securityContext": {
+                "allowPrivilegeEscalation": False,
+                "readOnlyRootFilesystem": True,
+                "runAsNonRoot": True,
+                "runAsUser": 65532,
+                "capabilities": {"drop": ["ALL"]},
+            },
+        }
+        init_containers.append(dolos_init)
+        extra_volumes.append({"name": "dolos-content", "emptyDir": {"sizeLimit": "256Mi"}})
+        decoy_container["volumeMounts"].append({"name": "dolos-content", "mountPath": "/home"})
+
     managed_labels = {
         **labels,
         "cicdecoy.io/managed": "true",
@@ -332,11 +387,13 @@ def _build_decoy_deployment(name: str, namespace: str, spec: dict, labels: dict)
                         "fsGroup": 65532,
                     },
                     "automountServiceAccountToken": False,
+                    **({"initContainers": init_containers} if init_containers else {}),
                     "containers": [decoy_container] + ([sidecar] if TELEMETRY_SIDECAR_IMAGE else []),
                     "volumes": [
                         {"name": "tmp", "emptyDir": {"sizeLimit": "64Mi"}},
                         {"name": "data", "emptyDir": {"sizeLimit": "16Mi"}},
-                    ],
+                    ]
+                    + extra_volumes,
                 },
             },
         },
@@ -372,6 +429,47 @@ def _build_service(name: str, namespace: str, spec: dict, labels: dict) -> dict:
     if expose == "nodeport" and network.get("nodePort"):
         svc["spec"]["ports"][0]["nodePort"] = network["nodePort"]
     return svc
+
+
+def _publish_mesh_announcement(name: str, namespace: str, spec: dict) -> None:
+    """Publish a mesh announcement so other decoys discover this one."""
+    import asyncio
+
+    svc_type = spec["service"]["type"]
+    port = spec["service"]["port"]
+    tier = spec["fidelity"]["tier"]
+    identity = spec.get("identity", {})
+    hostname = identity.get("hostname", name)
+
+    info = DecoyInfo(
+        name=name,
+        service_type=svc_type,
+        hostname=hostname,
+        ip=f"decoy-{name}.{namespace}.svc.cluster.local",
+        port=port,
+        tier=tier,
+        namespace=namespace,
+    )
+
+    async def _announce():
+        try:
+            import nats as nats_mod
+
+            nc = await nats_mod.connect(NATS_URL)
+            ctrl = MeshController(nc)
+            await ctrl.announce(info)
+            await nc.drain()
+        except Exception as exc:
+            logger.warning("Failed to publish mesh announcement for %s: %s", name, exc)
+
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            asyncio.ensure_future(_announce())
+        else:
+            loop.run_until_complete(_announce())
+    except RuntimeError:
+        asyncio.run(_announce())
 
 
 # ---------------------------------------------------------------------------
@@ -500,6 +598,8 @@ def reconcile_decoy(spec, name, namespace, labels, status, patch, **_):
             ]
             logger.info("Decoy %s/%s reconciled → Deploying (waiting for pods)", namespace, name)
         patch.status["podName"] = dep_name
+
+        _publish_mesh_announcement(name, namespace, spec)
 
     except kubernetes.client.ApiException as e:
         # Transient API errors (409 conflict, 429 rate-limited, 5xx server errors) —

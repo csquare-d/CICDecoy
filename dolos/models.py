@@ -10,15 +10,29 @@ from pathlib import Path
 from pydantic import BaseModel, Field, model_validator
 
 
-class DolosConfig(BaseModel):
-    """Top-level configuration for a Dolos generation run."""
+class BackendConfig(BaseModel):
+    type: str = Field(default="ollama", description="Backend type: ollama, abliterated, openai, anthropic, custom")
+    endpoint: str = Field(default="http://localhost:11434", description="API base URL for this backend")
+    model: str = Field(default="dolphin-mistral", description="Model name for this backend")
+    api_key: str = Field(default="", description="API key (empty for local backends)")
 
+    @model_validator(mode="after")
+    def _validate_backend_type(self) -> "BackendConfig":
+        allowed = {"ollama", "abliterated", "openai", "anthropic", "custom"}
+        if self.type not in allowed:
+            raise ValueError(f"Backend type must be one of {sorted(allowed)}, got '{self.type}'")
+        return self
+
+
+class DolosConfig(BaseModel):
     endpoint: str = Field(default="http://localhost:11434", description="OpenAI-compatible API base URL")
     model: str = Field(default="llama3.1:8b", description="Model name to use for generation")
     seed: int | None = Field(default=None, description="Random seed for reproducible generation")
     output_dir: Path = Field(default=Path("output"), description="Directory to write generated artifacts")
     max_retries: int = Field(default=3, ge=1, le=10, description="Max retries per artifact on validation failure")
     timeout: float = Field(default=120.0, gt=0, description="HTTP request timeout in seconds")
+    backends: list[BackendConfig] = Field(default_factory=lambda: [BackendConfig()])
+    fallback_strategy: str = Field(default="cascade", description="cascade or content-type")
 
 
 class ProfileOrg(BaseModel):

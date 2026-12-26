@@ -1,0 +1,162 @@
+=== FILE: projects/api/.git/config ===
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+[remote "origin"]
+	url = git@github.com:paygrid/api.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "main"]
+	remote = origin
+	merge = refs/heads/main
+[branch "feature/PG-268-merchant-onboarding-v2"]
+	remote = origin
+	merge = refs/heads/feature/PG-268-merchant-onboarding-v2
+
+=== FILE: projects/api/.git/HEAD ===
+ref: refs/heads/feature/PG-268-merchant-onboarding-v2
+
+=== FILE: projects/api/.git/logs/HEAD ===
+0000000 a3f8c21 Jamie Chen <jamie@paygrid.dev> 1733140800 -0600	clone: from git@github.com:paygrid/api.git
+a3f8c21 a3f8c21 Jamie Chen <jamie@paygrid.dev> 1733140801 -0600	checkout: moving from main to feature/PG-268-merchant-onboarding-v2
+# git log --oneline -30 output for reference:
+# d4e9f17 (HEAD -> feature/PG-268-merchant-onboarding-v2, origin/feature/PG-268-merchant-onboarding-v2) feat(PG-268): add webhook notifications for onboarding status changes
+# b82a1c3 test(PG-268): add integration tests for merchant document upload
+# 7f6e0d9 feat(PG-268): implement KYB document verification flow
+# 1a4b5c8 refactor(PG-268): extract onboarding state machine to separate module
+# e93d2f7 feat(PG-268): add merchant onboarding API endpoints
+# 50c8a16 (origin/main, main) fix(PG-265): handle null currency in refund webhook (#147)
+# 3d7e9b2 chore: bump stripe-python to 10.12.0 (#146)
+# a8f1c04 feat(PG-262): settlement batch processing improvements (#145)
+# 29e7d35 fix(PG-259): validate currency codes against ISO 4217 (#144)
+# c14b8e6 feat(PG-251): idempotency key support for payment intents (#143)
+# 7b3a92f docs: update API changelog for v1.4.4
+# e56d1c8 chore(release): v1.4.4
+# 4f0a7b3 fix(PG-248): race condition in concurrent payment capture (#142)
+# 8c2d5e9 feat(PG-245): add merchant-level rate limiting (#141)
+# 1e9f3a7 test: add load test scripts for payment endpoint (#140)
+# d73c4b1 fix(PG-243): incorrect decimal handling for JPY transactions (#139)
+# 6a1e8d4 refactor: migrate payment processor to async (#138)
+# b94f2c7 feat(PG-240): implement payment method tokenization (#137)
+# 2d8e1a5 chore: update Python to 3.12.7 in Docker image (#136)
+# f17b3c9 fix(PG-238): webhook retry backoff not respecting max attempts (#135)
+# 93a6d2e feat(PG-235): add support for ACH payment method (#134)
+# c58e0f1 docs: add architecture decision record for event sourcing
+# 4b7d9a3 chore: add pre-commit hooks for ruff and mypy (#133)
+# 8e1c5f7 fix(PG-232): memory leak in long-running worker processes (#132)
+# a24d7b9 feat(PG-229): implement transaction search API (#131)
+# 6f3a1c5 test: improve test coverage for refund flow (#130)
+# d91e4b8 fix(PG-227): incorrect timezone handling in settlement reports (#129)
+# 3c7f2d6 feat(PG-224): add Plaid integration for bank verification (#128)
+# 7a5b9e1 chore: upgrade alembic to 1.13.3 (#127)
+# e28d6f4 feat(PG-221): implement merchant dashboard metrics API (#126)
+
+=== FILE: projects/api/git_log_detail.txt ===
+commit d4e9f17a8b2c3d5e6f7a8b9c0d1e2f3a4b5c6d7e
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Wed Dec 18 11:22:14 2026 -0600
+
+    feat(PG-268): add webhook notifications for onboarding status changes
+
+commit b82a1c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b
+Author: Marcus Williams <marcus@paygrid.dev>
+Date:   Tue Dec 17 16:45:33 2026 -0600
+
+    test(PG-268): add integration tests for merchant document upload
+
+commit 7f6e0d9a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Tue Dec 17 10:18:07 2026 -0600
+
+    feat(PG-268): implement KYB document verification flow
+
+commit 1a4b5c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Mon Dec 16 14:33:52 2026 -0600
+
+    refactor(PG-268): extract onboarding state machine to separate module
+
+commit e93d2f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Fri Dec 12 09:47:21 2026 -0600
+
+    feat(PG-268): add merchant onboarding API endpoints
+
+commit 50c8a16b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Thu Dec 11 17:12:44 2026 -0600
+
+    fix(PG-265): handle null currency in refund webhook (#147)
+
+commit 3d7e9b2c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a
+Author: Priya Sharma <priya@paygrid.dev>
+Date:   Wed Dec 10 11:28:19 2026 -0600
+
+    chore: bump stripe-python to 10.12.0 (#146)
+
+commit a8f1c04d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Tue Dec 9 15:44:08 2026 -0600
+
+    feat(PG-262): settlement batch processing improvements (#145)
+
+commit 29e7d35e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Mon Dec 8 10:33:51 2026 -0600
+
+    fix(PG-259): validate currency codes against ISO 4217 (#144)
+
+commit c14b8e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Fri Dec 5 14:22:17 2026 -0600
+
+    feat(PG-251): idempotency key support for payment intents (#143)
+
+commit 7b3a92fa8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Thu Dec 4 09:11:33 2026 -0600
+
+    docs: update API changelog for v1.4.4
+
+commit e56d1c8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+Author: Priya Sharma <priya@paygrid.dev>
+Date:   Thu Dec 4 08:55:12 2026 -0600
+
+    chore(release): v1.4.4
+
+commit 4f0a7b3c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
+Author: Marcus Williams <marcus@paygrid.dev>
+Date:   Wed Dec 3 16:38:44 2026 -0600
+
+    fix(PG-248): race condition in concurrent payment capture (#142)
+
+commit 8c2d5e9d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Tue Dec 2 11:27:19 2026 -0600
+
+    feat(PG-245): add merchant-level rate limiting (#141)
+
+commit 1e9f3a7e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c
+Author: Marcus Williams <marcus@paygrid.dev>
+Date:   Mon Dec 1 14:15:55 2026 -0600
+
+    test: add load test scripts for payment endpoint (#140)
+
+commit d73c4b1f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Fri Nov 28 10:44:32 2026 -0600
+
+    fix(PG-243): incorrect decimal handling for JPY transactions (#139)
+
+commit 6a1e8d4a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e
+Author: Alex Rivera <alex@paygrid.dev>
+Date:   Wed Nov 26 15:33:18 2026 -0600
+
+    refactor: migrate payment processor to async (#138)
+
+commit b94f2c7b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f
+Author: Jamie Chen <jamie@paygrid.dev>
+Date:   Tue Nov 25 09:22:47 2026 -0600
+
+    feat(PG-240): implement payment method tokenization (#137)

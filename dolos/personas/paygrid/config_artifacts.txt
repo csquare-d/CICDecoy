@@ -1,0 +1,485 @@
+=== FILE: /home/jchen/.vimrc ===
+" Jamie Chen vimrc
+set nocompatible
+filetype plugin indent on
+syntax on
+
+set encoding=utf-8
+set fileencoding=utf-8
+
+set number
+set relativenumber
+set cursorline
+set showmatch
+set hlsearch
+set incsearch
+set ignorecase
+set smartcase
+
+set tabstop=4
+set shiftwidth=4
+set expandtab
+set smartindent
+set autoindent
+
+set wrap
+set linebreak
+set scrolloff=8
+set sidescrolloff=8
+
+set wildmenu
+set wildmode=list:longest,full
+set completeopt=menuone,noselect
+
+set splitbelow
+set splitright
+
+set hidden
+set nobackup
+set nowritebackup
+set noswapfile
+set undofile
+set undodir=~/.vim/undodir
+
+set updatetime=300
+set signcolumn=yes
+set colorcolumn=88
+
+set laststatus=2
+set statusline=%f\ %m%r%h%w\ [%{&ff}]\ [%Y]\ [%l,%c]\ [%p%%]
+
+" Python specific
+autocmd FileType python setlocal tabstop=4 shiftwidth=4 expandtab
+autocmd FileType python setlocal colorcolumn=88
+autocmd FileType yaml setlocal tabstop=2 shiftwidth=2 expandtab
+autocmd FileType json setlocal tabstop=2 shiftwidth=2 expandtab
+autocmd FileType terraform setlocal tabstop=2 shiftwidth=2 expandtab
+
+" Key mappings
+let mapleader = " "
+nnoremap <leader>w :w<CR>
+nnoremap <leader>q :q<CR>
+nnoremap <leader>e :Ex<CR>
+nnoremap <C-h> <C-w>h
+nnoremap <C-j> <C-w>j
+nnoremap <C-k> <C-w>k
+nnoremap <C-l> <C-w>l
+
+" Clear search highlight
+nnoremap <leader>/ :nohlsearch<CR>
+
+" Quick buffer navigation
+nnoremap <leader>bn :bnext<CR>
+nnoremap <leader>bp :bprev<CR>
+nnoremap <leader>bd :bdelete<CR>
+
+" Trim trailing whitespace on save
+autocmd BufWritePre * :%s/\s\+$//e
+
+=== FILE: /home/jchen/.bashrc ===
+# ~/.bashrc: executed by bash(1) for non-login shells.
+
+# If not running interactively, don't do anything
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+HISTCONTROL=ignoreboth
+HISTSIZE=10000
+HISTFILESIZE=20000
+HISTTIMEFORMAT="%F %T  "
+shopt -s histappend
+
+shopt -s checkwinsize
+shopt -s globstar
+
+# make less more friendly for non-text input files
+[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
+
+# AWS profile in prompt
+__aws_profile() {
+    if [ -n "$AWS_PROFILE" ]; then
+        echo " [aws:${AWS_PROFILE}]"
+    fi
+}
+
+# Git branch in prompt
+__git_branch() {
+    local branch
+    branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+    if [ -n "$branch" ]; then
+        echo " ($branch)"
+    fi
+}
+
+# Custom prompt
+PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[33m\]$(__git_branch)\[\033[36m\]$(__aws_profile)\[\033[00m\]\$ '
+
+# Enable color support
+if [ -x /usr/bin/dircolors ]; then
+    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    alias ls='ls --color=auto'
+    alias grep='grep --color=auto'
+    alias fgrep='fgrep --color=auto'
+    alias egrep='egrep --color=auto'
+fi
+
+# Aliases
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+alias k='kubectl'
+alias tf='terraform'
+alias g='git'
+alias gs='git status'
+alias gl='git log --oneline -20'
+alias gd='git diff'
+alias gp='git pull'
+alias dc='docker compose'
+alias dps='docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+alias vim='vim'
+alias py='python3'
+alias activate='source venv/bin/activate'
+
+# kubectl completion
+if command -v kubectl &> /dev/null; then
+    source <(kubectl completion bash)
+    complete -o default -F __start_kubectl k
+fi
+
+# AWS CLI completion
+if command -v aws_completer &> /dev/null; then
+    complete -C '/usr/local/bin/aws_completer' aws
+fi
+
+# PATH additions
+export PATH="$HOME/.local/bin:$HOME/bin:/usr/local/go/bin:$PATH"
+
+# Editor
+export EDITOR=vim
+export VISUAL=vim
+
+# AWS
+export AWS_DEFAULT_REGION=us-west-2
+export AWS_PAGER=""
+
+# Python
+export PYTHONDONTWRITEBYTECODE=1
+export VIRTUAL_ENV_DISABLE_PROMPT=1
+
+# Go
+export GOPATH="$HOME/go"
+export PATH="$PATH:$GOPATH/bin"
+
+# Terraform
+export TF_PLUGIN_CACHE_DIR="$HOME/.terraform.d/plugin-cache"
+
+# Source local overrides if they exist
+if [ -f ~/.bashrc.local ]; then
+    . ~/.bashrc.local
+fi
+
+=== FILE: /home/jchen/.profile ===
+# ~/.profile: executed by the command interpreter for login shells.
+# This file is not read by bash(1), if ~/.bash_profile or ~/.bash_login
+# exists.
+
+# if running bash
+if [ -n "$BASH_VERSION" ]; then
+    # include .bashrc if it exists
+    if [ -f "$HOME/.bashrc" ]; then
+	. "$HOME/.bashrc"
+    fi
+fi
+
+# set PATH so it includes user's private bin if it exists
+if [ -d "$HOME/bin" ] ; then
+    PATH="$HOME/bin:$PATH"
+fi
+
+# set PATH so it includes user's private bin if it exists
+if [ -d "$HOME/.local/bin" ] ; then
+    PATH="$HOME/.local/bin:$PATH"
+fi
+
+=== FILE: projects/api/README.md ===
+# PayGrid API
+
+Core payment processing API for PayGrid Technologies.
+
+## Overview
+
+PayGrid API is a B2B payment processing service that handles merchant onboarding, payment intents, captures, refunds, and settlement operations. Built on Python/FastAPI with PostgreSQL for persistent storage and Redis for caching and task queues.
+
+## Architecture
+
+```
+Client -> ALB -> EKS (api-server pods) -> RDS PostgreSQL
+                                       -> ElastiCache Redis
+                                       -> Stripe API
+                                       -> Plaid API
+```
+
+### Services
+
+- **api-server** - FastAPI application serving the REST API
+- **worker** - Celery workers for async task processing (settlements, webhooks, notifications)
+- **scheduler** - Celery Beat for periodic tasks
+
+### Infrastructure
+
+- **Compute**: AWS EKS (us-west-2)
+- **Database**: RDS PostgreSQL 16 (Multi-AZ)
+- **Cache**: ElastiCache Redis 7
+- **Queue**: Redis (Celery broker)
+- **CI/CD**: GitHub Actions
+- **Monitoring**: Datadog, Prometheus
+- **Container Registry**: ECR
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.12+
+- Docker and Docker Compose
+- Make
+
+### Local Development
+
+```bash
+# Clone the repo
+git clone git@github.com:paygrid/api.git
+cd api
+
+# Copy environment file
+cp .env.example .env
+
+# Start dependencies
+make deps
+
+# Run migrations
+make migrate
+
+# Start the API server
+make run
+
+# Run tests
+make test
+```
+
+The API will be available at `http://localhost:8000`. API docs at `http://localhost:8000/docs`.
+
+## Configuration
+
+Environment variables are loaded from `.env` in development. In production, they are injected via Kubernetes secrets.
+
+Key variables:
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string |
+| `STRIPE_SECRET_KEY` | Stripe API key |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `PLAID_CLIENT_ID` | Plaid client ID |
+| `PLAID_SECRET` | Plaid API secret |
+| `JWT_SECRET_KEY` | JWT signing key |
+| `SENTRY_DSN` | Sentry error tracking DSN |
+
+## API Endpoints
+
+### Payments
+- `POST /api/v1/payments` - Create a payment intent
+- `POST /api/v1/payments/{id}/capture` - Capture a payment
+- `POST /api/v1/payments/{id}/refund` - Refund a payment
+- `GET /api/v1/payments/{id}` - Get payment details
+- `GET /api/v1/payments` - List payments (with filtering)
+
+### Merchants
+- `POST /api/v1/merchants` - Create merchant account
+- `GET /api/v1/merchants/{id}` - Get merchant details
+- `PUT /api/v1/merchants/{id}` - Update merchant
+- `POST /api/v1/merchants/{id}/onboard` - Start KYB onboarding
+
+### Webhooks
+- `POST /api/v1/webhooks/stripe` - Stripe webhook receiver
+- `POST /api/v1/webhooks/plaid` - Plaid webhook receiver
+
+### Health
+- `GET /health` - Health check
+- `GET /ready` - Readiness check
+
+## Deployment
+
+### Staging
+
+```bash
+make deploy-staging
+```
+
+Deploys to `staging.paygrid.dev` via GitHub Actions. Automatically triggered on pushes to `main`.
+
+### Production
+
+```bash
+make deploy-prod
+```
+
+Requires manual approval in GitHub Actions. Deploys to `api.paygrid.dev`.
+
+## Database Migrations
+
+```bash
+# Create a new migration
+alembic revision --autogenerate -m "description"
+
+# Apply migrations
+make migrate
+
+# Rollback last migration
+alembic downgrade -1
+```
+
+## Testing
+
+```bash
+# Run all tests
+make test
+
+# Run with coverage
+make test-coverage
+
+# Run specific test file
+python -m pytest tests/payments/test_processor.py -v
+
+# Run linter
+make lint
+```
+
+## Team
+
+- Jamie Chen (CTO) - jamie@paygrid.dev
+- Alex Rivera (Backend) - alex@paygrid.dev
+- Priya Sharma (DevOps) - priya@paygrid.dev
+- Marcus Williams (Fullstack) - marcus@paygrid.dev
+- Sarah Kim (Data) - sarah@paygrid.dev
+
+=== FILE: projects/api/Makefile ===
+.PHONY: test lint format build push deploy-staging deploy-prod migrate shell deps run clean
+
+PYTHON := python3
+IMAGE_REPO := 491847283716.dkr.ecr.us-west-2.amazonaws.com/paygrid-api
+VERSION := $(shell git describe --tags --always --dirty)
+DOCKER_COMPOSE := docker compose
+
+test:
+	$(PYTHON) -m pytest tests/ -v --tb=short --cov=src --cov-report=term-missing
+
+test-coverage:
+	$(PYTHON) -m pytest tests/ -v --cov=src --cov-report=html --cov-report=term-missing
+	@echo "Coverage report: htmlcov/index.html"
+
+lint:
+	$(PYTHON) -m ruff check src/ tests/
+	$(PYTHON) -m mypy src/ --ignore-missing-imports
+
+format:
+	$(PYTHON) -m ruff format src/ tests/
+	$(PYTHON) -m ruff check --fix src/ tests/
+
+build:
+	docker build -t $(IMAGE_REPO):$(VERSION) -t $(IMAGE_REPO):latest .
+
+push: build
+	aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin 491847283716.dkr.ecr.us-west-2.amazonaws.com
+	docker push $(IMAGE_REPO):$(VERSION)
+	docker push $(IMAGE_REPO):latest
+
+deploy-staging:
+	kubectl config use-context arn:aws:eks:us-west-2:491847283716:cluster/paygrid-staging
+	kubectl set image deployment/api-server api-server=$(IMAGE_REPO):$(VERSION) -n paygrid-staging
+	kubectl rollout status deployment/api-server -n paygrid-staging --timeout=300s
+
+deploy-prod:
+	@echo "Deploying $(VERSION) to production..."
+	@read -p "Are you sure? [y/N] " confirm && [ "$$confirm" = "y" ] || exit 1
+	kubectl config use-context arn:aws:eks:us-west-2:491847283716:cluster/paygrid-prod
+	kubectl set image deployment/api-server api-server=$(IMAGE_REPO):$(VERSION) -n paygrid-prod
+	kubectl rollout status deployment/api-server -n paygrid-prod --timeout=300s
+
+migrate:
+	alembic upgrade head
+
+migrate-rollback:
+	alembic downgrade -1
+
+shell:
+	$(PYTHON) -c "from src.config import settings; print('PayGrid API shell'); import IPython; IPython.start_ipython()"
+
+deps:
+	$(DOCKER_COMPOSE) up -d postgres redis
+	@echo "Waiting for postgres..."
+	@sleep 3
+	@$(DOCKER_COMPOSE) exec postgres pg_isready -U paygrid_dev
+
+run:
+	$(PYTHON) -m uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+
+clean:
+	$(DOCKER_COMPOSE) down -v
+	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+	find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache
+
+=== FILE: projects/api/Dockerfile ===
+# syntax=docker/dockerfile:1
+
+# Build stage
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+# Runtime stage
+FROM python:3.12-slim
+
+LABEL maintainer="PayGrid Engineering <eng@paygrid.dev>"
+LABEL org.opencontainers.image.source="https://github.com/paygrid/api"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -r paygrid && useradd -r -g paygrid -d /app -s /sbin/nologin paygrid
+
+COPY --from=builder /install /usr/local
+
+WORKDIR /app
+
+COPY src/ ./src/
+COPY alembic/ ./alembic/
+COPY alembic.ini .
+COPY pyproject.toml .
+
+RUN chown -R paygrid:paygrid /app
+
+USER paygrid
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=8000
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4", "--access-log"]

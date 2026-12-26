@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paygrid-api
+  namespace: paygrid-prod
+  labels:
+    app: paygrid-api
+    environment: production
+    team: platform
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: paygrid-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: paygrid-api
+        environment: production
+      annotations:
+        ad.datadoghq.com/paygrid-api.logs: '[{"source":"python","service":"paygrid-api"}]'
+        ad.datadoghq.com/paygrid-api.tags: '{"env":"production","team":"platform"}'
+    spec:
+      serviceAccountName: paygrid-api
+      terminationGracePeriodSeconds: 60
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: paygrid-api
+      containers:
+        - name: paygrid-api
+          image: 491847283716.dkr.ecr.us-west-2.amazonaws.com/paygrid-api:0.14.2
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - secretRef:
+                name: paygrid-api-secrets
+            - configMapRef:
+                name: paygrid-api-config
+          env:
+            - name: ENVIRONMENT
+              value: "production"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: WORKERS
+              value: "4"
+            - name: DD_ENV
+              value: "production"
+            - name: DD_SERVICE
+              value: "paygrid-api"
+            - name: DD_AGENT_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 12
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 15"]
+      # sidecar for Datadog APM trace collection
+      # TODO(aturner): remove once we migrate to the cluster agent setup
+      volumes: []

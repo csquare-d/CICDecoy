@@ -9,6 +9,9 @@ data:
     ssh: "{{ include "cicdecoy.image" (dict "ctx" . "component" .Values.sshDecoy "default" "cicdecoy-ssh") }}"
     http: "{{ include "cicdecoy.image" (dict "ctx" . "component" .Values.httpDecoy "default" "cicdecoy-http-decoy") }}"
     telemetrySidecar: "{{- if .Values.telemetrySidecar.enabled }}{{ include "cicdecoy.image" (dict "ctx" . "component" .Values.telemetrySidecar "default" "cicdecoy-telemetry") }}{{- end }}"
+    {{- if .Values.dolos.enabled }}
+    dolos: "{{ .Values.dolos.image.repository }}:{{ .Values.dolos.image.tag }}"
+    {{- end }}
   operator.yaml: |
     natsUrl: "nats://{{ include "cicdecoy.fullname" . }}-nats:4222"
     inferenceUrl: "http://{{ include "cicdecoy.fullname" . }}-inference:{{ .Values.inference.port }}"

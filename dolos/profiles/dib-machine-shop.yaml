@@ -1,0 +1,128 @@
+# CI/CDecoy Dolos Profile: DIB Machine Shop (Precision Kinetics LLC)
+#
+# Small defense industrial base machine shop in Huntsville, AL.
+# Sub-tier supplier (Tier 3) manufacturing titanium and Inconel
+# components for missile guidance housings. ITAR-controlled facility
+# with NIST 800-171 compliance requirements, CUI handling, and
+# active contracts with Raytheon and L3Harris.
+
+organization:
+  name: Precision Kinetics LLC
+  domain: precisionkinetics.com
+  internal_domain: precisionkinetics.local
+  industry: defense-manufacturing
+  size: smb
+  location: Huntsville, AL
+  cage_code: 9K7P2
+  duns: "081547923"
+  itar_registration: M38847
+
+infrastructure:
+  cloud_provider: none
+  backup_provider: wasabi-s3
+  os: rocky-linux-9.4
+  kubernetes: false
+  ci_cd: none
+  primary_language: bash
+  database: none
+  erp: jobboss
+  cad_cam: mastercam
+  endpoint_protection: crowdstrike-falcon
+  firewall: sonicwall-tz470
+  identity: active-directory
+  backup: veeam
+
+users:
+  - username: treeves
+    role: owner and general manager
+    sudo: false
+    full_name: Tom Reeves
+    uid: 1001
+  - username: dvasquez
+    role: operations manager and facility security officer
+    sudo: false
+    full_name: Diana Vasquez
+    uid: 1002
+  - username: khendricks
+    role: senior machinist
+    sudo: false
+    full_name: Kyle Hendricks
+    uid: 1003
+  - username: jliu
+    role: quality engineer
+    sudo: false
+    full_name: Jennifer Liu
+    uid: 1004
+  - username: mtorres
+    role: IT administrator
+    sudo: true
+    full_name: Marco Torres
+    uid: 1005
+  - username: shop-floor
+    role: shop floor kiosk service account
+    sudo: false
+    uid: 1100
+    nologin: true
+  - username: backup-svc
+    role: backup service account
+    sudo: false
+    uid: 1101
+    nologin: true
+
+network:
+  internal_domain: precisionkinetics.local
+  hosts:
+    - name: dc01
+      role: Domain controller / DNS / DHCP
+      ip: 192.168.1.10
+    - name: fileserver
+      role: File server - CUI share host
+      ip: 192.168.1.20
+    - name: erp
+      role: JobBOSS ERP server
+      ip: 192.168.1.30
+    - name: cam-ws-01
+      role: Mastercam/SolidWorks workstation
+      ip: 192.168.1.50
+    - name: cmm-pc
+      role: Zeiss CMM workstation
+      ip: 192.168.1.51
+    - name: backup-srv
+      role: Veeam backup server
+      ip: 192.168.1.60
+    - name: linux-jump
+      role: Linux jump host (decoy target)
+      ip: 192.168.1.100
+  shop_floor_vlan:
+    - name: haas-vf2
+      role: Haas VF-2 3-axis vertical mill
+      ip: 192.168.2.10
+    - name: mazak-qtn200
+      role: Mazak QTN-200 CNC turning center
+      ip: 192.168.2.11
+    - name: haas-st20
+      role: Haas ST-20 CNC lathe
+      ip: 192.168.2.12
+
+contracts:
+  - number: FA8650-25-C-1847
+    prime: Raytheon Missiles & Defense
+    program: GBU-39 Small Diameter Bomb
+    branch: Air Force
+  - number: W31P4Q-26-C-0093
+    prime: L3Harris Technologies
+    program: GMLRS (Guided Multiple Launch Rocket System)
+    branch: Army
+
+content_directives:
+  - "CUI/ITAR markings on all technical documents."
+  - "NIST SP 800-171 compliance references in configurations and assessments."
+  - "DD-254 contract security classification references."
+  - "DFARS 252.204-7012 compliance artifacts."
+  - "Realistic CNC machining parameters for Ti-6Al-4V and Inconel 718."
+  - "Defense contract numbers, CAGE codes, and DUNS in documents."
+  - "Shop floor VLAN isolation and CNC machine references."
+  - "Rocky Linux system files reflecting STIG hardening."
+  - "CrowdStrike Falcon sensor references in logs and processes."
+  - "Active Directory integration via SSSD."
+  - "CIFS/NFS mounts for CUI file share and backup volumes."

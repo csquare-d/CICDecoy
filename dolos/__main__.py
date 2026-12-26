@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 from dolos import __version__
-from dolos.client import ModelClient
+from dolos.client import MultiBackendClient
 from dolos.engine import DolosEngine
-from dolos.models import DolosConfig
+from dolos.models import BackendConfig, DolosConfig
 from dolos.profile import load_profile
 
 logger = logging.getLogger("cicdecoy.dolos")
@@ -86,6 +86,32 @@ def _build_parser() -> argparse.ArgumentParser:
         default=120.0,
         help="HTTP request timeout in seconds (default: 120)",
     )
+    gen_parser.add_argument(
+        "--backend-type",
+        default="ollama",
+        choices=["ollama", "abliterated", "openai", "anthropic", "custom"],
+        help="Primary backend type (default: ollama)",
+    )
+    gen_parser.add_argument(
+        "--api-key",
+        default="",
+        help="API key for the primary backend",
+    )
+    gen_parser.add_argument(
+        "--fallback-endpoint",
+        default="",
+        help="Fallback backend endpoint URL",
+    )
+    gen_parser.add_argument(
+        "--fallback-model",
+        default="",
+        help="Fallback backend model name",
+    )
+    gen_parser.add_argument(
+        "--fallback-api-key",
+        default="",
+        help="API key for the fallback backend",
+    )
 
     # ── validate ──────────────────────────────────────────────
     val_parser = subparsers.add_parser("validate", help="Validate generated content for consistency")
@@ -107,6 +133,32 @@ def _build_parser() -> argparse.ArgumentParser:
         default="llama3.1:8b",
         help="Model name (default: llama3.1:8b)",
     )
+    test_parser.add_argument(
+        "--backend-type",
+        default="ollama",
+        choices=["ollama", "abliterated", "openai", "anthropic", "custom"],
+        help="Primary backend type (default: ollama)",
+    )
+    test_parser.add_argument(
+        "--api-key",
+        default="",
+        help="API key for the primary backend",
+    )
+    test_parser.add_argument(
+        "--fallback-endpoint",
+        default="",
+        help="Fallback backend endpoint URL",
+    )
+    test_parser.add_argument(
+        "--fallback-model",
+        default="",
+        help="Fallback backend model name",
+    )
+    test_parser.add_argument(
+        "--fallback-api-key",
+        default="",
+        help="API key for the fallback backend",
+    )
 
     # ── plan ──────────────────────────────────────────────────
     plan_parser = subparsers.add_parser("plan", help="Show what would be generated without calling the LLM")
@@ -119,9 +171,31 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _build_backends_from_args(args: argparse.Namespace) -> list[BackendConfig]:
+    backends = [
+        BackendConfig(
+            type=getattr(args, "backend_type", "ollama"),
+            endpoint=args.endpoint,
+            model=args.model,
+            api_key=getattr(args, "api_key", ""),
+        )
+    ]
+    fallback_endpoint = getattr(args, "fallback_endpoint", "")
+    if fallback_endpoint:
+        backends.append(
+            BackendConfig(
+                type="abliterated",
+                endpoint=fallback_endpoint,
+                model=getattr(args, "fallback_model", "") or "abliterated-llama3-70b",
+                api_key=getattr(args, "fallback_api_key", ""),
+            )
+        )
+    return backends
+
+
 async def _cmd_generate(args: argparse.Namespace) -> int:
-    """Execute the generate subcommand."""
     profile = load_profile(args.profile)
+    backends = _build_backends_from_args(args)
 
     config = DolosConfig(
         endpoint=args.endpoint,
@@ -130,6 +204,7 @@ async def _cmd_generate(args: argparse.Namespace) -> int:
         output_dir=args.output,
         max_retries=args.max_retries,
         timeout=args.timeout,
+        backends=backends,
     )
 
     engine = DolosEngine(config, profile)
@@ -231,34 +306,45 @@ async def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 async def _cmd_test_model(args: argparse.Namespace) -> int:
-    """Execute the test-model subcommand."""
-    config = DolosConfig(endpoint=args.endpoint, model=args.model)
-    client = ModelClient(config)
+    backends = _build_backends_from_args(args)
+    config = DolosConfig(
+        endpoint=args.endpoint,
+        model=args.model,
+        backends=backends,
+    )
+    client = MultiBackendClient(config)
 
-    print(f"Testing model compatibility: {args.model} at {args.endpoint}\n")
+    print(f"Testing model compatibility across {len(backends)} backend(s)\n")
 
     try:
-        results = await client.test_compatibility()
+        all_results = await client.test_compatibility()
     finally:
         await client.close()
 
-    # Print results
-    for key, value in results.items():
-        if key == "notes":
-            continue
-        status = "PASS" if value else "FAIL"
-        print(f"  [{status}] {key}: {value}")
+    any_fully_passed = False
 
-    notes = results.get("notes", "")
-    if notes:
-        print(f"\nNotes: {notes}")
+    for backend_name, results in all_results.items():
+        print(f"  Backend: {backend_name}")
+        for key, value in results.items():
+            if key == "notes":
+                continue
+            status = "PASS" if value else "FAIL"
+            print(f"    [{status}] {key}: {value}")
 
-    all_passed = all(v for k, v in results.items() if k != "notes" and isinstance(v, bool))
-    if all_passed:
-        print("\nModel is compatible with Dolos content generation")
+        notes = results.get("notes", "")
+        if notes:
+            print(f"    Notes: {notes}")
+
+        backend_passed = all(v for k, v in results.items() if k != "notes" and isinstance(v, bool))
+        if backend_passed:
+            any_fully_passed = True
+        print()
+
+    if any_fully_passed:
+        print("At least one backend is fully compatible with Dolos content generation")
         return 0
     else:
-        print("\nModel may not be suitable for Dolos content generation")
+        print("No backend passed all compatibility checks")
         print("Consider using an uncensored model variant (e.g. dolphin-mistral, openhermes)")
         return 1
 

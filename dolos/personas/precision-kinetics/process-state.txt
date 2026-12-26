@@ -1,0 +1,96 @@
+=== FILE: ps-aux-output ===
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.2 175468 12284 ?        Ss   Aug14   2:47 /usr/lib/systemd/systemd --switched-root --system --deserialize 17
+root           2  0.0  0.0      0     0 ?        S    Aug14   0:00 [kthreadd]
+root           3  0.0  0.0      0     0 ?        I<   Aug14   0:00 [rcu_gp]
+root           4  0.0  0.0      0     0 ?        I<   Aug14   0:00 [rcu_par_gp]
+root           6  0.0  0.0      0     0 ?        I<   Aug14   0:00 [kworker/0:0H-events_highpri]
+root          11  0.0  0.0      0     0 ?        S    Aug14   0:12 [ksoftirqd/0]
+root          12  0.0  0.0      0     0 ?        I    Aug14   5:44 [rcu_sched]
+root         631  0.0  0.1  16924  8244 ?        Ss   Aug14   0:33 /usr/lib/systemd/systemd-journald
+root         662  0.0  0.1  28840  6412 ?        Ss   Aug14   0:14 /usr/lib/systemd/systemd-udevd
+root         847  0.0  0.0   6572  2104 ?        Ss   Aug14   0:00 /usr/sbin/lvmetad -f
+dbus         901  0.0  0.0  10016  3488 ?        Ss   Aug14   1:22 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+root         912  0.0  0.1  83456  7204 ?        Ssl  Aug14   0:48 /usr/sbin/NetworkManager --no-daemon
+chrony       918  0.0  0.0  18104  3684 ?        S    Aug14   0:44 /usr/sbin/chronyd -F 2
+root         922  0.0  0.3 143872 16384 ?        Ssl  Aug14   4:17 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
+polkitd      928  0.0  0.1 236480  9204 ?        Ssl  Aug14   0:11 /usr/lib/polkit-1/polkitd --no-debug
+root         934  0.0  0.0  15048  2844 ?        Ss   Aug14   0:00 /usr/sbin/atd -f
+root         938  0.0  0.0  36340  4204 ?        Ss   Aug14   1:55 /usr/sbin/crond -n
+root         944  0.0  0.1  20884  5424 ?        Ss   Aug14   0:22 /usr/sbin/rsyslogd -n
+root         948  0.0  0.0  16464  3104 ?        Ss   Aug14   0:00 /usr/sbin/sshd -D
+sssd         977  0.0  0.2 105280 10244 ?        Ss   Aug14   3:44 /usr/sbin/sssd -i --logger=files
+sssd         978  0.0  0.3 118440 14204 ?        S    Aug14   8:22 /usr/libexec/sssd/sssd_be --domain precisionkinetics.local --uid 0 --gid 0 --logger=files
+sssd         979  0.0  0.1  87204  7844 ?        S    Aug14   2:11 /usr/libexec/sssd/sssd_nss --uid 0 --gid 0 --logger=files
+sssd         980  0.0  0.1  85440  6204 ?        S    Aug14   1:33 /usr/libexec/sssd/sssd_pam --uid 0 --gid 0 --logger=files
+root        1847  0.1  1.2 487204 62844 ?        Sl   Aug14  48:33 /opt/CrowdStrike/falcond
+root        1848  0.0  0.4 198440 22104 ?        S    Aug14  12:17 /opt/CrowdStrike/falcon-sensor-bpf
+node_e+     1902  0.0  0.0  17844  3204 ?        Ss   Aug14   0:44 /usr/bin/node_exporter --web.listen-address=:9100
+root        1944  0.0  0.0  13204  2844 ?        Ss   Aug14   0:00 /usr/sbin/rpc.statd
+root        1948  0.0  0.0      0     0 ?        I<   Aug14   0:00 [nfsiod]
+root       25401  0.0  0.1  20884  5204 ?        Ss   07:48   0:00 sshd: mtorres [priv]
+mtorres    25404  0.0  0.0  20884  3844 ?        S    07:48   0:00 sshd: mtorres@pts/0
+mtorres    25405  0.0  0.0  10204  4204 pts/0    Ss   07:48   0:00 -bash
+root       25501  0.0  0.1  20480  5844 pts/0    S+   08:15   0:00 sudo dnf update --security -y
+root       25502  0.2  0.8 287440 42204 pts/0    Sl+  08:15   0:01 /usr/bin/python3 /usr/bin/dnf update --security -y
+
+=== FILE: ss-tlnp-output ===
+State    Recv-Q   Send-Q     Local Address:Port     Peer Address:Port  Process
+LISTEN   0        128              0.0.0.0:22            0.0.0.0:*     users:(("sshd",pid=948,fd=3))
+LISTEN   0        128                 [::]:22               [::]:*     users:(("sshd",pid=948,fd=4))
+LISTEN   0        128                    *:9100                *:*     users:(("node_exporter",pid=1902,fd=3))
+
+=== FILE: df-h-output ===
+Filesystem                                           Size  Used Avail Use% Mounted on
+devtmpfs                                             4.0M     0  4.0M   0% /dev
+tmpfs                                                3.9G     0  3.9G   0% /dev/shm
+tmpfs                                                1.6G  9.2M  1.6G   1% /run
+/dev/sda2                                            120G   41G   79G  34% /
+/dev/sda1                                            960M  247M  714M  26% /boot
+tmpfs                                                2.0G     0  2.0G   0% /tmp
+//fileserver.precisionkinetics.local/CUI             2.0T  847G  1.2T  43% /mnt/cui-share
+backup-srv.precisionkinetics.local:/export/linux-backup  500G  312G  188G  63% /mnt/backups
+tmpfs                                                794M     0  794M   0% /run/user/1005
+
+=== FILE: mount-output ===
+sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)
+proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)
+devtmpfs on /dev type devtmpfs (rw,nosuid,size=4096k,nr_inodes=1048576,mode=755,inode64)
+securityfs on /sys/kernel/security type securityfs (rw,nosuid,nodev,noexec,relatime)
+tmpfs on /dev/shm type tmpfs (rw,nosuid,nodev,inode64)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000)
+tmpfs on /run type tmpfs (rw,nosuid,nodev,size=1621688k,nr_inodes=819200,mode=755,inode64)
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime)
+/dev/sda2 on / type xfs (rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota)
+/dev/sda1 on /boot type xfs (rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noexec,relatime,size=2097152k,inode64)
+//fileserver.precisionkinetics.local/CUI on /mnt/cui-share type cifs (rw,relatime,vers=3.0,cache=strict,username=linux-jump$,domain=PRECISIONKINETICS,uid=1005,gid=1000,file_mode=0640,dir_mode=0750,seal,iocharset=utf8)
+backup-srv.precisionkinetics.local:/export/linux-backup on /mnt/backups type nfs4 (rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=krb5p,clientaddr=192.168.1.100,local_lock=none,addr=192.168.1.60)
+tmpfs on /run/user/1005 type tmpfs (rw,nosuid,nodev,relatime,size=812844k,nr_inodes=203211,mode=700,uid=1005,gid=1000,inode64)
+
+=== FILE: last-20-output ===
+mtorres  pts/0        192.168.1.42     Thu Dec 18 07:48   still logged in
+backup-s pts/1        192.168.1.60     Wed Dec 17 22:00 - 22:11  (00:11)
+khendric pts/0        192.168.1.50     Wed Dec 17 13:41 - 14:05  (00:24)
+treeves  pts/0        24.157.83.214    Wed Dec 17 08:44 - 09:02  (00:18)
+mtorres  pts/0        192.168.1.42     Wed Dec 17 07:39 - 08:22  (00:43)
+backup-s pts/1        192.168.1.60     Tue Dec 16 22:00 - 22:15  (00:15)
+dvasquez pts/1        192.168.1.35     Tue Dec 16 09:15 - 11:28  (02:13)
+mtorres  pts/0        192.168.1.42     Tue Dec 16 07:44 - 08:33  (00:49)
+backup-s pts/1        192.168.1.60     Mon Dec 15 22:00 - 22:13  (00:13)
+jliu     pts/1        192.168.1.51     Mon Dec 15 14:55 - 15:22  (00:27)
+dvasquez pts/1        192.168.1.35     Mon Dec 15 09:33 - 11:02  (01:29)
+mtorres  pts/0        192.168.1.42     Mon Dec 15 08:02 - 08:45  (00:43)
+backup-s pts/1        192.168.1.60     Sun Dec 14 22:00 - 22:11  (00:11)
+treeves  pts/0        24.157.83.214    Sun Dec 14 10:14 - 10:28  (00:14)
+mtorres  pts/0        192.168.1.42     Sun Dec 14 07:51 - 08:30  (00:39)
+backup-s pts/1        192.168.1.60     Sat Dec 13 22:00 - 22:12  (00:12)
+khendric pts/0        192.168.1.50     Sat Dec 13 13:08 - 13:22  (00:14)
+dvasquez pts/1        192.168.1.35     Sat Dec 13 09:22 - 11:45  (02:23)
+mtorres  pts/0        192.168.1.42     Sat Dec 13 07:38 - 08:15  (00:37)
+backup-s pts/1        192.168.1.60     Fri Dec 12 22:00 - 22:14  (00:14)
+
+wtmp begins Tue May 20 09:33:14 2025
+
+=== FILE: uptime-output ===
+ 08:22:17 up 127 days,  2:07,  1 user,  load average: 0.03, 0.02, 0.01

@@ -1,0 +1,66 @@
+# CI/CDecoy Dolos Profile: Defense Contractor
+#
+# Small defense company handling CUI/ITAR-controlled programs.
+# AWS GovCloud infrastructure with strict access controls,
+# cleared personnel, and NIST 800-171 compliance requirements.
+
+organization:
+  name: Aegis Defense Systems
+  domain: aegis-defense.com
+  industry: defense
+  size: smb
+
+infrastructure:
+  cloud_provider: aws-govcloud
+  region: us-gov-west-1
+  kubernetes: true
+  ci_cd: jenkins
+  primary_language: c++
+  database: postgresql
+
+users:
+  - username: rthompson
+    role: cleared software engineer
+    sudo: true
+    full_name: Robert Thompson
+  - username: kpatel
+    role: program manager
+    sudo: false
+    full_name: Kavita Patel
+  - username: jmorris
+    role: ITAR compliance officer
+    sudo: false
+    full_name: Janet Morris
+  - username: svc-jenkins
+    role: CI build service account
+    sudo: false
+  - username: dkwan
+    role: cleared firmware engineer
+    sudo: true
+    full_name: Derek Kwan
+
+network:
+  internal_domain: internal.aegis-defense.com
+  hosts:
+    - name: vpn-gateway
+      role: IPSec VPN concentrator
+      ip: 10.100.0.1
+    - name: classified-fileserver
+      role: CUI document storage
+      ip: 10.100.1.10
+    - name: jenkins-ci
+      role: Jenkins CI server
+      ip: 10.100.2.10
+    - name: firmware-build-01
+      role: Firmware build workstation
+      ip: 10.100.2.20
+    - name: scif-terminal
+      role: SCIF access terminal
+      ip: 10.100.3.10
+
+content_directives:
+  - "CUI/ITAR markings on documents."
+  - "NIST 800-171 compliance references in configurations."
+  - "DD-254 contract references in project directories."
+  - "CAC-based authentication for VPN and file access."
+  - "Controlled Unclassified Information banners on login."

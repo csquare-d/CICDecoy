@@ -1,0 +1,77 @@
+services:
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  siem-forwarder:
+    build:
+      context: ./siem-forwarder
+    environment:
+      SIEM_TYPE: elastic
+      ELASTIC_ENDPOINT: http://elasticsearch:9200
+      ELASTIC_INDEX: cicdecoy-events
+      ELASTIC_PASSWORD: unused
+      NATS_URL: nats://nats:4222
+      STREAMS: "ENRICHED_EVENTS:siem-enriched,ALERTS:siem-alert-enriched"
+      OUTPUT_FORMAT: ecs
+      BATCH_SIZE: "50"
+      FLUSH_INTERVAL: 3s
+      LOG_LEVEL: DEBUG
+      TLS_SKIP_VERIFY: "true"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+
+  siem-forwarder-normalized:
+    build:
+      context: ./siem-forwarder
+    environment:
+      SIEM_TYPE: elastic
+      ELASTIC_ENDPOINT: http://elasticsearch:9200
+      ELASTIC_INDEX: cicdecoy-raw
+      ELASTIC_PASSWORD: unused
+      NATS_URL: nats://nats:4222
+      STREAMS: "DECOY_EVENTS:siem-normalized,FALCO_ALERTS:siem-falco-normalized"
+      OUTPUT_FORMAT: ecs
+      BATCH_SIZE: "50"
+      FLUSH_INTERVAL: 3s
+      LOG_LEVEL: DEBUG
+      TLS_SKIP_VERIFY: "true"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+
+volumes:
+  elastic-data:

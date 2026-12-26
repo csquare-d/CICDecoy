@@ -1,0 +1,27 @@
+# PayGrid API Code Owners
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default - platform team reviews everything
+*                               @paygrid/platform
+
+# API routes and business logic
+src/api/                        @paygrid/platform @jchen
+src/payments/                   @paygrid/platform @jchen @priya-nair
+src/settlements/                @paygrid/platform @priya-nair
+
+# Infrastructure and deployment
+k8s/                            @paygrid/platform @aturner
+helm/                           @paygrid/platform @aturner
+.github/                        @paygrid/platform @aturner
+Dockerfile                      @paygrid/platform @aturner
+
+# Database migrations
+alembic/                        @paygrid/platform @mrodriguez
+src/models/                     @paygrid/platform @mrodriguez
+
+# Monitoring and observability
+datadog/                        @paygrid/platform @aturner
+
+# Security-sensitive
+src/api/middleware/auth.py       @paygrid/platform @priya-nair @jchen
+src/config.py                   @paygrid/platform @priya-nair

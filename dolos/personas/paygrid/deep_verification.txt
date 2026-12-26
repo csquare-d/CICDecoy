@@ -1,0 +1,814 @@
+=== FILE: /home/jchen/.ssh/id_ed25519.pub ===
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8wE1rT6uI3oP jchen@paygrid.dev
+
+=== FILE: /home/jchen/.ssh/authorized_keys ===
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8wE1rT6uI3oP jchen@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1sT3uW5xY7 arivera@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2dE4fH6gI8jK psharma@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH6gI8jK0lM2nP4rS6tV8wX9yA1bC3dE5fG7hI9jK1lM mwilliams@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbC9dE1fG3hI5jK7lM9nO1pQ3rS5tU7vW9xY1zA3bC5d skim@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL1mN3oP5qR7sT9uV1wX3yA5bC7dE9fG1hI3jK5lM7nO deploy-bot@paygrid.dev
+
+=== FILE: /home/jchen/.ssh/id_ed25519 ===
+-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+QyNTUxOQAAACCsfL906ltp0faS9ZmO+xo/eEh2DfekEPMBNa0+riN6TwAAAJhN4R7XTeEe
+1wAAAAtzc2gtZWQyNTUxOQAAACCsfL906ltp0faS9ZmO+xo/eEh2DfekEPMBNa0+riN6Tw
+AAAEDm0G5VH7x3kR9pT2wL4nF8qK1dB6cN0jA3vY9hS5mXO6x8v3TqW2nR9pL1mY7bGjF
+4kH2dN5sQ8wE1rT6uI3oPAAAAEmpjaGVuQHBheWdyaWQuZGV2AQ==
+-----END OPENSSH PRIVATE KEY-----
+
+=== FILE: /home/arivera/.ssh/authorized_keys ===
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8wE1rT6uI3oP jchen@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1sT3uW5xY7 arivera@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2dE4fH6gI8jK psharma@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH6gI8jK0lM2nP4rS6tV8wX9yA1bC3dE5fG7hI9jK1lM mwilliams@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbC9dE1fG3hI5jK7lM9nO1pQ3rS5tU7vW9xY1zA3bC5d skim@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL1mN3oP5qR7sT9uV1wX3yA5bC7dE9fG1hI3jK5lM7nO deploy-bot@paygrid.dev
+
+=== FILE: /home/psharma/.ssh/authorized_keys ===
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8wE1rT6uI3oP jchen@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1sT3uW5xY7 arivera@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2dE4fH6gI8jK psharma@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH6gI8jK0lM2nP4rS6tV8wX9yA1bC3dE5fG7hI9jK1lM mwilliams@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbC9dE1fG3hI5jK7lM9nO1pQ3rS5tU7vW9xY1zA3bC5d skim@paygrid.dev
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL1mN3oP5qR7sT9uV1wX3yA5bC7dE9fG1hI3jK5lM7nO deploy-bot@paygrid.dev
+
+=== FILE: /tmp/ (ls -la) ===
+total 48
+drwxrwxrwt 11 root    root    4096 Dec 19 08:31 .
+drwxr-xr-x 24 root    root    4096 Nov  2 18:33 ..
+drwx------  2 jchen   jchen   4096 Dec 19 08:14 ssh-XXXX4r7nK2
+drwx------  2 psharma psharma 4096 Dec 18 09:33 ssh-XXXXw8mTp1
+-rw-------  1 jchen   jchen  12288 Dec 19 08:27 .check_merchant_status.py.swp
+-rw-------  1 arivera arivera 8192 Dec 18 16:41 .processor.py.swp
+drwx------  3 jchen   jchen   4096 Dec 18 08:52 pip-build-g4r7k2m1
+drwx------  3 psharma psharma 4096 Dec 18 09:48 pip-install-x8n3w5q2
+drwxr-xr-x  3 jchen   jchen   4096 Dec 17 07:03 pytest-of-jchen
+-rw-r--r--  1 root    root   18442 Dec 17 03:00 cleanup-20261217.log
+-rw-r--r--  1 root    root    4211 Dec 16 04:15 backup-verify-20261216.tmp
+drwx------  2 root    root    4096 Dec 15 06:00 apt-dpkg-install-XXXXXX
+-rw-------  1 root    root       0 Nov  2 18:33 .X0-lock
+drwxr-xr-x  2 dd-agent dd-agent 4096 Dec 19 06:00 dd-trace-tmpbuf
+srwxr-xr-x  1 jchen   jchen      0 Dec 19 08:14 ssh-XXXX4r7nK2/agent.17501
+
+=== FILE: /home/jchen/.cache/pip/selfcheck/state.json ===
+{"key":"v1","last_check":"2026-12-18T08:55:12Z","pypi_version":"24.3.1"}
+
+=== FILE: /home/jchen/.cache/pip/http-v2/ (ls) ===
+total 2184
+drwxr-xr-x 42 jchen jchen 4096 Dec 18 08:55 .
+drwxr-xr-x  4 jchen jchen 4096 Dec 15 07:44 ..
+-rw-r--r--  1 jchen jchen 142891 Dec 18 08:55 boto3-1.35.78-py3-none-any.whl.cache
+-rw-r--r--  1 jchen jchen  98412 Dec 18 08:55 botocore-1.35.78-py3-none-any.whl.cache
+-rw-r--r--  1 jchen jchen  34211 Dec 16 09:03 ipython-8.30.0-py3-none-any.whl.cache
+-rw-r--r--  1 jchen jchen  22144 Dec 15 10:12 ruff-0.8.3-py3-none-manylinux_2_17_x86_64.whl.cache
+-rw-r--r--  1 jchen jchen  18223 Dec 15 10:12 black-24.10.0-cp312-cp312-manylinux_2_17_x86_64.whl.cache
+-rw-r--r--  1 jchen jchen  44109 Dec 14 11:33 awscli-2.22.12-py3-none-any.whl.cache
+-rw-r--r--  1 jchen jchen  12889 Dec 14 11:33 s3transfer-0.11.2-py3-none-any.whl.cache
+
+=== FILE: /home/jchen/.local/lib/python3.12/site-packages/ (ls) ===
+total 128
+drwxr-xr-x  3 jchen jchen 4096 Dec 18 08:55 awscli
+drwxr-xr-x  3 jchen jchen 4096 Dec 18 08:55 awscli-2.22.12.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 18 08:55 boto3
+drwxr-xr-x  3 jchen jchen 4096 Dec 18 08:55 boto3-1.35.78.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 18 08:55 botocore
+drwxr-xr-x  3 jchen jchen 4096 Dec 18 08:55 botocore-1.35.78.dist-info
+drwxr-xr-x  4 jchen jchen 4096 Dec 15 10:12 black
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 black-24.10.0.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 15 10:12 click
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 click-8.1.7.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 16 09:03 IPython
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 ipython-8.30.0.dist-info
+drwxr-xr-x  4 jchen jchen 4096 Dec 14 11:33 jmespath
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 jmespath-1.0.1.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 15 10:12 mypy
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 mypy-1.13.0.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 mypy_extensions
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 mypy_extensions-1.0.0.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 pathspec
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 pathspec-0.12.1.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 platformdirs
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 platformdirs-4.3.6.dist-info
+drwxr-xr-x  5 jchen jchen 4096 Dec 15 10:12 ruff
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 ruff-0.8.3.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 s3transfer
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 s3transfer-0.11.2.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 tomli
+drwxr-xr-x  3 jchen jchen 4096 Dec 15 10:12 tomli-2.2.1.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 urllib3
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 urllib3-2.2.3.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 dateutil
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 python_dateutil-2.9.0.post0.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 prompt_toolkit
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 prompt_toolkit-3.0.48.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 pygments
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 pygments-2.18.0.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 traitlets
+drwxr-xr-x  3 jchen jchen 4096 Dec 16 09:03 traitlets-5.14.3.dist-info
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 six.py
+drwxr-xr-x  3 jchen jchen 4096 Dec 14 11:33 six-1.16.0.dist-info
+
+=== FILE: /home/jchen/.cache/helm/repository/repositories.yaml ===
+apiVersion: ""
+generated: "2026-12-14T11:40:22Z"
+repositories:
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: bitnami
+    passCredentialsAll: false
+    password: ""
+    url: https://charts.bitnami.com/bitnami
+    username: ""
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: stable
+    passCredentialsAll: false
+    password: ""
+    url: https://charts.helm.sh/stable
+    username: ""
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: paygrid-internal
+    passCredentialsAll: false
+    password: ""
+    url: https://charts.internal.paygrid.dev
+    username: ""
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: datadog
+    passCredentialsAll: false
+    password: ""
+    url: https://helm.datadoghq.com
+    username: ""
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: ingress-nginx
+    passCredentialsAll: false
+    password: ""
+    url: https://kubernetes.github.io/ingress-nginx
+    username: ""
+  - caFile: ""
+    certFile: ""
+    insecure_skip_tls_verify: false
+    keyFile: ""
+    name: jetstack
+    passCredentialsAll: false
+    password: ""
+    url: https://charts.jetstack.io
+    username: ""
+
+=== FILE: /home/jchen/.docker/config.json ===
+{
+	"credsStore": "ecr-login",
+	"credHelpers": {
+		"491847283716.dkr.ecr.us-west-2.amazonaws.com": "ecr-login"
+	}
+}
+
+=== FILE: /proc/1/cmdline ===
+/sbin/init\0splash\0
+
+=== FILE: /proc/self/environ ===
+HOME=/home/jchen\0USER=jchen\0LOGNAME=jchen\0SHELL=/bin/bash\0PATH=/home/jchen/.local/bin:/home/jchen/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/jchen/go/bin\0TERM=xterm-256color\0SSH_CLIENT=73.162.44.118 55102 22\0SSH_CONNECTION=73.162.44.118 55102 10.0.0.5 22\0SSH_TTY=/dev/pts/0\0LANG=en_US.UTF-8\0LC_ALL=en_US.UTF-8\0XDG_SESSION_ID=853\0XDG_RUNTIME_DIR=/run/user/1001\0DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus\0EDITOR=vim\0VISUAL=vim\0AWS_DEFAULT_REGION=us-west-2\0AWS_PAGER=\0PYTHONDONTWRITEBYTECODE=1\0VIRTUAL_ENV_DISABLE_PROMPT=1\0GOPATH=/home/jchen/go\0TF_PLUGIN_CACHE_DIR=/home/jchen/.terraform.d/plugin-cache\0HISTCONTROL=ignoreboth\0HISTSIZE=10000\0HISTFILESIZE=20000\0HISTTIMEFORMAT=%F %T  \0_=/usr/bin/env\0
+
+=== FILE: /proc/self/cmdline ===
+-bash\0
+
+=== FILE: /proc/self/cgroup ===
+0::/user.slice/user-1001.slice/session-853.scope
+
+=== FILE: dpkg -l | grep openssh ===
+ii  openssh-client                    1:9.6p1-3ubuntu13.5               amd64        secure shell (SSH) client, for secure access to remote machines
+ii  openssh-server                    1:9.6p1-3ubuntu13.5               amd64        secure shell (SSH) server, for secure access from remote machines
+ii  openssh-sftp-server               1:9.6p1-3ubuntu13.5               amd64        secure shell (SSH) sftp server module, for SFTP access from remote machines
+
+=== FILE: dpkg -l | grep -i python3 ===
+ii  libpython3-stdlib:amd64           3.12.3-0ubuntu2                   amd64        interactive high-level object-oriented language (default python3 version)
+ii  libpython3.12-minimal:amd64       3.12.8-1ubuntu1                   amd64        Minimal subset of the Python language (version 3.12)
+ii  libpython3.12-stdlib:amd64        3.12.8-1ubuntu1                   amd64        Interactive high-level object-oriented language (standard library, version 3.12)
+ii  libpython3.12:amd64               3.12.8-1ubuntu1                   amd64        Shared Python runtime library (version 3.12)
+ii  python3                           3.12.3-0ubuntu2                   amd64        interactive high-level object-oriented language (default version)
+ii  python3-apt                       2.7.7ubuntu3                      amd64        Python 3 interface to libapt-pkg
+ii  python3-certifi                   2024.2.2-1                        all          root certificates for validating SSL certs and verifying TLS hosts (python3)
+ii  python3-distutils                 3.12.8-1ubuntu1                   all          distutils package for Python 3.12
+ii  python3-minimal                   3.12.3-0ubuntu2                   amd64        minimal subset of the Python language (default version)
+ii  python3-pip                       24.0+dfsg-1ubuntu1                all          Python package installer
+ii  python3-pkg-resources             68.1.2-2ubuntu1                   all          Package Discovery and Resource Access using pkg_resources
+ii  python3-setuptools                68.1.2-2ubuntu1                   all          Python3 Distutils Enhancements
+ii  python3-venv                      3.12.3-0ubuntu2                   amd64        venv module for python3 (default python3 version)
+ii  python3-yaml                      6.0.2-1build1                     amd64        YAML parser and emitter for Python3
+ii  python3.12                        3.12.8-1ubuntu1                   amd64        Interactive high-level object-oriented language (version 3.12)
+ii  python3.12-minimal                3.12.8-1ubuntu1                   amd64        Minimal subset of the Python language (version 3.12)
+ii  python3.12-venv                   3.12.8-1ubuntu1                   amd64        Interactive high-level object-oriented language (pyvenv binary, version 3.12)
+
+=== FILE: dpkg -l | grep -i docker ===
+ii  docker-ce                         5:27.4.0-1~ubuntu.24.04~noble     amd64        Docker: the open-source application container engine
+ii  docker-ce-cli                     5:27.4.0-1~ubuntu.24.04~noble     amd64        Docker CLI: the open-source application container engine
+ii  docker-ce-rootless-extras         5:27.4.0-1~ubuntu.24.04~noble     amd64        Rootless support for Docker
+ii  docker-compose-plugin             2.31.0-1~ubuntu.24.04~noble       amd64        Docker Compose (V2) plugin for the Docker CLI
+ii  containerd.io                     1.7.24-1                          amd64        An open and reliable container runtime
+
+=== FILE: dpkg -l | grep -i datadog ===
+ii  datadog-agent                     1:7.58.1-1                        amd64        Datadog Monitoring Agent
+ii  datadog-signing-keys              1:1.3.1-1                         all          Datadog signing keys
+
+=== FILE: lsmod ===
+Module                  Size  Used by
+bpfilter               16384  0
+veth                   36864  0
+br_netfilter           32768  1
+bridge                245760  1 br_netfilter
+overlay                98304  0
+xt_conntrack           16384  2
+xt_MASQUERADE          16384  1
+xt_addrtype            16384  2
+xt_comment             16384  0
+xt_multiport           16384  1
+xt_nat                 16384  1
+xt_tcpudp              16384  5
+xt_state               16384  2
+nf_conntrack_netlink   53248  0
+nft_chain_nat          16384  3
+nf_nat                 57344  3 xt_nat,nft_chain_nat,xt_MASQUERADE
+nf_conntrack          172032  7 xt_conntrack,nf_nat,xt_state,nf_conntrack_netlink,xt_MASQUERADE,xt_nat,nft_chain_nat
+nf_defrag_ipv4         16384  1 nf_conntrack
+nf_defrag_ipv6         24576  1 nf_conntrack
+nf_tables             327680  5 nft_chain_nat
+nfnetlink              20480  3 nf_conntrack_netlink,nf_tables
+ip_tables              36864  0
+ip6_tables             36864  0
+x_tables               53248  11 xt_conntrack,xt_MASQUERADE,xt_addrtype,xt_comment,xt_multiport,xt_nat,xt_tcpudp,xt_state,ip_tables,ip6_tables
+apparmor              114688  1
+ext4                  770048  1
+mbcache                16384  1 ext4
+jbd2                  147456  1 ext4
+crc16                  16384  1 ext4
+nvme                   53248  3
+nvme_core             135168  4 nvme
+nvme_auth              24576  1 nvme_core
+t10_pi                 16384  1 nvme_core
+ena                   155648  0
+crct10dif_pclmul       16384  1
+crc32_pclmul           16384  0
+ghash_clmulni_intel    16384  0
+sha512_ssse3           53248  0
+sha256_ssse3           36864  0
+aesni_intel           393216  0
+crypto_simd            16384  1 aesni_intel
+cryptd                 24576  2 crypto_simd,ghash_clmulni_intel
+
+=== FILE: ls -la /opt/ ===
+total 24
+drwxr-xr-x  6 root root 4096 Nov  2 18:33 .
+drwxr-xr-x 24 root root 4096 Nov  2 18:33 ..
+drwxr-xr-x  7 dd-agent dd-agent 4096 Nov  2 18:33 datadog-agent
+drwxr-xr-x  4 root     root     4096 Nov  2 18:34 aws
+drwxr-xr-x  2 root     root     4096 Nov  2 18:34 cni
+drwxr-xr-x  3 root     root     4096 Nov  2 18:34 containerd
+
+=== FILE: /opt/datadog-agent/etc/datadog.yaml ===
+# Datadog Agent Configuration
+# bastion-01.paygrid.internal
+
+api_key: d4e9********************************
+site: datadoghq.com
+
+hostname: bastion-01
+tags:
+  - env:production
+  - service:bastion
+  - team:platform
+  - role:bastion
+  - region:us-west-2
+
+logs_enabled: true
+apm_config:
+  enabled: true
+  apm_non_local_traffic: false
+
+process_config:
+  enabled: "true"
+  scrub_args: true
+
+network_config:
+  enabled: false
+
+logs_config:
+  container_collect_all: false
+  open_files_limit: 200
+  audit_enabled: true
+
+security_agent:
+  runtime_security_config:
+    enabled: true
+
+compliance_config:
+  enabled: true
+
+=== FILE: /opt/aws/bin/aws --version ===
+aws-cli/2.22.12 Python/3.12.6 Linux/6.8.0-1019-aws exe/x86_64.ubuntu.24
+
+=== FILE: /home/jchen/.ssh/allowed_signers ===
+jchen@paygrid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8wE1rT6uI3oP
+alex@paygrid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1sT3uW5xY7
+priya@paygrid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2dE4fH6gI8jK
+marcus@paygrid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH6gI8jK0lM2nP4rS6tV8wX9yA1bC3dE5fG7hI9jK1lM
+sarah@paygrid.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbC9dE1fG3hI5jK7lM9nO1pQ3rS5tU7vW9xY1zA3bC5d
+
+=== FILE: /home/jchen/.gnupg/ (ls -la) ===
+total 20
+drwx------  3 jchen jchen 4096 Nov  5 09:12 .
+drwxr-xr-x 18 jchen jchen 4096 Dec 19 08:14 ..
+-rw-------  1 jchen jchen 1280 Nov  5 09:12 pubring.kbx
+-rw-------  1 jchen jchen   32 Nov  5 09:12 pubring.kbx~
+drwx------  2 jchen jchen 4096 Nov  5 09:12 private-keys-v1.d
+-rw-------  1 jchen jchen 1200 Nov  5 09:12 trustdb.gpg
+
+=== FILE: /var/mail/jchen ===
+From root@bastion-01  Thu Dec 19 04:15:02 2026
+Return-Path: <root@bastion-01>
+Received: by bastion-01 (Postfix, from userid 0)
+	id 7B3A2E0412; Thu, 19 Dec 2026 04:15:02 +0000 (UTC)
+From: root@bastion-01 (Cron Daemon)
+To: jchen@bastion-01
+Subject: Cron <root@bastion-01> /usr/local/bin/backup-check.sh >> /var/log/backup-check.log 2>&1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Date: Thu, 19 Dec 2026 04:15:02 +0000 (UTC)
+
+S3 backup snapshot verified: pg-prod-20261219-0400.sql.gz (251MB)
+RDS snapshot: paygrid-prod-pg-20261219 status=available
+Backup age: 0 days (OK)
+All backup checks passed.
+
+From root@bastion-01  Thu Dec 19 03:00:03 2026
+Return-Path: <root@bastion-01>
+Received: by bastion-01 (Postfix, from userid 0)
+	id 4E8C1E0398; Thu, 19 Dec 2026 03:00:03 +0000 (UTC)
+From: root@bastion-01 (Cron Daemon)
+To: jchen@bastion-01
+Subject: Cron <root@bastion-01> /usr/local/bin/cleanup-tmp.sh >> /var/log/cleanup.log 2>&1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Date: Thu, 19 Dec 2026 03:00:03 +0000 (UTC)
+
+Cleaned 11 files from /tmp older than 7 days
+Reclaimed 4.2M disk space.
+
+From monitoring@bastion-01  Wed Dec 18 15:30:01 2026
+Return-Path: <monitoring@bastion-01>
+Received: by bastion-01 (Postfix, from userid 1101)
+	id 9D2F3E0455; Wed, 18 Dec 2026 15:30:01 +0000 (UTC)
+From: monitoring@bastion-01
+To: jchen@bastion-01
+Subject: [ALERT] bastion-01 disk usage above 65%
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Date: Wed, 18 Dec 2026 15:30:01 +0000 (UTC)
+
+Host: bastion-01
+Check: disk_usage
+Status: WARNING
+Value: 67% used on /
+Threshold: 65%
+
+Action required: consider running docker system prune or cleaning /var/log.
+
+=== FILE: /var/mail/psharma ===
+From root@bastion-01  Mon Dec 16 06:00:11 2026
+Return-Path: <root@bastion-01>
+Received: by bastion-01 (Postfix, from userid 0)
+	id 3A7B1E0287; Mon, 16 Dec 2026 06:00:11 +0000 (UTC)
+From: root@bastion-01 (Cron Daemon)
+To: psharma@bastion-01
+Subject: TLS certificate renewal reminder - *.paygrid.dev
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Date: Mon, 16 Dec 2026 06:00:11 +0000 (UTC)
+
+Certificate: *.paygrid.dev
+Issuer: Amazon
+Expires: 2027-02-14T23:59:59Z
+Days until expiry: 60
+
+This is an automated reminder. The ACM-managed certificate will auto-renew.
+Verify by running:
+  aws acm describe-certificate --certificate-arn arn:aws:acm:us-west-2:491847283716:certificate/a1b2c3d4-e5f6-7890-abcd-ef1234567890
+
+=== FILE: journalctl -u ssh --since "2 hours ago" -n 20 ===
+-- Journal begins at Wed 2026-11-02 18:33:14 UTC, ends at Thu 2026-12-19 08:31:17 UTC. --
+Dec 19 05:22:08 bastion-01 sshd[17388]: Connection from 112.85.42.187 port 43291 on 10.0.0.5 port 22 rdomain ""
+Dec 19 05:22:09 bastion-01 sshd[17388]: Invalid user deploy from 112.85.42.187 port 43291
+Dec 19 05:22:09 bastion-01 sshd[17388]: Connection closed by invalid user deploy 112.85.42.187 port 43291 [preauth]
+Dec 19 06:30:01 bastion-01 sshd[17422]: Received signal 15; terminating.
+Dec 19 06:30:01 bastion-01 systemd[1]: Stopping OpenBSD Secure Shell server...
+Dec 19 06:30:01 bastion-01 systemd[1]: ssh.service: Deactivated successfully.
+Dec 19 06:30:01 bastion-01 systemd[1]: Stopped OpenBSD Secure Shell server.
+Dec 19 06:30:02 bastion-01 systemd[1]: Starting OpenBSD Secure Shell server...
+Dec 19 06:30:02 bastion-01 sshd[17445]: Server listening on 0.0.0.0 port 22.
+Dec 19 06:30:02 bastion-01 sshd[17445]: Server listening on :: port 22.
+Dec 19 06:30:02 bastion-01 systemd[1]: Started OpenBSD Secure Shell server.
+Dec 19 07:14:33 bastion-01 sshd[17478]: Connection from 185.191.171.22 port 52004 on 10.0.0.5 port 22 rdomain ""
+Dec 19 07:14:34 bastion-01 sshd[17478]: Invalid user admin from 185.191.171.22 port 52004
+Dec 19 07:14:34 bastion-01 sshd[17478]: Connection closed by invalid user admin 185.191.171.22 port 52004 [preauth]
+Dec 19 08:14:55 bastion-01 sshd[17502]: Accepted publickey for jchen from 73.162.44.118 port 55102 ssh2: ED25519 SHA256:Kx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8w
+Dec 19 08:14:55 bastion-01 sshd[17502]: pam_unix(sshd:session): session opened for user jchen(uid=1001) by (uid=0)
+Dec 19 08:14:56 bastion-01 systemd-logind[612]: New session 853 of user jchen.
+
+=== FILE: journalctl -u node-exporter -n 10 ===
+-- Journal begins at Wed 2026-11-02 18:33:14 UTC, ends at Thu 2026-12-19 08:31:17 UTC. --
+Dec 18 09:40:55 bastion-01 systemd[1]: Stopping Prometheus Node Exporter...
+Dec 18 09:40:55 bastion-01 systemd[1]: node-exporter.service: Deactivated successfully.
+Dec 18 09:40:55 bastion-01 systemd[1]: Stopped Prometheus Node Exporter.
+Dec 18 09:40:56 bastion-01 systemd[1]: Started Prometheus Node Exporter.
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.102Z caller=node_exporter.go:199 level=info msg="Starting node_exporter" version="1.8.2"
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.103Z caller=node_exporter.go:200 level=info msg="Build context" build_context="(go=go1.22.5, platform=linux/amd64)"
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.104Z caller=collector.go:111 level=info msg="Enabled collectors"
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.104Z caller=collector.go:118 level=info collector=cpu
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.104Z caller=collector.go:118 level=info collector=diskstats
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.104Z caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9100
+
+=== FILE: journalctl --disk-usage ===
+Archived and active journals take up 234.5M in /var/log/journal.
+
+=== FILE: /etc/netplan/50-cloud-init.yaml ===
+# This file is generated from information provided by the datasource. Changes
+# to it will not persist across an instance reboot. To disable cloud-init's
+# network configuration capabilities, write a file
+# /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg with the following:
+# network: {config: disabled}
+network:
+    version: 2
+    ethernets:
+        eth0:
+            dhcp4: true
+            dhcp4-overrides:
+                route-metric: 100
+            dhcp6: false
+            match:
+                macaddress: 0a:7b:3c:1d:4e:5f
+            set-name: eth0
+
+=== FILE: resolvectl status ===
+Global
+         Protocols: -LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+  resolv.conf mode: stub
+Current DNS Server: 10.0.0.2
+       DNS Servers: 10.0.0.2
+
+Link 2 (eth0)
+    Current Scopes: DNS
+         Protocols: +DefaultRoute +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+Current DNS Server: 10.0.0.2
+       DNS Servers: 10.0.0.2
+        DNS Domain: paygrid.internal
+                    us-west-2.compute.internal
+
+=== FILE: ip neigh ===
+10.0.0.1 dev eth0 lladdr 0a:c5:e3:17:8b:42 REACHABLE
+10.0.0.2 dev eth0 lladdr 0a:c5:e3:17:8b:43 STALE
+10.0.2.11 dev eth0 lladdr 0a:d4:f2:28:9c:51 STALE
+10.0.2.12 dev eth0 lladdr 0a:d4:f2:28:9c:52 STALE
+10.0.1.30 dev eth0 lladdr 0a:b3:c1:09:7a:33 STALE
+10.0.1.40 dev eth0 lladdr 0a:b3:c1:09:7a:44 STALE
+
+=== FILE: /var/cache/apt/archives/ (ls) ===
+total 24872
+drwxr-xr-x 3 root root     4096 Dec 15 06:00 .
+drwxr-xr-x 4 root root     4096 Nov  2 18:33 ..
+-rw-r--r-- 1 root root  4203520 Dec 15 06:00 libc6_2.39-0ubuntu8.4_amd64.deb
+-rw-r--r-- 1 root root   405744 Dec 15 06:00 libc-bin_2.39-0ubuntu8.4_amd64.deb
+-rw-r--r-- 1 root root 12488712 Dec  9 06:12 linux-image-6.8.0-1019-aws_6.8.0-1019.21_amd64.deb
+-rw-r--r-- 1 root root  7144448 Dec  9 06:12 linux-modules-6.8.0-1019-aws_6.8.0-1019.21_amd64.deb
+-rw-r--r-- 1 root root   772308 Dec  2 08:44 libssl3t64_3.0.13-0ubuntu3.5_amd64.deb
+-rw-r--r-- 1 root root   322412 Dec  2 08:44 openssl_3.0.13-0ubuntu3.5_amd64.deb
+drwx------ 2 _apt root     4096 Dec 15 06:00 partial
+-rw-r----- 1 root root        0 Nov  2 18:33 lock
+
+=== FILE: /var/lib/dpkg/status (openssh-server entry) ===
+Package: openssh-server
+Status: install ok installed
+Priority: optional
+Section: net
+Installed-Size: 1012
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: foreign
+Source: openssh
+Version: 1:9.6p1-3ubuntu13.5
+Replaces: openssh-client (<< 1:7.9p1-8), ssh
+Provides: ssh-server
+Depends: adduser, dpkg (>= 1.9.21), libaudit1, libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libcrypt1 (>= 1:4.4.36), libgssapi-krb5-2 (>= 1.17), libkrb5-3 (>= 1.6.dfsg.2), libpam0g (>= 0.99.7.1), libselinux1 (>= 3.1~), libssl3t64 (>= 3.0.13), libsystemd0, libwrap0 (>= 7.6-4~), openssh-client (= 1:9.6p1-3ubuntu13.5), openssh-sftp-server, procps, ucf, debconf (>= 0.5) | debconf-2.0, lsb-base
+Recommends: default-logind | logind | libpam-systemd, ncurses-term, xauth
+Suggests: molly-guard, monkeysphere, ssh-askpass, ufw
+Conflicts: sftp, ssh-socks, ssh2
+Conffiles:
+ /etc/default/ssh 500e3cf069fe9a7b9936108eb4d0d55d
+ /etc/init.d/ssh 72f87136ef29af3718e3684c0edf580c
+ /etc/pam.d/sshd 818e53cf35e46b2d4b8bbb0ae09f1fc4
+ /etc/ufw/applications.d/openssh-server f79937d0a0944bc0d47d9fda77eaab31
+Description: secure shell (SSH) server, for secure access from remote machines
+ This is the portable version of OpenSSH, a free implementation of
+ the Secure Shell protocol as specified by the IETF secsh working
+ group.
+Homepage: https://www.openssh.com/
+
+=== FILE: /home/jchen/.local/bin/ (ls -la) ===
+total 72
+drwxr-xr-x 2 jchen jchen 4096 Dec 14 11:33 .
+drwxr-xr-x 4 jchen jchen 4096 Nov  5 09:12 ..
+-rwxr-xr-x 1 jchen jchen  248 Dec 14 11:33 aws
+lrwxrwxrwx 1 jchen jchen   55 Dec  5 10:14 kubectl -> /home/jchen/.local/share/kubectl/v1.29.3/bin/kubectl
+lrwxrwxrwx 1 jchen jchen   49 Dec  5 10:14 helm -> /home/jchen/.local/share/helm/v3.16.3/bin/helm
+lrwxrwxrwx 1 jchen jchen   61 Dec  5 10:14 terraform -> /home/jchen/.local/share/terraform/v1.9.8/bin/terraform
+-rwxr-xr-x 1 jchen jchen 7823 Dec  5 10:14 docker-compose
+-rwxr-xr-x 1 jchen jchen 5102 Dec 15 10:12 ruff
+-rwxr-xr-x 1 jchen jchen 5044 Dec 15 10:12 black
+-rwxr-xr-x 1 jchen jchen 5091 Dec 15 10:12 mypy
+-rwxr-xr-x 1 jchen jchen 4988 Dec 15 10:12 dmypy
+-rwxr-xr-x 1 jchen jchen 5011 Dec 16 09:03 ipython
+
+=== FILE: /proc/612/environ (sshd) ===
+LANG=en_US.UTF-8\0PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\0NOTIFY_SOCKET=/run/systemd/notify\0LISTEN_FDS=2\0LISTEN_PID=612\0LISTEN_FDNAMES=ssh.socket\0INVOCATION_ID=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6\0JOURNAL_STREAM=8:14422\0
+
+=== FILE: /proc/801/environ (datadog-agent) ===
+DD_API_KEY=d4e9************************************************************\0DD_SITE=datadoghq.com\0DD_HOSTNAME=bastion-01\0DD_TAGS=env:production,service:bastion,team:platform\0DD_LOGS_ENABLED=true\0DD_APM_ENABLED=true\0DD_PROCESS_AGENT_ENABLED=true\0DD_DOGSTATSD_NON_LOCAL_TRAFFIC=false\0HOME=/opt/datadog-agent\0PATH=/opt/datadog-agent/bin:/opt/datadog-agent/embedded/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\0LANG=C.UTF-8\0INVOCATION_ID=f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2\0JOURNAL_STREAM=8:18944\0
+
+=== FILE: /home/jchen/.python_history ===
+import stripe
+stripe.api_key = "sk_test_"
+stripe.PaymentIntent.list(limit=5)
+from src.models import Transaction
+from src.models.merchant import Merchant
+from sqlalchemy import create_engine
+engine = create_engine("postgresql://paygrid_dev:paygrid_dev@localhost:5432/paygrid_dev")
+from sqlalchemy.orm import Session
+session = Session(engine)
+session.query(Transaction).filter(Transaction.status == "completed").count()
+session.query(Transaction).filter(Transaction.merchant_id == "m_test_12345").order_by(Transaction.created_at.desc()).limit(5).all()
+import json
+from src.payments.processor import PaymentProcessor
+pp = PaymentProcessor()
+dir(pp)
+from src.config import settings
+settings.STRIPE_SECRET_KEY[:8]
+import boto3
+s3 = boto3.client("s3")
+s3.list_buckets()["Buckets"]
+exit()
+
+=== FILE: /home/jchen/.node_repl_history ===
+const https = require('https');
+JSON.parse('{"test": true}');
+process.env.HOME
+require('os').cpus().length
+.exit
+
+=== FILE: /home/jchen/.wget-hsts ===
+# HSTS 1.0 Known Hosts database for GNU Wget.
+# Edit at your own risk.
+# <hostname>	<port>	<incl. subdomains>	<created>	<max-age>
+github.com	0	1	1733140800	31536000
+pypi.org	0	1	1733140800	31536000
+registry.npmjs.org	0	1	1734300000	31536000
+files.pythonhosted.org	0	1	1733140800	31536000
+
+=== FILE: /home/jchen/.sudo_as_admin_successful ===
+
+=== FILE: /root/.bashrc ===
+# ~/.bashrc: executed by bash(1) for non-login shells.
+
+# Note: PS1 and umask are already set in /etc/profile. You should not
+# need this unless you want different defaults for root.
+# PS1='${debian_chroot:+($debian_chroot)}\h:\w\$ '
+# umask 022
+
+# You may uncomment the following lines if you want `ls' to be colorized:
+export LS_OPTIONS='--color=auto'
+eval "$(dircolors)"
+alias ls='ls $LS_OPTIONS'
+alias ll='ls $LS_OPTIONS -l'
+alias l='ls $LS_OPTIONS -lA'
+
+# Some more alias to avoid making mistakes:
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
+=== FILE: /root/.profile ===
+# ~/.profile: executed by Bourne-compatible login shells.
+
+if [ "$BASH" ]; then
+  if [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+  fi
+fi
+
+mesg n 2> /dev/null || true
+
+=== FILE: /var/lib/cloud/instance/user-data.txt ===
+#!/bin/bash
+set -euo pipefail
+
+# PayGrid bastion-01 cloud-init userdata
+# Managed by Terraform: modules/bastion/templates/userdata.sh.tpl
+
+exec > >(tee /var/log/cloud-init-userdata.log) 2>&1
+
+echo "=== PayGrid bastion provisioning started ==="
+
+# System updates
+apt-get update -y
+apt-get upgrade -y
+
+# Install base packages
+apt-get install -y \
+    apt-transport-https \
+    ca-certificates \
+    curl \
+    gnupg \
+    lsb-release \
+    software-properties-common \
+    unzip \
+    jq \
+    vim \
+    tmux \
+    git \
+    make \
+    build-essential \
+    python3 \
+    python3-pip \
+    python3-venv \
+    fail2ban \
+    ufw \
+    chrony
+
+# Configure SSH hardening
+cat > /etc/ssh/sshd_config.d/50-paygrid.conf <<'SSHEOF'
+PermitRootLogin no
+PasswordAuthentication no
+ChallengeResponseAuthentication no
+MaxAuthTries 3
+MaxSessions 5
+ClientAliveInterval 300
+ClientAliveCountMax 2
+AllowGroups paygrid
+LogLevel VERBOSE
+SSHEOF
+
+systemctl restart sshd
+
+# Configure UFW
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow from 10.0.0.0/16 to any port 22 proto tcp
+ufw allow from 10.0.0.0/16 to any port 9100 proto tcp
+ufw --force enable
+
+# Create paygrid group
+groupadd -g 2000 paygrid
+groupadd -g 2001 docker
+groupadd -g 2002 wheel
+
+# Create users
+declare -A USERS=(
+    ["jchen"]="1001:Jamie Chen:sudo,adm,docker,wheel,paygrid"
+    ["arivera"]="1002:Alex Rivera:paygrid"
+    ["psharma"]="1003:Priya Sharma:sudo,adm,docker,wheel,paygrid"
+    ["mwilliams"]="1004:Marcus Williams:paygrid"
+    ["skim"]="1005:Sarah Kim:paygrid"
+)
+
+for user in "${!USERS[@]}"; do
+    IFS=':' read -r uid fullname groups <<< "${USERS[$user]}"
+    useradd -m -u "$uid" -s /bin/bash -c "$fullname" -G "$groups" "$user"
+    mkdir -p "/home/$user/.ssh"
+    chmod 700 "/home/$user/.ssh"
+    chown -R "$user:$user" "/home/$user/.ssh"
+done
+
+# Service accounts
+useradd -m -u 1100 -s /bin/bash -c "Deploy Bot" -G paygrid deploy-bot
+useradd -r -u 1101 -s /usr/sbin/nologin -c "Monitoring Service" -G paygrid monitoring
+
+# Install authorized keys from S3
+aws s3 cp s3://paygrid-prod-config/bastion/authorized_keys /tmp/authorized_keys
+for user in jchen arivera psharma mwilliams skim deploy-bot; do
+    cp /tmp/authorized_keys "/home/$user/.ssh/authorized_keys"
+    chmod 600 "/home/$user/.ssh/authorized_keys"
+    chown "$user:$user" "/home/$user/.ssh/authorized_keys"
+done
+rm -f /tmp/authorized_keys
+
+# Install Docker
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+# Install Datadog agent
+DD_API_KEY="${dd_api_key}" DD_SITE="datadoghq.com" DD_HOSTNAME="bastion-01" \
+    DD_TAGS="env:production,service:bastion,team:platform,role:bastion,region:us-west-2" \
+    bash -c "$(curl -L https://install.datadoghq.com/scripts/install_script_agent7.sh)"
+
+# Install node_exporter
+NODE_EXPORTER_VERSION="1.8.2"
+wget -q "https://github.com/prometheus/node_exporter/releases/download/v${NODE_EXPORTER_VERSION}/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64.tar.gz" -O /tmp/node_exporter.tar.gz
+tar xzf /tmp/node_exporter.tar.gz -C /tmp
+mv "/tmp/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64/node_exporter" /usr/local/bin/
+rm -rf /tmp/node_exporter*
+
+cat > /etc/systemd/system/node-exporter.service <<'NEEOF'
+[Unit]
+Description=Prometheus Node Exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+ExecStart=/usr/local/bin/node_exporter \
+    --collector.filesystem.mount-points-exclude="^/(sys|proc|dev|host|etc)($$|/)" \
+    --collector.netclass.ignored-devices="^(veth.*|cali.*|docker.*)$$" \
+    --web.listen-address=:9100
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+NEEOF
+
+systemctl daemon-reload
+systemctl enable --now node-exporter
+
+# Install AWS CLI v2
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install --install-dir /opt/aws --bin-dir /usr/local/bin
+rm -rf /tmp/aws /tmp/awscliv2.zip
+
+# Configure unattended-upgrades
+cat > /etc/apt/apt.conf.d/50unattended-upgrades <<'UUEOF'
+Unattended-Upgrade::Allowed-Origins {
+    "${distro_id}:${distro_codename}-security";
+};
+Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Mail "psharma";
+UUEOF
+
+# Configure chrony for AWS
+cat > /etc/chrony/chrony.conf <<'CEOF'
+server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4
+pool ntp.ubuntu.com iburst
+driftfile /var/lib/chrony/chrony.drift
+makestep 1 3
+rtcsync
+CEOF
+
+systemctl restart chrony
+
+# Maintenance scripts
+cat > /usr/local/bin/cleanup-tmp.sh <<'CTEOF'
+#!/bin/bash
+count=$(find /tmp -type f -mtime +7 -not -name '.X0-lock' | wc -l)
+find /tmp -type f -mtime +7 -not -name '.X0-lock' -delete 2>/dev/null
+echo "Cleaned $count files from /tmp older than 7 days"
+CTEOF
+chmod +x /usr/local/bin/cleanup-tmp.sh
+
+cat > /usr/local/bin/backup-check.sh <<'BCEOF'
+#!/bin/bash
+LATEST=$(aws s3 ls s3://paygrid-prod-backups/rds/ --recursive | sort | tail -1 | awk '{print $NF}')
+FILENAME=$(basename "$LATEST")
+SIZE=$(aws s3 ls "s3://paygrid-prod-backups/rds/$FILENAME" | awk '{print $3}')
+SIZE_MB=$((SIZE / 1048576))
+echo "S3 backup snapshot verified: $FILENAME (${SIZE_MB}MB)"
+SNAPSHOT_STATUS=$(aws rds describe-db-snapshots --db-snapshot-identifier paygrid-prod-pg-$(date +%Y%m%d) --query 'DBSnapshots[0].Status' --output text 2>/dev/null || echo "not_found")
+echo "RDS snapshot: paygrid-prod-pg-$(date +%Y%m%d) status=$SNAPSHOT_STATUS"
+BCEOF
+chmod +x /usr/local/bin/backup-check.sh
+
+cat > /usr/local/bin/health-check.sh <<'HCEOF'
+#!/bin/bash
+curl -sf http://localhost:9100/metrics > /dev/null || systemctl restart node-exporter
+HCEOF
+chmod +x /usr/local/bin/health-check.sh
+
+echo "=== PayGrid bastion provisioning completed ==="

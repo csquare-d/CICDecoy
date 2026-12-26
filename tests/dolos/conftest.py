@@ -162,7 +162,7 @@ def mock_model_client() -> AsyncMock:
     """
     client = AsyncMock()
 
-    async def _generate(system_prompt: str, user_prompt: str, temperature: float = 0.7) -> str:
+    async def _generate(system_prompt: str, user_prompt: str, temperature: float = 0.7, content_type: str = "") -> str:
         prompt_lower = user_prompt.lower()
         if "aws" in prompt_lower and "credential" in prompt_lower:
             return CANNED_AWS_CREDENTIALS

@@ -1,0 +1,67 @@
+paygrid=> \dt+
+                                             List of relations
+ Schema |         Name          | Type  |  Owner   | Persistence | Access method |    Size    | Description
+--------+-----------------------+-------+----------+-------------+---------------+------------+-------------
+ public | alembic_version       | table | paygrid  | permanent   | heap          | 8192 bytes |
+ public | api_keys              | table | paygrid  | permanent   | heap          | 112 kB     |
+ public | bank_accounts         | table | paygrid  | permanent   | heap          | 48 kB      |
+ public | merchants             | table | paygrid  | permanent   | heap          | 64 kB      |
+ public | payment_methods       | table | paygrid  | permanent   | heap          | 80 kB      |
+ public | settlement_batches    | table | paygrid  | permanent   | heap          | 96 kB      |
+ public | transactions          | table | paygrid  | permanent   | heap          | 2104 kB    |
+ public | webhook_events        | table | paygrid  | permanent   | heap          | 544 kB     |
+(8 rows)
+
+paygrid=> \d+ transactions
+                                                        Table "public.transactions"
+          Column           |            Type             | Collation | Nullable |     Default      | Storage  | Compression | Stats target | Description
+---------------------------+-----------------------------+-----------+----------+------------------+----------+-------------+--------------+-------------
+ id                        | uuid                        |           | not null | gen_random_uuid()| plain    |             |              |
+ merchant_id               | uuid                        |           | not null |                  | plain    |             |              |
+ amount_cents              | integer                     |           | not null |                  | plain    |             |              |
+ currency                  | character varying(3)        |           | not null | 'usd'::varchar   | extended |             |              |
+ status                    | transactionstatus           |           | not null | 'pending'        | plain    |             |              |
+ description               | character varying(500)      |           |          |                  | extended |             |              |
+ stripe_payment_intent_id  | character varying(255)      |           |          |                  | extended |             |              |
+ stripe_charge_id          | character varying(255)      |           |          |                  | extended |             |              |
+ payment_method_id         | uuid                        |           |          |                  | plain    |             |              |
+ settlement_batch_id       | uuid                        |           |          |                  | plain    |             |              |
+ failure_code              | character varying(100)      |           |          |                  | extended |             |              |
+ failure_message           | text                        |           |          |                  | extended |             |              |
+ metadata                  | jsonb                       |           |          | '{}'::jsonb      | extended |             |              |
+ idempotency_key           | character varying(255)      |           |          |                  | extended |             |              |
+ created_at                | timestamp without time zone |           | not null | now()            | plain    |             |              |
+ updated_at                | timestamp without time zone |           |          |                  | plain    |             |              |
+Indexes:
+    "transactions_pkey" PRIMARY KEY, btree (id)
+    "ix_transactions_merchant_created" btree (merchant_id, created_at)
+    "ix_transactions_status" btree (status)
+    "ix_transactions_stripe_pi" btree (stripe_payment_intent_id)
+    "uq_transactions_idempotency" UNIQUE CONSTRAINT, btree (idempotency_key)
+Foreign-key constraints:
+    "transactions_merchant_id_fkey" FOREIGN KEY (merchant_id) REFERENCES merchants(id)
+    "transactions_payment_method_id_fkey" FOREIGN KEY (payment_method_id) REFERENCES payment_methods(id)
+    "transactions_settlement_batch_id_fkey" FOREIGN KEY (settlement_batch_id) REFERENCES settlement_batches(id)
+Access method: heap
+
+paygrid=> \d+ merchants
+                                                        Table "public.merchants"
+      Column       |            Type             | Collation | Nullable |     Default      | Storage  | Compression | Stats target | Description
+-------------------+-----------------------------+-----------+----------+------------------+----------+-------------+--------------+-------------
+ id                | uuid                        |           | not null | gen_random_uuid()| plain    |             |              |
+ name              | character varying(255)      |           | not null |                  | extended |             |              |
+ email             | character varying(255)      |           | not null |                  | extended |             |              |
+ stripe_account_id | character varying(255)      |           |          |                  | extended |             |              |
+ plaid_item_id     | character varying(255)      |           |          |                  | extended |             |              |
+ status            | merchantstatus              |           | not null | 'onboarding'     | plain    |             |              |
+ business_type     | character varying(100)      |           |          |                  | extended |             |              |
+ website           | character varying(500)      |           |          |                  | extended |             |              |
+ metadata          | jsonb                       |           |          | '{}'::jsonb      | extended |             |              |
+ created_at        | timestamp without time zone |           | not null | now()            | plain    |             |              |
+ updated_at        | timestamp without time zone |           |          |                  | plain    |             |              |
+Indexes:
+    "merchants_pkey" PRIMARY KEY, btree (id)
+    "merchants_email_key" UNIQUE CONSTRAINT, btree (email)
+    "ix_merchants_status" btree (status)
+    "ix_merchants_stripe_account" btree (stripe_account_id)
+Access method: heap

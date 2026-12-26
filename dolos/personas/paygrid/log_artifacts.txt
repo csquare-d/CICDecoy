@@ -1,0 +1,246 @@
+=== FILE: /var/log/auth.log ===
+Dec 17 03:14:22 bastion-01 sshd[14823]: Connection from 185.220.101.34 port 49182 on 10.0.0.5 port 22 rdomain ""
+Dec 17 03:14:23 bastion-01 sshd[14823]: Failed password for invalid user admin from 185.220.101.34 port 49182 ssh2
+Dec 17 03:14:23 bastion-01 sshd[14823]: Connection closed by invalid user admin 185.220.101.34 port 49182 [preauth]
+Dec 17 03:22:07 bastion-01 sshd[14891]: Connection from 92.118.39.72 port 55321 on 10.0.0.5 port 22 rdomain ""
+Dec 17 03:22:08 bastion-01 sshd[14891]: Invalid user oracle from 92.118.39.72 port 55321
+Dec 17 03:22:08 bastion-01 sshd[14891]: Connection closed by invalid user oracle 92.118.39.72 port 55321 [preauth]
+Dec 17 06:41:33 bastion-01 sshd[15102]: Accepted publickey for jchen from 73.162.44.118 port 52847 ssh2: ED25519 SHA256:Kx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8w
+Dec 17 06:41:33 bastion-01 sshd[15102]: pam_unix(sshd:session): session opened for user jchen(uid=1001) by (uid=0)
+Dec 17 06:41:34 bastion-01 systemd-logind[612]: New session 847 of user jchen.
+Dec 17 06:55:12 bastion-01 sudo:    jchen : TTY=pts/0 ; PWD=/home/jchen ; USER=root ; COMMAND=/usr/bin/tail -f /var/log/syslog
+Dec 17 06:55:12 bastion-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by jchen(uid=1001)
+Dec 17 07:12:48 bastion-01 sudo: pam_unix(sudo:session): session closed for user root
+Dec 17 07:30:01 bastion-01 CRON[15287]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 17 07:30:01 bastion-01 CRON[15287]: pam_unix(cron:session): session closed for user root
+Dec 17 08:03:41 bastion-01 sshd[15312]: Accepted publickey for psharma from 198.51.100.44 port 61203 ssh2: ED25519 SHA256:D8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2d
+Dec 17 08:03:41 bastion-01 sshd[15312]: pam_unix(sshd:session): session opened for user psharma(uid=1003) by (uid=0)
+Dec 17 08:03:42 bastion-01 systemd-logind[612]: New session 848 of user psharma.
+Dec 17 08:11:19 bastion-01 sudo:  psharma : TTY=pts/1 ; PWD=/home/psharma ; USER=root ; COMMAND=/usr/bin/systemctl status node-exporter
+Dec 17 08:11:19 bastion-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by psharma(uid=1003)
+Dec 17 08:11:20 bastion-01 sudo: pam_unix(sudo:session): session closed for user root
+Dec 17 08:44:55 bastion-01 sudo:  psharma : TTY=pts/1 ; PWD=/home/psharma ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 17 08:44:55 bastion-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by psharma(uid=1003)
+Dec 17 08:52:30 bastion-01 sudo: pam_unix(sudo:session): session closed for user root
+Dec 17 09:14:22 bastion-01 sshd[15102]: pam_unix(sshd:session): session closed for user jchen
+Dec 17 09:14:22 bastion-01 systemd-logind[612]: Session 847 logged out. Waiting for processes to exit.
+Dec 17 09:14:22 bastion-01 systemd-logind[612]: Removed session 847.
+Dec 17 10:33:01 bastion-01 sshd[15601]: Connection from 45.155.205.19 port 38744 on 10.0.0.5 port 22 rdomain ""
+Dec 17 10:33:02 bastion-01 sshd[15601]: Invalid user test from 45.155.205.19 port 38744
+Dec 17 10:33:02 bastion-01 sshd[15601]: Connection closed by invalid user test 45.155.205.19 port 38744 [preauth]
+Dec 17 11:02:18 bastion-01 sshd[15312]: pam_unix(sshd:session): session closed for user psharma
+Dec 17 11:02:18 bastion-01 systemd-logind[612]: Removed session 848.
+Dec 17 13:17:44 bastion-01 sshd[15823]: Accepted publickey for arivera from 172.56.38.201 port 44918 ssh2: ED25519 SHA256:vL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1
+Dec 17 13:17:44 bastion-01 sshd[15823]: pam_unix(sshd:session): session opened for user arivera(uid=1002) by (uid=0)
+Dec 17 13:17:45 bastion-01 systemd-logind[612]: New session 849 of user arivera.
+Dec 17 15:42:11 bastion-01 sshd[15823]: pam_unix(sshd:session): session closed for user arivera
+Dec 17 15:42:11 bastion-01 systemd-logind[612]: Removed session 849.
+Dec 17 17:09:33 bastion-01 sshd[16044]: Connection from 141.98.11.87 port 42156 on 10.0.0.5 port 22 rdomain ""
+Dec 17 17:09:34 bastion-01 sshd[16044]: Invalid user ubuntu from 141.98.11.87 port 42156
+Dec 17 17:09:34 bastion-01 sshd[16044]: Connection closed by invalid user ubuntu 141.98.11.87 port 42156 [preauth]
+Dec 17 22:15:07 bastion-01 sshd[16198]: Connection from 193.42.33.14 port 51923 on 10.0.0.5 port 22 rdomain ""
+Dec 17 22:15:08 bastion-01 sshd[16198]: Failed password for invalid user root from 193.42.33.14 port 51923 ssh2
+Dec 17 22:15:08 bastion-01 sshd[16198]: Connection closed by invalid user root 193.42.33.14 port 51923 [preauth]
+Dec 18 01:30:01 bastion-01 CRON[16312]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 18 01:30:02 bastion-01 CRON[16312]: pam_unix(cron:session): session closed for user root
+Dec 18 03:00:01 bastion-01 CRON[16401]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 18 03:00:02 bastion-01 CRON[16401]: pam_unix(cron:session): session closed for user root
+Dec 18 04:15:01 bastion-01 CRON[16455]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 18 04:15:02 bastion-01 CRON[16455]: pam_unix(cron:session): session closed for user root
+Dec 18 07:22:14 bastion-01 sshd[16501]: Connection from 167.94.145.58 port 60114 on 10.0.0.5 port 22 rdomain ""
+Dec 18 07:22:15 bastion-01 sshd[16501]: Invalid user postgres from 167.94.145.58 port 60114
+Dec 18 07:22:15 bastion-01 sshd[16501]: Connection closed by invalid user postgres 167.94.145.58 port 60114 [preauth]
+Dec 18 08:47:33 bastion-01 sshd[16588]: Accepted publickey for jchen from 206.81.12.47 port 59012 ssh2: ED25519 SHA256:Kx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8w
+Dec 18 08:47:33 bastion-01 sshd[16588]: pam_unix(sshd:session): session opened for user jchen(uid=1001) by (uid=0)
+Dec 18 08:47:34 bastion-01 systemd-logind[612]: New session 850 of user jchen.
+Dec 18 08:52:01 bastion-01 sudo:    jchen : TTY=pts/0 ; PWD=/home/jchen/projects/api ; USER=root ; COMMAND=/usr/bin/docker ps -a
+Dec 18 08:52:01 bastion-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by jchen(uid=1001)
+Dec 18 08:52:02 bastion-01 sudo: pam_unix(sudo:session): session closed for user root
+Dec 18 09:33:17 bastion-01 sshd[16702]: Accepted publickey for psharma from 198.51.100.44 port 48811 ssh2: ED25519 SHA256:D8fG2hJ4kL6nO9qR1sT3uW5xY7zA0bC2d
+Dec 18 09:33:17 bastion-01 sshd[16702]: pam_unix(sshd:session): session opened for user psharma(uid=1003) by (uid=0)
+Dec 18 09:33:18 bastion-01 systemd-logind[612]: New session 851 of user psharma.
+Dec 18 09:40:55 bastion-01 sudo:  psharma : TTY=pts/1 ; PWD=/home/psharma ; USER=root ; COMMAND=/usr/bin/systemctl restart node-exporter
+Dec 18 09:40:55 bastion-01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by psharma(uid=1003)
+Dec 18 09:40:56 bastion-01 sudo: pam_unix(sudo:session): session closed for user root
+Dec 18 11:28:44 bastion-01 sshd[16702]: pam_unix(sshd:session): session closed for user psharma
+Dec 18 11:28:44 bastion-01 systemd-logind[612]: Removed session 851.
+Dec 18 12:05:18 bastion-01 sshd[16588]: pam_unix(sshd:session): session closed for user jchen
+Dec 18 12:05:18 bastion-01 systemd-logind[612]: Removed session 850.
+Dec 18 14:11:02 bastion-01 sshd[16901]: Connection from 80.82.77.139 port 36712 on 10.0.0.5 port 22 rdomain ""
+Dec 18 14:11:03 bastion-01 sshd[16901]: Invalid user guest from 80.82.77.139 port 36712
+Dec 18 14:11:03 bastion-01 sshd[16901]: Connection closed by invalid user guest 80.82.77.139 port 36712 [preauth]
+Dec 18 16:33:21 bastion-01 sshd[17012]: Accepted publickey for arivera from 172.56.38.201 port 51477 ssh2: ED25519 SHA256:vL3pK9mN5qR7wT1xD8fG2hJ4kL6nO9qR1
+Dec 18 16:33:21 bastion-01 sshd[17012]: pam_unix(sshd:session): session opened for user arivera(uid=1002) by (uid=0)
+Dec 18 16:33:22 bastion-01 systemd-logind[612]: New session 852 of user arivera.
+Dec 18 18:47:30 bastion-01 sshd[17012]: pam_unix(sshd:session): session closed for user arivera
+Dec 18 18:47:30 bastion-01 systemd-logind[612]: Removed session 852.
+Dec 19 02:30:01 bastion-01 CRON[17201]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 19 02:30:02 bastion-01 CRON[17201]: pam_unix(cron:session): session closed for user root
+Dec 19 03:00:01 bastion-01 CRON[17255]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 19 03:00:03 bastion-01 CRON[17255]: pam_unix(cron:session): session closed for user root
+Dec 19 04:15:01 bastion-01 CRON[17310]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+Dec 19 04:15:02 bastion-01 CRON[17310]: pam_unix(cron:session): session closed for user root
+Dec 19 05:22:08 bastion-01 sshd[17388]: Connection from 112.85.42.187 port 43291 on 10.0.0.5 port 22 rdomain ""
+Dec 19 05:22:09 bastion-01 sshd[17388]: Invalid user deploy from 112.85.42.187 port 43291
+Dec 19 05:22:09 bastion-01 sshd[17388]: Connection closed by invalid user deploy 112.85.42.187 port 43291 [preauth]
+Dec 19 08:14:55 bastion-01 sshd[17502]: Accepted publickey for jchen from 73.162.44.118 port 55102 ssh2: ED25519 SHA256:Kx8v3TqW2nR9pL1mY7bGjF4kH2dN5sQ8w
+Dec 19 08:14:55 bastion-01 sshd[17502]: pam_unix(sshd:session): session opened for user jchen(uid=1001) by (uid=0)
+Dec 19 08:14:56 bastion-01 systemd-logind[612]: New session 853 of user jchen.
+
+=== FILE: /var/log/syslog ===
+Dec 17 00:00:01 bastion-01 systemd[1]: Starting Daily apt download activities...
+Dec 17 00:00:01 bastion-01 systemd[1]: apt-daily.service: Deactivated successfully.
+Dec 17 00:00:01 bastion-01 systemd[1]: Finished Daily apt download activities.
+Dec 17 00:17:01 bastion-01 CRON[14701]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Dec 17 01:30:01 bastion-01 CRON[14744]: (root) CMD (/usr/sbin/logrotate /etc/logrotate.conf)
+Dec 17 03:00:01 bastion-01 CRON[14801]: (root) CMD (/usr/local/bin/cleanup-tmp.sh >> /var/log/cleanup.log 2>&1)
+Dec 17 03:00:02 bastion-01 cleanup-tmp.sh[14802]: Cleaned 14 files from /tmp older than 7 days
+Dec 17 04:15:01 bastion-01 CRON[14855]: (root) CMD (/usr/local/bin/backup-check.sh >> /var/log/backup-check.log 2>&1)
+Dec 17 04:15:03 bastion-01 backup-check.sh[14856]: S3 backup snapshot verified: pg-prod-20261217-0400.sql.gz (247MB)
+Dec 17 06:00:01 bastion-01 systemd[1]: Starting Daily apt upgrade and target activities...
+Dec 17 06:00:14 bastion-01 systemd[1]: apt-daily-upgrade.service: Deactivated successfully.
+Dec 17 06:00:14 bastion-01 systemd[1]: Finished Daily apt upgrade and target activities.
+Dec 17 06:41:33 bastion-01 systemd-logind[612]: New session 847 of user jchen.
+Dec 17 07:30:01 bastion-01 CRON[15287]: (root) CMD (/usr/local/bin/health-check.sh > /dev/null 2>&1)
+Dec 17 08:03:41 bastion-01 systemd-logind[612]: New session 848 of user psharma.
+Dec 17 08:30:01 bastion-01 CRON[15401]: (root) CMD (/usr/local/bin/health-check.sh > /dev/null 2>&1)
+Dec 17 09:14:22 bastion-01 systemd-logind[612]: Removed session 847.
+Dec 17 11:02:18 bastion-01 systemd-logind[612]: Removed session 848.
+Dec 17 12:00:01 bastion-01 systemd[1]: Starting chrony NTP synchronization...
+Dec 17 12:00:02 bastion-01 chronyd[741]: Selected source 169.254.169.123 (169.254.169.123)
+Dec 17 12:00:02 bastion-01 chronyd[741]: System clock wrong by 0.000142 seconds
+Dec 17 12:00:02 bastion-01 systemd[1]: Finished chrony NTP synchronization.
+Dec 17 13:17:44 bastion-01 systemd-logind[612]: New session 849 of user arivera.
+Dec 17 15:42:11 bastion-01 systemd-logind[612]: Removed session 849.
+Dec 17 18:00:01 bastion-01 systemd[1]: Starting chrony NTP synchronization...
+Dec 17 18:00:02 bastion-01 chronyd[741]: System clock wrong by 0.000089 seconds
+Dec 17 18:00:02 bastion-01 systemd[1]: Finished chrony NTP synchronization.
+Dec 17 23:30:01 bastion-01 CRON[16255]: (root) CMD (/usr/local/bin/health-check.sh > /dev/null 2>&1)
+Dec 18 00:00:01 bastion-01 systemd[1]: Starting Daily apt download activities...
+Dec 18 00:00:02 bastion-01 systemd[1]: Finished Daily apt download activities.
+Dec 18 00:00:01 bastion-01 systemd[1]: logrotate.service: Deactivated successfully.
+Dec 18 00:00:01 bastion-01 systemd[1]: Finished Rotate log files.
+Dec 18 03:00:01 bastion-01 CRON[16401]: (root) CMD (/usr/local/bin/cleanup-tmp.sh >> /var/log/cleanup.log 2>&1)
+Dec 18 03:00:02 bastion-01 cleanup-tmp.sh[16402]: Cleaned 8 files from /tmp older than 7 days
+Dec 18 04:15:01 bastion-01 CRON[16455]: (root) CMD (/usr/local/bin/backup-check.sh >> /var/log/backup-check.log 2>&1)
+Dec 18 04:15:04 bastion-01 backup-check.sh[16456]: S3 backup snapshot verified: pg-prod-20261218-0400.sql.gz (249MB)
+Dec 18 06:00:01 bastion-01 systemd[1]: Starting Daily apt upgrade and target activities...
+Dec 18 06:00:11 bastion-01 systemd[1]: Finished Daily apt upgrade and target activities.
+Dec 18 08:47:33 bastion-01 systemd-logind[612]: New session 850 of user jchen.
+Dec 18 09:33:17 bastion-01 systemd-logind[612]: New session 851 of user psharma.
+Dec 18 09:40:55 bastion-01 systemd[1]: Stopping Prometheus Node Exporter...
+Dec 18 09:40:55 bastion-01 systemd[1]: node-exporter.service: Deactivated successfully.
+Dec 18 09:40:55 bastion-01 systemd[1]: Stopped Prometheus Node Exporter.
+Dec 18 09:40:56 bastion-01 systemd[1]: Started Prometheus Node Exporter.
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.102Z caller=node_exporter.go:199 level=info msg="Starting node_exporter" version="1.8.2"
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.103Z caller=node_exporter.go:200 level=info msg="Build context" build_context="(go=go1.22.5, platform=linux/amd64)"
+Dec 18 09:40:56 bastion-01 node_exporter[16811]: ts=2026-12-18T09:40:56.104Z caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9100
+Dec 18 11:28:44 bastion-01 systemd-logind[612]: Removed session 851.
+Dec 18 12:00:01 bastion-01 systemd[1]: Starting chrony NTP synchronization...
+Dec 18 12:00:02 bastion-01 chronyd[741]: System clock wrong by 0.000076 seconds
+Dec 18 12:00:02 bastion-01 systemd[1]: Finished chrony NTP synchronization.
+Dec 18 12:05:18 bastion-01 systemd-logind[612]: Removed session 850.
+Dec 18 16:33:21 bastion-01 systemd-logind[612]: New session 852 of user arivera.
+Dec 18 18:00:01 bastion-01 systemd[1]: Starting chrony NTP synchronization...
+Dec 18 18:00:02 bastion-01 chronyd[741]: System clock wrong by 0.000061 seconds
+Dec 18 18:00:02 bastion-01 systemd[1]: Finished chrony NTP synchronization.
+Dec 18 18:47:30 bastion-01 systemd-logind[612]: Removed session 852.
+Dec 19 00:00:01 bastion-01 systemd[1]: Starting Daily apt download activities...
+Dec 19 00:00:02 bastion-01 systemd[1]: Finished Daily apt download activities.
+Dec 19 03:00:01 bastion-01 CRON[17255]: (root) CMD (/usr/local/bin/cleanup-tmp.sh >> /var/log/cleanup.log 2>&1)
+Dec 19 03:00:03 bastion-01 cleanup-tmp.sh[17256]: Cleaned 11 files from /tmp older than 7 days
+Dec 19 04:15:01 bastion-01 CRON[17310]: (root) CMD (/usr/local/bin/backup-check.sh >> /var/log/backup-check.log 2>&1)
+Dec 19 04:15:03 bastion-01 backup-check.sh[17311]: S3 backup snapshot verified: pg-prod-20261219-0400.sql.gz (251MB)
+Dec 19 06:00:01 bastion-01 systemd[1]: Starting Daily apt upgrade and target activities...
+Dec 19 06:00:09 bastion-01 systemd[1]: Finished Daily apt upgrade and target activities.
+Dec 19 08:14:55 bastion-01 systemd-logind[612]: New session 853 of user jchen.
+
+=== FILE: /var/log/apt/history.log ===
+Start-Date: 2026-12-02  08:44:12
+Commandline: apt-get upgrade -y
+Requested-By: psharma (1003)
+Upgrade: libssl3t64:amd64 (3.0.13-0ubuntu3.4, 3.0.13-0ubuntu3.5), openssl:amd64 (3.0.13-0ubuntu3.4, 3.0.13-0ubuntu3.5)
+End-Date: 2026-12-02  08:44:28
+
+Start-Date: 2026-12-02  08:45:01
+Commandline: apt-get install -y awscli
+Requested-By: psharma (1003)
+Install: awscli:amd64 (2.15.30-1)
+End-Date: 2026-12-02  08:45:19
+
+Start-Date: 2026-12-09  06:12:33
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: linux-image-6.8.0-1019-aws:amd64 (6.8.0-1019.20, 6.8.0-1019.21), linux-modules-6.8.0-1019-aws:amd64 (6.8.0-1019.20, 6.8.0-1019.21)
+End-Date: 2026-12-09  06:13:11
+
+Start-Date: 2026-12-10  14:22:07
+Commandline: apt-get install -y docker-ce docker-ce-cli containerd.io
+Requested-By: psharma (1003)
+Upgrade: docker-ce:amd64 (5:27.3.1-1~ubuntu.24.04~noble, 5:27.4.0-1~ubuntu.24.04~noble), docker-ce-cli:amd64 (5:27.3.1-1~ubuntu.24.04~noble, 5:27.4.0-1~ubuntu.24.04~noble), containerd.io:amd64 (1.7.23-1, 1.7.24-1)
+End-Date: 2026-12-10  14:22:44
+
+Start-Date: 2026-12-15  06:00:17
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libc6:amd64 (2.39-0ubuntu8.3, 2.39-0ubuntu8.4), libc-bin:amd64 (2.39-0ubuntu8.3, 2.39-0ubuntu8.4)
+End-Date: 2026-12-15  06:00:38
+
+Start-Date: 2026-12-16  09:11:03
+Commandline: apt-get install -y jq tree htop
+Requested-By: jchen (1001)
+Install: jq:amd64 (1.7.1-3build1), tree:amd64 (2.1.1-2ubuntu3), htop:amd64 (3.3.0-4build1)
+End-Date: 2026-12-16  09:11:14
+
+=== FILE: /var/log/cloud-init-output.log ===
+Cloud-init v. 24.2-0ubuntu1~24.04.2 running 'modules:final' at Wed, 02 Nov 2026 18:33:14 +0000. Up 11.42 seconds.
+ci-info: ++++++++++++++++++++++++++++++Net device info+++++++++++++++++++++++++++++++
+ci-info: +--------+------+------------------------------+-----------+-------+
+ci-info: | Device |  Up  |           Address            |    Mask   | Scope |
+ci-info: +--------+------+------------------------------+-----------+-------+
+ci-info: |  eth0  | True |         10.0.0.5             | 255.255.0.0 |   .   |
+ci-info: |   lo   | True |         127.0.0.1            | 255.0.0.0 |   .   |
+ci-info: +--------+------+------------------------------+-----------+-------+
+Generating SSH host keys...
+  ssh-ed25519 SHA256:bN4kR7mV2wX9yA1cD3eF5gH7iJ9kL1mN3oP5qR7sT done.
+  ssh-rsa SHA256:tU9vW1xY3zA5bC7dE9fG1hI3jK5lM7nO9pQ1rS3tU done.
+Setting up PayGrid bastion configuration...
+Installing Datadog agent...
+  DD_API_KEY=***redacted*** DD_SITE=datadoghq.com bash -c "$(curl -L https://install.datadoghq.com/scripts/install_script_agent7.sh)"
+  datadog-agent 7.58.1 installed successfully
+Installing node_exporter v1.8.2...
+  node_exporter installed to /usr/local/bin/node_exporter
+  systemd service enabled and started
+Configuring unattended-upgrades...
+  Security updates enabled
+Adding PayGrid users from cloud-init userdata...
+  Created user jchen (uid=1001)
+  Created user arivera (uid=1002)
+  Created user psharma (uid=1003)
+  Created user mwilliams (uid=1004)
+  Created user skim (uid=1005)
+  Created service account deploy-bot (uid=1100)
+  Created service account monitoring (uid=1101)
+Cloud-init v. 24.2-0ubuntu1~24.04.2 finished at Wed, 02 Nov 2026 18:33:47 +0000. Datasource DataSourceEc2Local. Up 44.18 seconds
+
+=== FILE: /var/log/unattended-upgrades/unattended-upgrades.log ===
+2026-12-02 06:00:01,234 INFO Starting unattended upgrades script
+2026-12-02 06:00:01,445 INFO Allowed origins are: o=Ubuntu,a=noble-security
+2026-12-02 06:00:03,112 INFO No packages found that can be upgraded unattended and target reboot_required
+2026-12-02 06:00:03,221 INFO All upgrades installed
+2026-12-09 06:00:01,187 INFO Starting unattended upgrades script
+2026-12-09 06:00:01,398 INFO Allowed origins are: o=Ubuntu,a=noble-security
+2026-12-09 06:00:04,556 INFO Packages that will be upgraded: linux-image-6.8.0-1019-aws linux-modules-6.8.0-1019-aws
+2026-12-09 06:00:04,667 INFO Writing dpkg log to /var/log/unattended-upgrades/unattended-upgrades-dpkg.log
+2026-12-09 06:12:33,019 INFO All upgrades installed
+2026-12-09 06:12:33,133 INFO Package linux-image-6.8.0-1019-aws upgraded successfully
+2026-12-09 06:12:33,244 INFO Package linux-modules-6.8.0-1019-aws upgraded successfully
+2026-12-15 06:00:01,201 INFO Starting unattended upgrades script
+2026-12-15 06:00:01,412 INFO Allowed origins are: o=Ubuntu,a=noble-security
+2026-12-15 06:00:03,778 INFO Packages that will be upgraded: libc6 libc-bin
+2026-12-15 06:00:03,889 INFO Writing dpkg log to /var/log/unattended-upgrades/unattended-upgrades-dpkg.log
+2026-12-15 06:00:17,445 INFO All upgrades installed
+2026-12-15 06:00:17,556 INFO Package libc6 upgraded successfully
+2026-12-15 06:00:17,667 INFO Package libc-bin upgraded successfully
+2026-12-19 06:00:01,178 INFO Starting unattended upgrades script
+2026-12-19 06:00:01,389 INFO Allowed origins are: o=Ubuntu,a=noble-security
+2026-12-19 06:00:03,445 INFO No packages found that can be upgraded unattended and target reboot_required
+2026-12-19 06:00:03,556 INFO All upgrades installed

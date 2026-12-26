@@ -1,0 +1,399 @@
+=== TEMPLATE: /proc/cpuinfo ===
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+model name	: {{cpu_model}}
+stepping	: 1
+microcode	: 0xb000040
+cpu MHz		: 2300.000
+cache size	: 46080 KB
+physical id	: 0
+siblings	: 2
+core id		: 0
+cpu cores	: 2
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 13
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm cpuid_fault invpcid_single pti fsgsbase bmi1 avx2 smep bmi2 erms invpcid xsaveopt
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs taa itlb_multihit mmio_stale_data retbleed
+bogomips	: 4600.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 46 bits physical, 48 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+model name	: {{cpu_model}}
+stepping	: 1
+microcode	: 0xb000040
+cpu MHz		: 2300.000
+cache size	: 46080 KB
+physical id	: 0
+siblings	: 2
+core id		: 1
+cpu cores	: 2
+apicid		: 1
+initial apicid	: 1
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 13
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm cpuid_fault invpcid_single pti fsgsbase bmi1 avx2 smep bmi2 erms invpcid xsaveopt
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs taa itlb_multihit mmio_stale_data retbleed
+bogomips	: 4600.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 46 bits physical, 48 bits virtual
+power management:
+
+=== TEMPLATE: /proc/meminfo ===
+MemTotal:        {{total_memory_kb}} kB
+MemFree:         {{mem_free_kb}} kB
+MemAvailable:    {{mem_available_kb}} kB
+Buffers:         {{mem_buffers_kb}} kB
+Cached:          {{mem_cached_kb}} kB
+SwapCached:            0 kB
+Active:          {{mem_active_kb}} kB
+Inactive:        {{mem_inactive_kb}} kB
+Active(anon):    {{mem_active_anon_kb}} kB
+Inactive(anon):      3284 kB
+Active(file):    {{mem_active_file_kb}} kB
+Inactive(file):  {{mem_inactive_file_kb}} kB
+Unevictable:         6144 kB
+Mlocked:             6144 kB
+SwapTotal:       2097148 kB
+SwapFree:        2097148 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:               128 kB
+Writeback:             0 kB
+AnonPages:       {{mem_anonpages_kb}} kB
+Mapped:            98432 kB
+Shmem:              5120 kB
+KReclaimable:    {{mem_kreclaimable_kb}} kB
+Slab:            {{mem_slab_kb}} kB
+SReclaimable:    {{mem_kreclaimable_kb}} kB
+SUnreclaim:        32768 kB
+KernelStack:        4096 kB
+PageTables:         8192 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     {{mem_commitlimit_kb}} kB
+Committed_AS:    {{mem_committed_as_kb}} kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       28672 kB
+VmallocChunk:          0 kB
+Percpu:             1024 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+CmaTotal:              0 kB
+CmaFree:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      131072 kB
+DirectMap2M:     4063232 kB
+DirectMap1G:     2097152 kB
+
+=== TEMPLATE: /proc/version ===
+Linux version {{kernel_version}} (buildd@lcy02-amd64-079) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.2.0-23ubuntu4) 13.2.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #1 SMP PREEMPT_DYNAMIC {{kernel_build_date}}
+
+=== TEMPLATE: /proc/stat ===
+cpu  {{cpu_user}} {{cpu_nice}} {{cpu_system}} {{cpu_idle}} {{cpu_iowait}} {{cpu_irq}} {{cpu_softirq}} 0 0 0
+cpu0 {{cpu0_user}} {{cpu0_nice}} {{cpu0_system}} {{cpu0_idle}} {{cpu0_iowait}} {{cpu0_irq}} {{cpu0_softirq}} 0 0 0
+cpu1 {{cpu1_user}} {{cpu1_nice}} {{cpu1_system}} {{cpu1_idle}} {{cpu1_iowait}} {{cpu1_irq}} {{cpu1_softirq}} 0 0 0
+intr 182937461 20 0 0 0 0 0 0 0 1 0 0 0 156 0 0 0 42 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ctxt 374829156
+btime {{boot_epoch}}
+processes 48291
+procs_running 1
+procs_blocked 0
+softirq 94817234 1 28473621 42 374218 2847132 0 184723 31284917 0 31652580
+
+=== TEMPLATE: /proc/filesystems ===
+nodev	sysfs
+nodev	tmpfs
+nodev	bdev
+nodev	proc
+nodev	cgroup
+nodev	cgroup2
+nodev	cpuset
+nodev	devtmpfs
+nodev	debugfs
+nodev	tracefs
+nodev	securityfs
+nodev	sockfs
+nodev	bpf
+nodev	pipefs
+nodev	ramfs
+nodev	hugetlbfs
+nodev	devpts
+	ext3
+	ext2
+	ext4
+	squashfs
+	vfat
+nodev	ecryptfs
+	fuseblk
+nodev	fuse
+nodev	fusectl
+nodev	mqueue
+nodev	pstore
+nodev	autofs
+	xfs
+nodev	efivarfs
+	btrfs
+nodev	overlay
+nodev	nfs
+nodev	nfs4
+nodev	cifs
+
+=== TEMPLATE: /proc/mounts ===
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+udev /dev devtmpfs rw,nosuid,relatime,size={{udev_size_kb}}k,nr_inodes=512512,mode=755 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size={{tmpfs_run_kb}}k,mode=755 0 0
+/dev/xvda1 / ext4 rw,relatime,discard 0 0
+securityfs /sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+tmpfs /run/lock tmpfs rw,nosuid,nodev,noexec,relatime,size=5120k 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,noexec,relatime,size=524288k 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime 0 0
+pstore /sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime 0 0
+bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700 0 0
+systemd-1 /proc/sys/fs/binfmt_misc autofs rw,relatime,fd=29,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=16572 0 0
+hugetlbfs /dev/hugepages hugetlbfs rw,relatime,pagesize=2M 0 0
+mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime 0 0
+tracefs /sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime 0 0
+fusectl /sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime 0 0
+configfs /sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime 0 0
+/dev/xvda15 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro 0 0
+tmpfs /run/user/{{primary_user_uid}} tmpfs rw,nosuid,nodev,relatime,size={{tmpfs_user_kb}}k,nr_inodes=512512,mode=700,uid={{primary_user_uid}},gid={{primary_user_gid}} 0 0
+binfmt_misc /proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime 0 0
+nsfs /run/snapd/ns/lxd.mnt nsfs rw 0 0
+tmpfs /run/snapd/ns tmpfs rw,nosuid,nodev,noexec,relatime,size={{tmpfs_run_kb}}k,mode=755 0 0
+/dev/xvda1 /var/lib/docker/overlay2 ext4 rw,relatime,discard 0 0
+overlay /var/lib/docker/overlay2/{{docker_overlay_id}}/merged overlay rw,relatime,lowerdir=/var/lib/docker/overlay2/l/{{docker_lower_id}},upperdir=/var/lib/docker/overlay2/{{docker_overlay_id}}/diff,workdir=/var/lib/docker/overlay2/{{docker_overlay_id}}/work 0 0
+proc /proc/sys proc ro,nosuid,nodev,noexec,relatime 0 0
+proc /proc/irq proc ro,nosuid,nodev,noexec,relatime 0 0
+proc /proc/acpi proc ro,nosuid,nodev,noexec,relatime 0 0
+tmpfs /proc/scsi tmpfs ro,relatime 0 0
+tmpfs /sys/firmware tmpfs ro,relatime 0 0
+
+=== TEMPLATE: /proc/net/tcp ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 18247 1 0000000000000000 100 0 0 10 0
+   1: 00000000:2384 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 19832 1 0000000000000000 100 0 0 10 0
+   2: 0100007F:0277 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 20156 1 0000000000000000 100 0 0 10 0
+   3: {{local_ip_hex}}:0016 {{remote_ip_hex}}:{{remote_port_hex}} 01 00000000:00000000 02:000AD2E0 00000000  {{primary_user_uid}}        0 48291 2 0000000000000000 20 4 30 10 -1
+   4: 0100007F:2616 0100007F:9C40 01 00000000:00000000 00:00000000 00000000 65534        0 31204 1 0000000000000000 20 4 28 10 -1
+
+=== TEMPLATE: /proc/net/tcp6 ===
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0016 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 18248 1 0000000000000000 100 0 0 10 0
+   1: 00000000000000000000000000000000:2384 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 19833 1 0000000000000000 100 0 0 10 0
+   2: 00000000000000000000000001000000:0277 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 20157 1 0000000000000000 100 0 0 10 0
+
+=== TEMPLATE: /proc/net/udp ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+   0: 0100007F:007B 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17284 2 0000000000000000 0
+   1: 00000000:0044 00000000:0000 07 00000000:00000000 00:00000000 00000000   100        0 16891 2 0000000000000000 0
+   2: {{local_ip_hex}}:007B 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17286 2 0000000000000000 0
+
+=== TEMPLATE: /proc/net/arp ===
+IP address       HW type     Flags       HW address            Mask     Device
+{{gateway_ip}}   0x1         0x2         {{gateway_mac}}       *        eth0
+{{neighbor_ip_1}}  0x1         0x2         {{neighbor_mac_1}}    *        eth0
+{{neighbor_ip_2}}  0x1         0x2         {{neighbor_mac_2}}    *        eth0
+{{neighbor_ip_3}}  0x1         0x2         {{neighbor_mac_3}}    *        eth0
+
+=== TEMPLATE: /proc/diskstats ===
+ 202       0 xvda 184723 4218 12847312 92184 374829 28471 48291728 184291 0 142871 276475 0 0 0 0 1842 0
+ 202       1 xvda1 182941 4102 12831048 91472 374612 28471 48291728 184127 0 142684 275599 0 0 0 0 1748 0
+ 202      14 xvda14 27 0 2160 12 0 0 0 0 0 28 12 0 0 0 0 0 0
+ 202      15 xvda15 1755 116 14104 700 217 0 0 164 0 476 864 0 0 0 0 94 0
+   7       0 loop0 84 0 1218 8 0 0 0 0 0 36 8 0 0 0 0 0 0
+   7       1 loop1 42 0 898 4 0 0 0 0 0 20 4 0 0 0 0 0 0
+
+=== TEMPLATE: /proc/net/dev ===
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: {{lo_rx_bytes}} {{lo_rx_packets}}    0    0    0     0          0         0 {{lo_rx_bytes}} {{lo_rx_packets}}    0    0    0     0       0          0
+  eth0: {{eth0_rx_bytes}} {{eth0_rx_packets}}    0    0    0     0          0         0 {{eth0_tx_bytes}} {{eth0_tx_packets}}    0    0    0     0       0          0
+
+=== TEMPLATE: /sys/class/dmi/id/product_name ===
+HVM domU
+
+=== TEMPLATE: /sys/class/dmi/id/sys_vendor ===
+Xen
+
+=== TEMPLATE: /sys/class/dmi/id/bios_vendor ===
+Xen
+
+=== TEMPLATE: /sys/class/net/eth0/address ===
+{{mac_address}}
+
+=== TEMPLATE: cmd://env ===
+SHELL=/bin/bash
+PWD=/home/{{primary_user}}
+LOGNAME={{primary_user}}
+HOME=/home/{{primary_user}}
+LANG=en_US.UTF-8
+LC_ALL=en_US.UTF-8
+USER={{primary_user}}
+SHLVL=1
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+MAIL=/var/mail/{{primary_user}}
+HOSTNAME={{hostname}}
+TERM=xterm-256color
+SSH_CLIENT={{login_source_ip}} {{login_source_port}} 22
+SSH_CONNECTION={{login_source_ip}} {{login_source_port}} {{local_ip}} 22
+SSH_TTY=/dev/pts/0
+XDG_SESSION_ID={{session_id}}
+XDG_RUNTIME_DIR=/run/user/{{primary_user_uid}}
+XDG_SESSION_TYPE=tty
+XDG_SESSION_CLASS=user
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{primary_user_uid}}/bus
+MOTD_SHOWN=pam
+OLDPWD=/home/{{primary_user}}
+_=/usr/bin/env
+LESSOPEN=| /usr/bin/lesspipe %s
+LESSCLOSE=/usr/bin/lesspipe %s %s
+LS_COLORS=rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=00:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31
+
+=== TEMPLATE: cmd://locale ===
+LANG=en_US.UTF-8
+LANGUAGE=
+LC_CTYPE="en_US.UTF-8"
+LC_NUMERIC="en_US.UTF-8"
+LC_TIME="en_US.UTF-8"
+LC_COLLATE="en_US.UTF-8"
+LC_MONETARY="en_US.UTF-8"
+LC_MESSAGES="en_US.UTF-8"
+LC_PAPER="en_US.UTF-8"
+LC_NAME="en_US.UTF-8"
+LC_ADDRESS="en_US.UTF-8"
+LC_TELEPHONE="en_US.UTF-8"
+LC_MEASUREMENT="en_US.UTF-8"
+LC_IDENTIFICATION="en_US.UTF-8"
+LC_ALL=en_US.UTF-8
+
+=== TEMPLATE: cmd://printenv PATH ===
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+
+=== TEMPLATE: cmd://uname -a ===
+Linux {{hostname}} {{kernel_version}} #1 SMP PREEMPT_DYNAMIC {{kernel_build_date}} x86_64 x86_64 x86_64 GNU/Linux
+
+=== TEMPLATE: cmd://hostnamectl ===
+ Static hostname: {{hostname}}
+       Icon name: computer-vm
+         Chassis: vm
+      Machine ID: {{machine_id}}
+         Boot ID: {{boot_id}}
+  Virtualization: xen
+Operating System: {{os_pretty_name}}
+          Kernel: Linux {{kernel_version}}
+    Architecture: x86-64
+ Hardware Vendor: Xen
+  Hardware Model: HVM domU
+Firmware Version: 4.11.amazon
+
+=== TEMPLATE: cmd://timedatectl ===
+               Local time: {{current_datetime_full}}
+           Universal time: {{current_datetime_utc}}
+                 RTC time: {{current_datetime_utc}}
+                Time zone: {{timezone}} ({{timezone_abbrev}}, {{timezone_offset}})
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+
+=== TEMPLATE: /etc/machine-id ===
+{{machine_id}}
+
+=== TEMPLATE: cmd://dmesg | tail -20 ===
+[{{dmesg_ts_base}}.142817] eth0: renamed from vif-0
+[{{dmesg_ts_base}}.218473] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[{{dmesg_ts_base}}.284192] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x212771c66b2, max_idle_ns: 440795210036 ns
+[{{dmesg_ts_net}}.001284] EXT4-fs (xvda1): re-mounted. Opts: discard. Quota mode: none.
+[{{dmesg_ts_net}}.142871] systemd-journald[153]: Received SIGTERM from PID 1 (systemd).
+[{{dmesg_ts_net}}.217483] systemd-journald[153]: Journal stopped
+[{{dmesg_ts_net}}.284712] systemd-journald[153]: Journal started
+[{{dmesg_ts_net}}.312841] audit: type=1400 audit({{audit_epoch}}.142:48): apparmor="STATUS" operation="profile_load" profile="unconfined" name="/usr/sbin/chronyd" pid=352 comm="apparmor_parser"
+[{{dmesg_ts_cron}}.001421] audit: type=1400 audit({{audit_epoch_cron}}.001:51): apparmor="STATUS" operation="profile_replace" profile="unconfined" name="/usr/sbin/chronyd" pid=1812 comm="apparmor_parser"
+[{{dmesg_ts_recent}}.184291] [UFW BLOCK] IN=eth0 OUT= MAC={{mac_address}}:{{gateway_mac_raw}}:08:00 SRC={{blocked_src_ip_1}} DST={{local_ip}} LEN=44 TOS=0x00 PREC=0x00 TTL=29 ID=54321 PROTO=TCP SPT=44231 DPT=23 WINDOW=65535 RES=0x00 SYN URGP=0
+[{{dmesg_ts_recent}}.284723] [UFW BLOCK] IN=eth0 OUT= MAC={{mac_address}}:{{gateway_mac_raw}}:08:00 SRC={{blocked_src_ip_2}} DST={{local_ip}} LEN=40 TOS=0x00 PREC=0x00 TTL=241 ID=12345 PROTO=TCP SPT=56789 DPT=445 WINDOW=1024 RES=0x00 SYN URGP=0
+[{{dmesg_ts_recent}}.392184] [UFW BLOCK] IN=eth0 OUT= MAC={{mac_address}}:{{gateway_mac_raw}}:08:00 SRC={{blocked_src_ip_3}} DST={{local_ip}} LEN=40 TOS=0x00 PREC=0x00 TTL=113 ID=28471 PROTO=TCP SPT=38412 DPT=3389 WINDOW=1024 RES=0x00 SYN URGP=0
+[{{dmesg_ts_recent}}.412847] kauditd_printk_skb: 12 callbacks suppressed
+[{{dmesg_ts_recent}}.412891] audit: type=1400 audit({{audit_epoch_recent}}.412:84): apparmor="DENIED" operation="open" class="file" profile="/usr/sbin/chronyd" name="/proc/1/environ" pid=352 comm="chronyd" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+[{{dmesg_ts_recent}}.518472] NET: Registered PF_QIPCRTR protocol family
+[{{dmesg_ts_recent}}.618241] eth0: no IPv6 routers present
+[{{dmesg_ts_recent}}.712384] clocksource: Switched to clocksource tsc
+[{{dmesg_ts_recent}}.812471] random: crng init done
+[{{dmesg_ts_recent}}.847219] EXT4-fs (xvda1): resized filesystem to 15728379
+[{{dmesg_ts_recent}}.912847] process memory: usage {{mem_usage_mb}}MB, limit {{mem_limit_mb}}MB
+
+=== TEMPLATE: cmd://id {{primary_user}} ===
+uid={{primary_user_uid}}({{primary_user}}) gid={{primary_user_gid}}({{primary_user}}) groups={{primary_user_gid}}({{primary_user}}),27(sudo),100(users),{{ssh_group_gid}}({{ssh_allow_group}})
+
+=== TEMPLATE: cmd://who ===
+{{primary_user}} pts/0        {{login_datetime_who}}   ({{login_source_ip}})
+
+=== TEMPLATE: cmd://finger {{primary_user}} ===
+Login: {{primary_user}}      			Name: {{primary_user_fullname}}
+Directory: /home/{{primary_user}}           	Shell: /bin/bash
+On since {{login_date_finger}} on pts/0 from {{login_source_ip}}
+   1 second idle
+No mail.
+No Plan.
+
+=== TEMPLATE: cmd://passwd -S {{primary_user}} ===
+{{primary_user}} L {{passwd_last_change_date}} 0 99999 7 -1
+
+=== TEMPLATE: /etc/timezone ===
+{{timezone}}
+
+=== TEMPLATE: /var/lib/systemd/random-seed ===
+# Binary file, 256 bytes. Existence verified.
+# SHA256: {{random_seed_sha256}}
+
+=== TEMPLATE: /etc/subuid ===
+{{primary_user}}:100000:65536
+{% for user in users %}
+{{user.username}}:{{user.subuid_start}}:65536
+{% endfor %}
+
+=== TEMPLATE: /etc/subgid ===
+{{primary_user}}:100000:65536
+{% for user in users %}
+{{user.username}}:{{user.subgid_start}}:65536
+{% endfor %}
+
+=== TEMPLATE: cmd://loginctl list-sessions ===
+SESSION  UID USER            SEAT TTY
+    {{session_id}}  {{primary_user_uid}} {{primary_user}}             pts/0
+
+1 sessions listed.
+
+=== TEMPLATE: cmd://cat /proc/sys/kernel/hostname ===
+{{hostname}}
+
+=== TEMPLATE: cmd://cat /proc/sys/kernel/domainname ===
+{{domain}}

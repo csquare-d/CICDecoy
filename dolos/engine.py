@@ -15,7 +15,7 @@ import jinja2
 import jinja2.sandbox
 import yaml
 
-from dolos.client import ModelClient
+from dolos.client import MultiBackendClient
 from dolos.consistency import ConsistencyChecker
 from dolos.guardrail import GuardrailFilter
 from dolos.models import (
@@ -94,7 +94,8 @@ class DolosEngine:
     def __init__(self, config: DolosConfig, profile: DecoyProfile):
         self.config = config
         self.profile = profile
-        self.client = ModelClient(config)
+        self.multi_client = MultiBackendClient(config)
+        self.client = self.multi_client
         self._templates: list[TemplateSpec] = []
         self._guardrail = GuardrailFilter()
         self._validator = FormatValidator()
@@ -447,11 +448,14 @@ class DolosEngine:
             validation_passed = False
             current_user_prompt = rendered_user
 
+            artifact_content_type = tmpl.honeytoken_type or tmpl.content_type
+
             for attempt in range(1, self.config.max_retries + 1):
                 try:
                     raw_output = await self.client.generate(
                         system_prompt=rendered_system,
                         user_prompt=current_user_prompt,
+                        content_type=artifact_content_type,
                     )
                 except Exception as exc:
                     logger.error(
@@ -599,4 +603,4 @@ class DolosEngine:
 
     async def close(self) -> None:
         """Clean up resources."""
-        await self.client.close()
+        await self.multi_client.close()

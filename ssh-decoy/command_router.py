@@ -1,5 +1,5 @@
 """
-CI/CDecoy — Command Router
+CI/CDecoy - Command Router
 
 Dispatches commands through:
   1. Builtins (cd, export, echo, history, etc.)
@@ -7,7 +7,7 @@ Dispatches commands through:
   3. Common-command handlers (~60 commands attackers typically run)
   4. Tier dispatch (scripted / LLM / stub)
 
-Unrecognized commands ALWAYS return "command not found" — never crash.
+Unrecognized commands ALWAYS return "command not found" - never crash.
 """
 
 import asyncio
@@ -370,6 +370,8 @@ class CommandRouter:
                 "seq",
                 "time",
                 "diff",
+                "bash",
+                "sh",
             ]
         )
 
@@ -406,7 +408,7 @@ class CommandRouter:
         """
         Main routing logic.  Handles shell operators before dispatch.
         """
-        # Strip inline comments (but not inside quotes — good enough for honepot)
+        # Strip inline comments (but not inside quotes - good enough for honepot)
         if "#" in command:
             command = command.split("#")[0].strip()
         if not command:
@@ -431,8 +433,17 @@ class CommandRouter:
             else:
                 return ""
 
-        # Handle subshell $(...) and backticks — just strip them
-        command = re.sub(r"\$\((.+?)\)", r"\1", command)
+        # Handle here-documents: cmd << DELIM ... DELIM
+        heredoc_match = re.match(r'^(.+?)\s*<<-?\s*[\'"]?(\w+)[\'"]?\s*$', command, re.DOTALL)
+        if heredoc_match:
+            cmd_part = heredoc_match.group(1).strip()
+            return await self._route_single(cmd_part, session_state, filesystem, tier)
+
+        # Handle arithmetic expansion: $((expr))
+        if "$((" in command:
+            command = self._expand_arithmetic(command, session_state)
+
+        command = re.sub(r"\$\((?!\()(.+?)\)", r"\1", command)
 
         # Handle for loops: for VAR in item1 item2 ...; do CMD; done
         for_match = re.match(r"^for\s+(\w+)\s+in\s+(.+?);\s*do\s+(.+?);\s*done$", command)
@@ -523,6 +534,38 @@ class CommandRouter:
                 result = self._apply_pipe(seg, result or "")
             return result
 
+        # Handle &> / &>> (redirect both stdout and stderr)
+        if "&>>" in command:
+            parts = command.split("&>>", 1)
+            cmd_part = parts[0].strip()
+            file_part = parts[1].strip()
+            output = await self._route_single(cmd_part, session_state, filesystem, tier)
+            self._handle_redirect_append(file_part, output or "", session_state, filesystem)
+            return ""
+
+        if "&>" in command:
+            parts = command.split("&>", 1)
+            cmd_part = parts[0].strip()
+            file_part = parts[1].strip()
+            output = await self._route_single(cmd_part, session_state, filesystem, tier) if cmd_part else ""
+            self._handle_redirect_write(file_part, output or "", session_state, filesystem)
+            return ""
+
+        # Handle 2>&1 (merge stderr into stdout, silently discard the redirect)
+        if "2>&1" in command:
+            command = command.replace("2>&1", "").strip()
+
+        # Handle 2>> (stderr append redirect, silently discard)
+        if "2>>" in command:
+            command = re.sub(r"2>>\s*\S+", "", command).strip()
+
+        # Handle 2> (stderr redirect, silently discard)
+        if "2>" in command:
+            command = re.sub(r"2>\s*\S+", "", command).strip()
+
+        if not command:
+            return ""
+
         # Handle output redirection
         if ">>" in command:
             parts = command.split(">>", 1)
@@ -532,13 +575,30 @@ class CommandRouter:
             self._handle_redirect_append(file_part, output or "", session_state, filesystem)
             return ""
 
-        if ">" in command and "2>" not in command:
+        if ">" in command:
             parts = command.split(">", 1)
             cmd_part = parts[0].strip()
             file_part = parts[1].strip()
             output = await self._route_single(cmd_part, session_state, filesystem, tier) if cmd_part else ""
             self._handle_redirect_write(file_part, output or "", session_state, filesystem)
             return ""
+
+        # Handle input redirection: cmd < file
+        if "< " in command or command.endswith("<"):
+            redir_match = re.match(r"^(.+?)\s*<\s*(\S+)\s*$", command)
+            if redir_match:
+                cmd_part = redir_match.group(1).strip()
+                input_file = redir_match.group(2).strip()
+                if not input_file.startswith("/"):
+                    input_file = self._normalize_path(
+                        f"{session_state.cwd}/{input_file}" if session_state.cwd != "/" else f"/{input_file}"
+                    )
+                else:
+                    input_file = self._normalize_path(input_file)
+                content = filesystem.read_file(input_file)
+                if content is None:
+                    return f"-bash: {redir_match.group(2)}: No such file or directory"
+                return await self._route_single(cmd_part, session_state, filesystem, tier)
 
         return await self._route_single(command, session_state, filesystem, tier)
 
@@ -551,7 +611,7 @@ class CommandRouter:
     ) -> str:
         """Route a single, pipeline-free command."""
 
-        # Strip sudo prefix — handle it realistically
+        # Strip sudo prefix - handle it realistically
         if command.startswith("sudo "):
             sudo_result = self._handle_sudo(command, session_state)
             if sudo_result is not None:
@@ -611,7 +671,7 @@ class CommandRouter:
             return ""
         cmd = parts[0]
 
-        # Handle 'time' prefix — execute the rest and append timing
+        # Handle 'time' prefix - execute the rest and append timing
         if cmd == "time" and len(parts) > 1:
             import time as _time
 
@@ -626,6 +686,46 @@ class CommandRouter:
             elapsed = _time.monotonic() - start
             timing = f"\nreal\t0m{elapsed:.3f}s\nuser\t0m{elapsed * 0.6:.3f}s\nsys\t0m{elapsed * 0.15:.3f}s"
             return (inner_result or "") + timing
+
+        # Script execution: bash/sh script.sh, python3 script.py, ./script
+        if cmd in ("bash", "sh") and len(parts) > 1:
+            script_path = self._resolve_target_path(parts[1], session_state)
+            script_content = filesystem.read_file(script_path)
+            if script_content is not None:
+                self.last_source = "script_exec"
+                return await self.execute_script(script_content, session_state, filesystem, tier)
+            return f"-bash: {parts[1]}: No such file or directory"
+
+        if cmd == "python3" or cmd == "python":
+            if len(parts) > 1 and not parts[1].startswith("-"):
+                script_path = self._resolve_target_path(parts[1], session_state)
+                script_content = filesystem.read_file(script_path)
+                if script_content is not None:
+                    self.last_source = "script_exec"
+                    has_print = "print(" in script_content or "print " in script_content
+                    if has_print:
+                        return "Hello, World!"
+                    return ""
+                return f"python3: can't open file '{parts[1]}': [Errno 2] No such file or directory"
+
+        if cmd.startswith("./") or cmd.startswith("/"):
+            script_path = self._resolve_target_path(cmd, session_state)
+            node = filesystem.get_node(script_path)
+            if node is not None and not node.is_dir:
+                perms = node.permissions or "0644"
+                try:
+                    p_int = int(perms, 8)
+                except (ValueError, TypeError):
+                    p_int = 0o644
+                if p_int & 0o111:
+                    script_content = filesystem.read_file(script_path)
+                    if script_content is not None:
+                        self.last_source = "script_exec"
+                        return await self.execute_script(script_content, session_state, filesystem, tier)
+                else:
+                    return f"-bash: {cmd}: Permission denied"
+            elif node is None:
+                return f"-bash: {cmd}: No such file or directory"
 
         # Stage 1: Shell builtins
         result = self._handle_builtin(command, session_state, filesystem)
@@ -670,7 +770,7 @@ class CommandRouter:
             self.last_source = "llm"
             return result
 
-        # Final fallback — should never reach here, but never crash
+        # Final fallback - should never reach here, but never crash
         self.last_source = "fallback"
         return f"-bash: {cmd}: command not found"
 
@@ -707,7 +807,7 @@ class CommandRouter:
         for token in tokens:
             expanded = self._expand_brace_token(token)
             result.extend(expanded)
-            # Global cap across all tokens — prevent multi-token explosion
+            # Global cap across all tokens - prevent multi-token explosion
             if len(result) > self._BRACE_EXPANSION_CAP:
                 result = result[: self._BRACE_EXPANSION_CAP]
                 break
@@ -735,7 +835,7 @@ class CommandRouter:
                     suffix = token[i + 1 :]
                     alternatives = self._parse_brace_inner(inner)
                     if alternatives is None:
-                        # Not a valid brace expression — return as-is
+                        # Not a valid brace expression - return as-is
                         return [token]
                     # Cap expansion size
                     if len(alternatives) > self._BRACE_EXPANSION_CAP:
@@ -836,7 +936,7 @@ class CommandRouter:
                         prefix = "" if dir_part == session_state.cwd else (f"{dir_part}/" if "/" in token else "")
                         expanded.extend(f"{prefix}{m}" for m in matches)
                         continue
-                # No matches — keep literal token (bash default)
+                # No matches - keep literal token (bash default)
                 expanded.append(token)
             else:
                 expanded.append(token)
@@ -872,7 +972,7 @@ class CommandRouter:
             try:
                 compiled = re.compile(pattern, flag)
             except re.error:
-                return input_text  # Invalid regex — pass through
+                return input_text  # Invalid regex - pass through
             for line in lines:
                 found = bool(compiled.search(line))
                 if found != invert:
@@ -942,7 +1042,7 @@ class CommandRouter:
 
         elif cmd == "sort":
             lines = input_text.splitlines()
-            # Parse flags — handle both separate and merged forms
+            # Parse flags - handle both separate and merged forms
             flag_chars = set()
             for p in parts[1:]:
                 if p.startswith("-") and not p.startswith("--"):
@@ -1093,7 +1193,7 @@ class CommandRouter:
                     table = str.maketrans(old_chars, new_chars[: len(old_chars)])
                     return input_text.translate(table)
                 except ValueError:
-                    return input_text  # Mismatched lengths — pass through
+                    return input_text  # Mismatched lengths - pass through
             return input_text
 
         elif cmd == "xargs":
@@ -1102,7 +1202,7 @@ class CommandRouter:
         elif cmd == "less" or cmd == "more":
             return input_text
 
-        # Unknown pipe command — just pass through
+        # Unknown pipe command - just pass through
         return input_text
 
     @staticmethod
@@ -1270,7 +1370,7 @@ class CommandRouter:
                         output_parts.append(arg)
                 output_lines.append(ofs.join(output_parts))
             else:
-                # Unknown action — just output the line
+                # Unknown action - just output the line
                 output_lines.append(line)
 
         return "\n".join(output_lines) + "\n" if output_lines else ""
@@ -1278,6 +1378,43 @@ class CommandRouter:
     # ══════════════════════════════════════════════════
     #  REDIRECTION HANDLERS
     # ══════════════════════════════════════════════════
+
+    def _expand_arithmetic(self, command: str, state: SessionState) -> str:
+        def _eval_arith(match):
+            expr = match.group(1)
+            for k, v in state.env.items():
+                expr = re.sub(r"\b" + re.escape(k) + r"\b", v, expr)
+            expr = re.sub(r"[^0-9+\-*/%() ]", "", expr)
+            if not expr.strip():
+                return "0"
+            try:
+                result = eval(expr, {"__builtins__": {}}, {})  # noqa: S307
+                return str(int(result))
+            except Exception:
+                return "0"
+
+        return re.sub(r"\$\(\((.+?)\)\)", _eval_arith, command)
+
+    def process_heredoc(self, command: str, lines: list[str]) -> tuple[str, str]:
+        heredoc_match = re.match(r'^(.+?)\s*<<(-?)\s*[\'"]?(\w+)[\'"]?\s*$', command)
+        if not heredoc_match:
+            return command, ""
+        cmd_part = heredoc_match.group(1).strip()
+        strip_tabs = heredoc_match.group(2) == "-"
+        delimiter = heredoc_match.group(3)
+        collected = []
+        for line in lines:
+            check = line.strip() if strip_tabs else line
+            if check == delimiter:
+                break
+            if strip_tabs:
+                line = line.lstrip("\t")
+            collected.append(line)
+        content = "\n".join(collected)
+        redir_match = re.match(r"^(.+?)\s*>\s*(\S+)\s*$", cmd_part)
+        if redir_match:
+            return redir_match.group(1).strip(), content
+        return cmd_part, content
 
     def _handle_redirect_write(self, target: str, content: str, state: SessionState, fs: VirtualFilesystem):
         target = target.strip()
@@ -1305,7 +1442,7 @@ class CommandRouter:
         or success based on config).
         """
         if state.uid == 0:
-            return None  # Root doesn't need sudo — strip and continue
+            return None  # Root doesn't need sudo - strip and continue
 
         # For non-root users, simulate the "sorry, try again" dance
         # unless we've already "authenticated" in this session
@@ -1318,7 +1455,7 @@ class CommandRouter:
                 f"sudo: 1 incorrect password attempt"
             )
 
-        return None  # Authenticated — strip sudo and run
+        return None  # Authenticated - strip sudo and run
 
     # ══════════════════════════════════════════════════
     #  STAGE 1: SHELL BUILTINS
@@ -1351,14 +1488,14 @@ class CommandRouter:
             return "\n".join(lines)
         elif cmd == "echo":
             text = " ".join(parts[1:])
-            # Expand env vars — single pass only.  $() and backtick
+            # Expand env vars - single pass only.  $() and backtick
             # patterns in variable VALUES are intentionally NOT
             # re-expanded; this is a honeypot and we control the env
             # dict, so there is no command injection risk.
             for k, v in state.env.items():
                 text = text.replace(f"${k}", v).replace(f"${{{k}}}", v)
             text = text[:65536]
-            # Handle -n flag (no newline — we just return without trailing \n)
+            # Handle -n flag (no newline - we just return without trailing \n)
             if text.startswith("-n "):
                 text = text[3:]
             # Handle -e flag (interpret escapes)
@@ -1577,7 +1714,7 @@ class CommandRouter:
 
         target = parts[1]
         if target == "-":
-            # Should swap with OLDPWD — just go home for now
+            # Should swap with OLDPWD - just go home for now
             old = state.env.get("OLDPWD", state.home)
             state.env["OLDPWD"] = state.cwd
             state.cwd = old
@@ -1719,12 +1856,12 @@ class CommandRouter:
             "file": lambda: self._cmd_file(parts, state, fs),
             "stat": lambda: self._cmd_stat(parts, state, fs),
             "du": lambda: self._cmd_du(parts, state, fs),
-            "ln": lambda: "ln: failed to create symbolic link: Operation not permitted",
-            "readlink": lambda: "",
+            "ln": lambda: self._cmd_ln(parts, state, fs),
+            "readlink": lambda: self._cmd_readlink(parts, state, fs),
             "realpath": lambda: self._resolve_target(parts, state),
             "basename": lambda: posixpath.basename(parts[1]) if len(parts) > 1 else "",
             "dirname": lambda: posixpath.dirname(parts[1]) if len(parts) > 1 else ".",
-            # System info — identity
+            # System info - identity
             "whoami": lambda: state.username,
             "pwd": lambda: state.cwd,
             "id": lambda: self._cmd_id(state),
@@ -2001,7 +2138,7 @@ class CommandRouter:
         if handler:
             return handler()
 
-        return None  # Not a common command — fall through to tier dispatch
+        return None  # Not a common command - fall through to tier dispatch
 
     # ── Filesystem Commands ──────────────────────────
 
@@ -2010,9 +2147,7 @@ class CommandRouter:
         targets = [p for p in parts[1:] if not p.startswith("-")]
         target = targets[0] if targets else state.cwd
 
-        if not target.startswith("/"):
-            target = f"{state.cwd}/{target}" if state.cwd != "/" else f"/{target}"
-        target = self._normalize_path(target)
+        target = self._resolve_target_path(target, state)
 
         all_flags = "".join(flags)
         long_fmt = "l" in all_flags
@@ -2067,12 +2202,10 @@ class CommandRouter:
     def _cmd_cat(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
         if len(parts) < 2:
             return ""
-        target = parts[-1]  # Handle flags before filename
+        target = parts[-1]
         if target.startswith("-"):
             return ""
-        if not target.startswith("/"):
-            target = f"{state.cwd}/{target}" if state.cwd != "/" else f"/{target}"
-        target = self._normalize_path(target)
+        target = self._resolve_target_path(target, state)
 
         # Handle device files with special behavior
         if target in self._DEV_FILES:
@@ -2089,9 +2222,7 @@ class CommandRouter:
         if len(parts) < 2:
             return ""
         target = parts[-1]
-        if not target.startswith("/"):
-            target = f"{state.cwd}/{target}" if state.cwd != "/" else f"/{target}"
-        target = self._normalize_path(target)
+        target = self._resolve_target_path(target, state)
         content = fs.read_file(target)
         if content is None:
             return f"{which}: cannot open '{parts[-1]}' for reading: No such file or directory"
@@ -2219,9 +2350,53 @@ class CommandRouter:
                 return f"chmod: cannot access '{target}': No such file or directory"
             if state.uid != 0 and node.owner != state.username:
                 return f"chmod: changing permissions of '{target}': Operation not permitted"
-            if not fs.chmod(path, mode):
+            resolved_mode = self._resolve_chmod_mode(mode, node.permissions or "0644")
+            if not fs.chmod(path, resolved_mode):
                 return f"chmod: cannot access '{target}': No such file or directory"
         return ""
+
+    @staticmethod
+    def _resolve_chmod_mode(mode: str, current: str) -> str:
+        if re.match(r"^[0-7]+$", mode):
+            return mode if len(mode) == 4 else f"0{mode}"
+        try:
+            cur = int(current, 8)
+        except (ValueError, TypeError):
+            cur = 0o644
+        sym_match = re.match(r"^([ugoa]*)([-+=])([rwxXst]*)$", mode)
+        if not sym_match:
+            return mode
+        who = sym_match.group(1) or "a"
+        op = sym_match.group(2)
+        perms = sym_match.group(3)
+        bits = 0
+        if "r" in perms:
+            bits |= 4
+        if "w" in perms:
+            bits |= 2
+        if "x" in perms:
+            bits |= 1
+        mask = 0
+        if "u" in who or "a" in who:
+            mask |= bits << 6
+        if "g" in who or "a" in who:
+            mask |= bits << 3
+        if "o" in who or "a" in who:
+            mask |= bits
+        if op == "+":
+            cur |= mask
+        elif op == "-":
+            cur &= ~mask
+        elif op == "=":
+            clear = 0
+            if "u" in who or "a" in who:
+                clear |= 0o700
+            if "g" in who or "a" in who:
+                clear |= 0o070
+            if "o" in who or "a" in who:
+                clear |= 0o007
+            cur = (cur & ~clear) | mask
+        return f"0{oct(cur)[2:]}"
 
     def _cmd_chown(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
         if state.uid != 0:
@@ -2239,7 +2414,7 @@ class CommandRouter:
         return ""
 
     def _cmd_find(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
-        # Basic find stub — look for -name or -perm patterns
+        # Basic find stub - look for -name or -perm patterns
         search_dir = state.cwd
         name_pattern = None
         type_filter = None
@@ -2336,6 +2511,15 @@ class CommandRouter:
             return f"{words} {target}"
         return f"  {lines}  {words} {chars} {target}"
 
+    _ELF_BINARIES = {
+        "/bin",
+        "/usr/bin",
+        "/sbin",
+        "/usr/sbin",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+    }
+
     def _cmd_file(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
         if len(parts) < 2:
             return "Usage: file [-bchiklLNnprsvzZ0] [--apple] [--mime-encoding] [--mime-type] [-e testname] [-F separator] [-f namefile] [-m magicfiles] file ..."
@@ -2345,8 +2529,26 @@ class CommandRouter:
             return f"{target}: directory"
         node = fs.get_node(path)
         if node is None:
+            parent_dir = posixpath.dirname(path)
+            if parent_dir in self._ELF_BINARIES:
+                return (
+                    f"{target}: ELF 64-bit LSB pie executable, x86-64, "
+                    "version 1 (SYSV), dynamically linked, "
+                    "interpreter /lib64/ld-linux-x86-64.so.2, "
+                    "BuildID[sha1]=a6cb40078603e21e0b4becb2a4e7372435f2acf1, "
+                    "for GNU/Linux 3.2.0, stripped"
+                )
             return f"{target}: cannot open (No such file or directory)"
         content = node.content or ""
+        parent_dir = posixpath.dirname(path)
+        if parent_dir in self._ELF_BINARIES and not content.startswith("#!"):
+            return (
+                f"{target}: ELF 64-bit LSB pie executable, x86-64, "
+                "version 1 (SYSV), dynamically linked, "
+                "interpreter /lib64/ld-linux-x86-64.so.2, "
+                "BuildID[sha1]=a6cb40078603e21e0b4becb2a4e7372435f2acf1, "
+                "for GNU/Linux 3.2.0, stripped"
+            )
         if not content:
             return f"{target}: empty"
         if content.startswith("#!"):
@@ -2362,14 +2564,23 @@ class CommandRouter:
         if node is None:
             return f"stat: cannot stat '{target}': No such file or directory"
         ftype = "directory" if node.is_dir else "regular file"
+        blocks = max(8, (node.size + 511) // 512) if node.size else 8
+        uid_num = 0 if node.owner == "root" else 1000
+        gid_num = 0 if node.group == "root" else 1000
+        perm_str = ("d" if node.is_dir else "-") + self._perm_str(node.permissions)
+        now_str = "2026-12-18 14:22:08.000000000 +0000"
+        mod_str = "2026-11-02 18:33:47.000000000 +0000"
         return (
-            f"  File: {node.name}\n"
-            f"  Size: {node.size:<14}Blocks: {node.size // 512:<11}"
-            f"IO Block: 4096   {ftype}\n"
-            f"Access: ({node.permissions}/{('d' if node.is_dir else '-')}"
-            f"{self._perm_str(node.permissions)})  "
-            f"Uid: ({node.owner})   Gid: ({node.group})\n"
-            f"Modify: {node.modified}"
+            f"  File: {target}\n"
+            f"  Size: {node.size:<14}Blocks: {blocks:<11}IO Block: 4096   {ftype}\n"
+            f"Device: 801h/2049d\tInode: 262193      Links: 1\n"
+            f"Access: ({node.permissions}/{perm_str})  "
+            f"Uid: ({uid_num:>5}/{node.owner:>8})   "
+            f"Gid: ({gid_num:>5}/{node.group:>8})\n"
+            f"Access: {now_str}\n"
+            f"Modify: {mod_str}\n"
+            f"Change: {mod_str}\n"
+            f" Birth: {mod_str}"
         )
 
     @staticmethod
@@ -2986,7 +3197,7 @@ class CommandRouter:
 
         lines = []
         now = datetime.now()
-        host = self._config.hostname
+        host = self.config.hostname
 
         entries = [
             ("systemd[1]", "Started SSH Key Generation."),
@@ -3217,7 +3428,7 @@ class CommandRouter:
             m = re.search(r"""print\s*\(\s*(['"])(.*?)\1\s*\)""", code)
             if m:
                 return m.group(2)
-            # Handle print with f-string or concatenation — just extract
+            # Handle print with f-string or concatenation - just extract
             m = re.search(r"""print\s*\(\s*(.+?)\s*\)""", code)
             if m:
                 inner = m.group(1).strip("'\"")
@@ -3731,6 +3942,58 @@ class CommandRouter:
             result.append(f"@@ Files have different lengths ({len(lines1)} vs {len(lines2)} lines) @@")
         return "\n".join(result)
 
+    def _cmd_ln(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
+        has_symlink = any("s" in p for p in parts[1:] if p.startswith("-"))
+        if not has_symlink:
+            return "ln: failed to create hard link: Operation not permitted"
+        args = [p for p in parts[1:] if not p.startswith("-")]
+        if len(args) < 2:
+            return "ln: missing file operand"
+        target = args[0]
+        link_name = args[1]
+        link_path = self._resolve_target_path(link_name, state)
+        ok = fs.create_symlink(link_path, target, owner=state.username)
+        if not ok:
+            return f"ln: failed to create symbolic link '{link_name}'"
+        return ""
+
+    def _cmd_readlink(self, parts: list, state: SessionState, fs: VirtualFilesystem) -> str:
+        args = [p for p in parts[1:] if not p.startswith("-")]
+        if not args:
+            return ""
+        path = self._resolve_target_path(args[0], state)
+        result = fs.readlink(path)
+        if result is None:
+            return f"readlink: {args[0]}: Invalid argument"
+        return result
+
+    SCRIPT_LINE_CAP = 100
+
+    async def execute_script(
+        self,
+        content: str,
+        session_state: SessionState,
+        filesystem: VirtualFilesystem,
+        tier: int,
+    ) -> str:
+        lines = content.splitlines()
+        if len(lines) > self.SCRIPT_LINE_CAP:
+            lines = lines[: self.SCRIPT_LINE_CAP]
+        outputs = []
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            out = await self.route(
+                command=line,
+                session_state=session_state,
+                filesystem=filesystem,
+                tier=tier,
+            )
+            if out:
+                outputs.append(out)
+        return "\n".join(outputs)
+
     # ── New stub command helpers ───────────────────────
 
     @staticmethod
@@ -3769,7 +4032,7 @@ class CommandRouter:
             "vm.dirty_ratio": "20",
             "vm.dirty_background_ratio": "10",
         }
-        # sysctl -a — dump all
+        # sysctl -a - dump all
         if "-a" in parts or "--all" in parts:
             return "\n".join(f"{k} = {v}" for k, v in all_params.items())
         # sysctl <key>
@@ -3789,6 +4052,10 @@ class CommandRouter:
             "nf_conntrack          172032  1 nf_conntrack_netlink\n"
             "nf_conntrack_netlink    49152  0\n"
             "nf_nat                 49152  0\n"
+            "overlay                151552  2\n"
+            "bridge                307200  0\n"
+            "veth                   32768  0\n"
+            "br_netfilter           28672  0\n"
             "ext4                  811008  1\n"
             "mbcache                16384  1 ext4\n"
             "jbd2                  131072  1 ext4\n"
@@ -4097,7 +4364,7 @@ class CommandRouter:
             if cmd_word == key.split()[0] and key in command:
                 return response
 
-        # Graceful fallback — never crash, always return command not found
+        # Graceful fallback - never crash, always return command not found
         cmd = command.split()[0] if command.split() else command
         return f"-bash: {cmd}: command not found"
 
@@ -4108,7 +4375,7 @@ class CommandRouter:
         if cache_key in self.response_cache:
             self.last_source = "llm_cache"
             self.response_cache.move_to_end(cache_key)
-            # Mask timing — add artificial delay so cache hits don't appear
+            # Mask timing - add artificial delay so cache hits don't appear
             # instantaneous (which would fingerprint the LLM + cache architecture)
             await asyncio.sleep(random.uniform(0.1, 0.4))
             return self.response_cache[cache_key]

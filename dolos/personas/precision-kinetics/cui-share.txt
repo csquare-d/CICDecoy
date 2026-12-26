@@ -1,0 +1,216 @@
+=== FILE: /mnt/cui-share/ (directory listing) ===
+total 24
+drwxr-x--- 4 root preckinetics 4096 Dec 18 09:14 .
+drwxr-xr-x 4 root root         4096 May 20  2026 ..
+drwxr-x--- 4 root preckinetics 4096 Dec 15 11:22 Internal
+drwxr-x--- 4 root preckinetics 4096 Dec 17 14:01 ITAR_Export_Controlled
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/ (directory listing) ===
+total 16
+drwxr-x--- 4 root preckinetics 4096 Dec 17 14:01 .
+drwxr-x--- 4 root preckinetics 4096 Dec 18 09:14 ..
+drwxr-x--- 3 root preckinetics 4096 Dec 17 14:01 L3Harris
+drwxr-x--- 3 root preckinetics 4096 Dec 18 08:44 Raytheon
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/ (directory listing) ===
+total 12
+drwxr-x--- 3 root preckinetics 4096 Dec 18 08:44 .
+drwxr-x--- 4 root preckinetics 4096 Dec 17 14:01 ..
+drwxr-x--- 7 root preckinetics 4096 Dec 18 08:44 FA8650-25-C-1847
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/ (directory listing) ===
+total 28
+drwxr-x--- 7 root preckinetics 4096 Dec 18 08:44 .
+drwxr-x--- 3 root preckinetics 4096 Dec 18 08:44 ..
+drwxr-x--- 2 root preckinetics 4096 Dec  2 10:33 CAM
+drwxr-x--- 2 root preckinetics 4096 Nov 15 14:22 Contracts
+drwxr-x--- 2 root preckinetics 4096 Dec 16 09:17 Drawings
+drwxr-x--- 4 root preckinetics 4096 Dec 18 08:44 Quality
+drwxr-x--- 2 root preckinetics 4096 Oct 28 11:05 Specs
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Drawings/ (directory listing) ===
+total 87412
+drwxr-x--- 2 root preckinetics    4096 Dec 16 09:17 .
+drwxr-x--- 7 root preckinetics    4096 Dec 18 08:44 ..
+-rw-r----- 1 root preckinetics 2847201 Sep 14  2025 GBU39-Guidance-Housing-Rev-A.step
+-rw-r----- 1 root preckinetics 2901447 Jan 22  2026 GBU39-Guidance-Housing-Rev-B.step
+-rw-r----- 1 root preckinetics 3104822 Jun 10  2026 GBU39-Guidance-Housing-Rev-C.step
+-rw-r----- 1 root preckinetics 1247803 Jun 10  2026 GBU39-Guidance-Housing-Rev-C.pdf
+-rw-r----- 1 root preckinetics 8847291 Sep 14  2025 GBU39-Guidance-Housing-Assembly.step
+-rw-r----- 1 root preckinetics 2401553 Sep 14  2025 GBU39-Guidance-Housing-Assembly.pdf
+-rw-r----- 1 root preckinetics 4201877 Mar  5  2026 GBU39-Nose-Cap-Rev-B.step
+-rw-r----- 1 root preckinetics  987402 Mar  5  2026 GBU39-Nose-Cap-Rev-B.pdf
+-rw-r----- 1 root preckinetics 5544210 Jul 18  2026 GBU39-Internal-Sleeve-Rev-A.step
+-rw-r----- 1 root preckinetics 1102847 Jul 18  2026 GBU39-Internal-Sleeve-Rev-A.pdf
+-rw-r----- 1 root preckinetics 15201443 Aug 22  2026 GBU39-Housing-Weldment-Assy-Rev-B.step
+-rw-r----- 1 root preckinetics 2847102 Aug 22  2026 GBU39-Housing-Weldment-Assy-Rev-B.pdf
+-rw-r----- 1 root preckinetics 3401228 Nov 11  2026 GBU39-Mounting-Flange-Rev-C.step
+-rw-r----- 1 root preckinetics  847201 Nov 11  2026 GBU39-Mounting-Flange-Rev-C.pdf
+-rw-r----- 1 root preckinetics 7102384 Dec 16 09:17 GBU39-Guidance-Housing-Rev-D-DRAFT.step
+-rw-r----- 1 root preckinetics 1547803 Dec 16 09:17 GBU39-Guidance-Housing-Rev-D-DRAFT.pdf
+-rw-r----- 1 root preckinetics  524288 Jun 10  2026 CUI-Cover-Sheet-FA8650-25-C-1847.pdf
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Contracts/ (directory listing) ===
+total 14820
+drwxr-x--- 2 root preckinetics   4096 Nov 15 14:22 .
+drwxr-x--- 7 root preckinetics   4096 Dec 18 08:44 ..
+-rw-r----- 1 root preckinetics 2847201 Aug  7  2025 FA8650-25-C-1847-Award.pdf
+-rw-r----- 1 root preckinetics 1247803 Aug  7  2025 DD-254-FA8650-25-C-1847.pdf
+-rw-r----- 1 root preckinetics  847201 Oct 15  2025 FA8650-25-C-1847-Mod-01.pdf
+-rw-r----- 1 root preckinetics  524288 Mar 22  2026 FA8650-25-C-1847-Mod-02.pdf
+-rw-r----- 1 root preckinetics  412847 Nov 15 14:22 delivery-schedule-2026-Q4.txt
+-rw-r----- 1 root preckinetics 1102847 Sep 30  2025 SOW-FA8650-25-C-1847.pdf
+-rw-r----- 1 root preckinetics  847201 Aug  7  2025 CDRL-A001-Status-Report-Template.xlsx
+-rw-r----- 1 root preckinetics  624102 Aug  7  2025 CDRL-A002-Inspection-Report-Template.xlsx
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/ (directory listing) ===
+total 8204
+drwxr-x--- 4 root preckinetics   4096 Dec 18 08:44 .
+drwxr-x--- 7 root preckinetics   4096 Dec 18 08:44 ..
+drwxr-x--- 2 root preckinetics   4096 Dec 18 08:44 Inspection-Reports
+drwxr-x--- 2 root preckinetics   4096 Dec  4 15:33 Material-Certs
+-rw-r----- 1 root preckinetics 2847201 Nov 18  2026 FAI-GBU39-Housing-Rev-C.pdf
+-rw-r----- 1 root preckinetics 1847102 Jul 22  2026 FAI-GBU39-Housing-Rev-B.pdf
+-rw-r----- 1 root preckinetics 1247803 Apr 15  2026 PPAP-GBU39-Housing-Package.pdf
+-rw-r----- 1 root preckinetics  524288 Aug  3  2026 AS9102-FAI-Form1-GBU39-Housing.xlsx
+-rw-r----- 1 root preckinetics  412847 Aug  3  2026 AS9102-FAI-Form2-GBU39-Housing.xlsx
+-rw-r----- 1 root preckinetics  387201 Aug  3  2026 AS9102-FAI-Form3-GBU39-Housing.xlsx
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/CAM/ (directory listing) ===
+total 42108
+drwxr-x--- 2 root preckinetics    4096 Dec  2 10:33 .
+drwxr-x--- 7 root preckinetics    4096 Dec 18 08:44 ..
+-rw-r----- 1 root preckinetics 12847201 Nov 18  2026 GBU39-Housing-MasterCAM-Rev-C.mcam
+-rw-r----- 1 root preckinetics  8201447 Nov 18  2026 GBU39-Housing-Op10-Rough-Setup.mcam
+-rw-r----- 1 root preckinetics  7847201 Nov 18  2026 GBU39-Housing-Op20-Finish-Setup.mcam
+-rw-r----- 1 root preckinetics  6102847 Dec  2 10:33 GBU39-Housing-Op30-Bore-Setup.mcam
+-rw-r----- 1 root preckinetics  4847201 Oct 22  2026 GBU39-Nose-Cap-MasterCAM-Rev-B.mcam
+-rw-r----- 1 root preckinetics  3401228 Oct 22  2026 GBU39-Nose-Cap-Op10-Setup.mcam
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Specs/ (directory listing) ===
+total 7204
+drwxr-x--- 2 root preckinetics   4096 Oct 28 11:05 .
+drwxr-x--- 7 root preckinetics   4096 Dec 18 08:44 ..
+-rw-r----- 1 root preckinetics 2847201 Aug  7  2025 AMS-4911-Ti6Al4V-Bar.pdf
+-rw-r----- 1 root preckinetics 1847102 Aug  7  2025 AMS-5662-Inconel718-Bar.pdf
+-rw-r----- 1 root preckinetics  847201 Aug  7  2025 MIL-STD-2219A-Fusion-Welding.pdf
+-rw-r----- 1 root preckinetics 1102847 Oct 28 11:05 Raytheon-SPS-47822-Surface-Finish.pdf
+-rw-r----- 1 root preckinetics  524288 Aug  7  2025 MIL-DTL-5002-Surface-Treatment.pdf
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/L3Harris/ (directory listing) ===
+total 12
+drwxr-x--- 3 root preckinetics 4096 Dec 17 14:01 .
+drwxr-x--- 4 root preckinetics 4096 Dec 17 14:01 ..
+drwxr-x--- 6 root preckinetics 4096 Dec 17 14:01 W31P4Q-26-C-0093
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/ (directory listing) ===
+total 24
+drwxr-x--- 6 root preckinetics 4096 Dec 17 14:01 .
+drwxr-x--- 3 root preckinetics 4096 Dec 17 14:01 ..
+drwxr-x--- 2 root preckinetics 4096 Dec 11 08:33 CAM
+drwxr-x--- 2 root preckinetics 4096 Apr 10  2026 Contracts
+drwxr-x--- 2 root preckinetics 4096 Dec 11 08:33 Drawings
+drwxr-x--- 3 root preckinetics 4096 Dec 17 14:01 Quality
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Drawings/ (directory listing) ===
+total 38204
+drwxr-x--- 2 root preckinetics    4096 Dec 11 08:33 .
+drwxr-x--- 6 root preckinetics    4096 Dec 17 14:01 ..
+-rw-r----- 1 root preckinetics 4201877 Feb 18  2026 GMLRS-Fin-Bracket-Rev-A.step
+-rw-r----- 1 root preckinetics 4847291 Jul  5  2026 GMLRS-Fin-Bracket-Rev-B.step
+-rw-r----- 1 root preckinetics 1102847 Jul  5  2026 GMLRS-Fin-Bracket-Rev-B.pdf
+-rw-r----- 1 root preckinetics 3104822 May 20  2026 GMLRS-Bushing-Rev-A.step
+-rw-r----- 1 root preckinetics  847201 May 20  2026 GMLRS-Bushing-Rev-A.pdf
+-rw-r----- 1 root preckinetics 8847291 Nov  3  2026 GMLRS-Housing-Adapter-Rev-A.step
+-rw-r----- 1 root preckinetics 2401553 Nov  3  2026 GMLRS-Housing-Adapter-Rev-A.pdf
+-rw-r----- 1 root preckinetics 6102384 Dec 11 08:33 GMLRS-Fin-Bracket-Rev-C-DRAFT.step
+-rw-r----- 1 root preckinetics 1247803 Dec 11 08:33 GMLRS-Fin-Bracket-Rev-C-DRAFT.pdf
+-rw-r----- 1 root preckinetics  412847 Feb 18  2026 CUI-Cover-Sheet-W31P4Q-26-C-0093.pdf
+
+=== FILE: /mnt/cui-share/Internal/ (directory listing) ===
+total 184
+drwxr-x--- 2 root preckinetics  4096 Dec 15 11:22 .
+drwxr-x--- 4 root preckinetics  4096 Dec 18 09:14 ..
+-rw-r----- 1 root preckinetics 24847 Dec 10  2026 access-control-matrix.csv
+-rw-r----- 1 root preckinetics 18201 Dec 15 11:22 asset-inventory.csv
+-rw-r----- 1 root preckinetics 12847 Dec  8  2026 calibration-schedule-2026.csv
+-rw-r----- 1 root preckinetics 34201 Nov 30  2026 NIST-800-171-Assessment-2026-Q3.csv
+-rw-r----- 1 root preckinetics  8472 Oct 15  2026 incident-response-plan-v2.1.pdf
+-rw-r----- 1 root preckinetics 14201 Sep 22  2026 SSP-Precision-Kinetics-2026.pdf
+-rw-r----- 1 root preckinetics  6847 Nov  1  2026 POA-M-Tracker-2026.xlsx
+-rw-r----- 1 root preckinetics  4201 Dec  1  2026 vendor-approved-list.csv
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/CUI-Cover-Sheet.txt ===
+CONTROLLED UNCLASSIFIED INFORMATION
+
+CUI Category: CTI (Controlled Technical Information)
+Distribution Statement D: Distribution authorized to Department of Defense
+and U.S. DoD contractors only; Critical Technology; 07 Aug 2025. Other
+requests shall be referred to AFRL/RW, Eglin AFB, FL 32542.
+
+ITAR Controlled - This document contains technical data whose export is
+restricted by the Arms Export Control Act (Title 22, U.S.C., Sec 2751,
+et seq.) or the Export Administration Act of 1979, as amended, Title 50,
+U.S.C., App 2401 et seq. Violations of these export laws are subject to
+severe criminal penalties. Disseminate in accordance with provisions of
+DoD Directive 5230.25.
+
+Contract: FA8650-25-C-1847
+Prime Contractor: Raytheon Missiles & Defense
+Sub-Tier Supplier: Precision Kinetics LLC
+CAGE Code: 9K7P2
+DUNS: 081547923
+ITAR Registration: M38847
+
+Document Owner: Precision Kinetics LLC
+Classification: UNCLASSIFIED // CUI // CTI
+Handling: NOFORN - Not Releasable to Foreign Nationals
+
+Destroy by: Shredding (cross-cut, DIN 66399 Level P-4 or higher)
+              or degaussing/destruction of electronic media per NIST SP 800-88
+
+=== FILE: /mnt/cui-share/Internal/asset-inventory.csv ===
+hostname,ip_address,mac_address,type,model,serial,location,assigned_user,os,last_patched,notes
+dc01,192.168.1.10,00:50:56:A1:22:B3,Server,Dell PowerEdge R640,FXTK2R3,Server Room,mtorres,Windows Server 2022,2026-12-11,Domain Controller / DNS / DHCP
+fileserver,192.168.1.20,00:50:56:A1:22:B4,Server,Dell PowerEdge R740,GYTL3S4,Server Room,mtorres,Windows Server 2022,2026-12-11,File server - CUI share host
+erp,192.168.1.30,00:50:56:A1:22:B5,Server,Dell PowerEdge R640,HZUM4T5,Server Room,mtorres,Windows Server 2022,2026-12-11,JobBOSS ERP
+cam-ws-01,192.168.1.50,D4:5D:64:A8:33:C1,Workstation,Dell Precision 5860,JK2847X,Engineering Office,khendricks,Windows 11 Pro,2026-12-08,Mastercam / SolidWorks
+cmm-pc,192.168.1.51,D4:5D:64:A8:33:C2,Workstation,Dell OptiPlex 7010,LM3958Y,Quality Lab,jliu,Windows 10 Pro,2026-12-08,Zeiss Calypso CMM software
+backup-srv,192.168.1.60,00:50:56:A1:22:B6,Server,Dell PowerEdge T440,NP4069Z,Server Room,mtorres,Windows Server 2022,2026-12-11,Veeam Backup & Replication
+linux-jump,192.168.1.100,00:50:56:A1:22:C1,Server,Dell PowerEdge R340,QR5170A,Server Room,mtorres,Rocky Linux 9.4,2026-12-18,Linux jump host / admin
+treeves-laptop,192.168.1.41,A4:83:E7:12:5D:88,Laptop,Dell Latitude 5540,ST6281B,Front Office,treeves,Windows 11 Pro,2026-12-08,Owner laptop - CrowdStrike managed
+dvasquez-laptop,192.168.1.35,A4:83:E7:12:5D:89,Laptop,Dell Latitude 5540,UV7392C,Operations Office,dvasquez,Windows 11 Pro,2026-12-08,Ops/FSO laptop
+mtorres-ws,192.168.1.42,D4:5D:64:A8:33:C3,Workstation,Dell Precision 3680,WX8403D,IT Office,mtorres,Windows 11 Pro,2026-12-11,IT admin workstation
+sonicwall-tz470,192.168.1.1,B4:A9:FC:7E:44:01,Firewall,SonicWall TZ470,0017C4E847A2,Server Room,mtorres,SonicOS 7.0.1-5145,2026-11-22,Perimeter firewall
+switch-office,192.168.1.2,78:DA:6E:1A:BB:01,Switch,Cisco SG350-28P,FOC2847X1AB,Server Room,mtorres,3.0.0.69,2026-10-15,Office LAN - 28 port PoE
+switch-shopfloor,192.168.2.1,78:DA:6E:1A:BB:02,Switch,Cisco SG250-10P,FOC2847X1AC,Shop Floor,mtorres,3.0.0.69,2026-10-15,Shop floor VLAN
+haas-vf2,192.168.2.10,00:1A:4B:88:01:10,CNC,Haas VF-2,V2-1847201,Shop Floor Bay 1,khendricks,Haas NGC Control,N/A,3-axis vertical mill - Ti/Inconel
+mazak-qtn200,192.168.2.11,00:1A:4B:88:01:11,CNC,Mazak QTN-200,QTN-2026-0442,Shop Floor Bay 2,khendricks,Mazatrol SmoothC,N/A,CNC turning center
+haas-st20,192.168.2.12,00:1A:4B:88:01:12,CNC,Haas ST-20,ST-2024-8847,Shop Floor Bay 3,khendricks,Haas NGC Control,N/A,CNC lathe - production turning
+zeiss-cmm,192.168.1.52,00:50:56:CC:22:D1,CMM,Zeiss Contura G2,CMM-2022-4401,Quality Lab,jliu,Calypso 2024,N/A,Coordinate measuring machine
+ap-office,192.168.1.3,B4:A9:FC:7E:44:02,WAP,SonicWave 231c,0017C4E847B3,Ceiling - Main Office,mtorres,11.0.0.3,2026-11-22,Office Wi-Fi AP
+ups-server-room,N/A,N/A,UPS,APC Smart-UPS 3000,AS2847X1234,Server Room,mtorres,N/A,N/A,Battery backup - all servers
+
+=== FILE: /mnt/cui-share/Internal/NIST-800-171-Assessment-2026-Q3.csv ===
+Control Family,Control ID,Control Name,Status,Assessment Date,Assessor,Finding,POA&M Status,POA&M Due Date,Notes
+Access Control,AC-2,Account Management,Implemented,2026-09-15,D. Vasquez,Compliant,,,"AD group policy enforces account lockout after 3 attempts"
+Access Control,AC-3,Access Enforcement,Implemented,2026-09-15,D. Vasquez,Compliant,,,"NTFS permissions and CUI share ACLs reviewed quarterly"
+Access Control,AC-17,Remote Access,Partially Implemented,2026-09-15,D. Vasquez,Finding - split tunneling config incomplete,Open,2027-01-31,"VPN split tunneling not fully disabled on SonicWall. Workaround: GPO restricts internet access when VPN connected. Full fix requires SonicWall firmware update to 7.1.x"
+Awareness and Training,AT-2,Security Awareness Training,Implemented,2026-09-18,D. Vasquez,Compliant,,,"Annual CUI/ITAR training completed via KnowBe4. All staff current except T. Reeves (due 2027-01-15)"
+Audit and Accountability,AU-2,Event Logging,Implemented,2026-09-18,M. Torres,Compliant,,,"Windows Event Log forwarding to CrowdStrike. Linux rsyslog to central syslog."
+Configuration Management,CM-6,Configuration Settings,Partially Implemented,2026-09-20,M. Torres,Finding - CNC machines not covered by STIG baseline,Open,2027-03-31,"Shop floor CNC controllers run proprietary OS. Compensating control: network segmentation via VLAN. POA&M accepted by DCSA assessor."
+Identification and Authentication,IA-2,Identification and Authentication,Implemented,2026-09-20,M. Torres,Compliant,,,"AD-integrated auth for all IT systems. MFA via Microsoft Authenticator for M365 and VPN."
+Incident Response,IR-2,Incident Response Testing,Implemented,2026-09-22,D. Vasquez,Compliant,,,"Tabletop exercise conducted 2026-08-15. After-action report filed."
+Physical Protection,PE-2,Physical Access Authorizations,Implemented,2026-09-22,D. Vasquez,Compliant,,,"Visitor log maintained. Badge access to server room. Shop floor restricted."
+System and Communications Protection,SC-28,Protection of Information at Rest,Partially Implemented,2026-09-25,M. Torres,Finding - FDE not on all endpoints,Open,2027-02-28,"BitLocker deployed on all laptops and servers. cam-ws-01 and cmm-pc pending due to performance impact on CAM/CMM software. Vendor testing in progress."
+
+=== FILE: /mnt/cui-share/Internal/calibration-schedule-2026.csv ===
+Equipment,Model,Serial,Location,Last Calibration,Next Due,Status,Calibration Provider,Certificate Number
+Zeiss Contura G2 CMM,Contura G2 RDS,CMM-2022-4401,Quality Lab,2026-09-15,2027-03-15,Current,Zeiss Industrial Quality Solutions,ZIQ-2026-44017
+Mitutoyo Digital Caliper 6in,CD-6 ASX,MIT-2020-8847,Quality Lab,2026-10-01,2027-04-01,Current,Huntsville Metrology Services,HMS-2026-10044
+Mitutoyo Digital Caliper 12in,CD-12 ASX,MIT-2021-9201,Quality Lab,2026-10-01,2027-04-01,Current,Huntsville Metrology Services,HMS-2026-10045
+Mitutoyo Digital Micrometer Set,MDH-25MB,MIT-2019-6633,Quality Lab,2026-10-01,2027-04-01,Current,Huntsville Metrology Services,HMS-2026-10046
+Starrett Height Gage 24in,254EMZ-24,SHG-2023-1102,Quality Lab,2026-07-15,2027-01-15,Due,Huntsville Metrology Services,HMS-2026-07022
+Surface Plate 24x36 Grade A,DoAll,SP-2018-4401,Quality Lab,2026-06-01,2026-12-01,Overdue,Huntsville Metrology Services,HMS-2026-06011
+Haas VF-2 Spindle Probe,Renishaw OMP40-2,RP-2024-2201,Shop Floor Bay 1,2026-11-01,2027-05-01,Current,Renishaw Inc,REN-2026-22014
+Hardness Tester,Wilson VH3100,HT-2022-5501,Quality Lab,2026-08-15,2027-02-15,Current,Buehler-Wilson,BW-2026-55018

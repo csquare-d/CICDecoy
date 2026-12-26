@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: paygrid-api
+  namespace: paygrid-prod
+  labels:
+    app: paygrid-api
+    environment: production
+spec:
+  type: ClusterIP
+  selector:
+    app: paygrid-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP

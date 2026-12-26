@@ -364,7 +364,7 @@ class TestDecoyConfig:
     def test_default_field_values(self):
         config = DecoyConfig()
         assert config.name == "ssh-decoy"
-        assert config.hostname == "localhost"
+        assert config.hostname == "dev-ws-03"
         assert config.tier == 2
         assert config.port == 2222
         assert config.auth_mode == "selective"

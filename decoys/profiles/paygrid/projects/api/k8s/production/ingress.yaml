@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: paygrid-api
+  namespace: paygrid-prod
+  labels:
+    app: paygrid-api
+    environment: production
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-west-2:491847283716:certificate/a3f7b2c1-d4e5-6f78-9a0b-c1d2e3f4a5b6
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "5"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:us-west-2:491847283716:regional/webacl/paygrid-api-waf/e1f2a3b4-c5d6-7890-abcd-ef1234567890
+    alb.ingress.kubernetes.io/group.name: paygrid-public
+    alb.ingress.kubernetes.io/tags: Environment=production,Team=platform,Service=paygrid-api
+spec:
+  rules:
+    - host: api.paygrid.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: paygrid-api
+                port:
+                  number: 80

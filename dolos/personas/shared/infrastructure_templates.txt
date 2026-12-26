@@ -1,0 +1,588 @@
+=== FILE: /etc/os-release ===
+PRETTY_NAME="{{os_pretty_name}}"
+NAME="{{os_name}}"
+VERSION_ID="{{os_version_id}}"
+VERSION="{{os_version_string}}"
+VERSION_CODENAME={{os_version_codename}}
+ID={{os_id}}
+ID_LIKE={{os_id_like}}
+HOME_URL="{{os_home_url}}"
+SUPPORT_URL="{{os_support_url}}"
+BUG_REPORT_URL="{{os_bug_report_url}}"
+
+=== FILE: /proc/cpuinfo ===
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+model name	: {{cpu_model}}
+stepping	: 1
+microcode	: 0xb000040
+cpu MHz		: 2300.000
+cache size	: 46080 KB
+physical id	: 0
+siblings	: 2
+core id		: 0
+cpu cores	: 2
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 13
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm cpuid_fault invpcid_single pti fsgsbase bmi1 avx2 smep bmi2 erms invpcid xsaveopt
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs taa itlb_multihit mmio_stale_data retbleed
+bogomips	: 4600.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 46 bits physical, 48 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+model name	: {{cpu_model}}
+stepping	: 1
+microcode	: 0xb000040
+cpu MHz		: 2300.000
+cache size	: 46080 KB
+physical id	: 0
+siblings	: 2
+core id		: 1
+cpu cores	: 2
+apicid		: 1
+initial apicid	: 1
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 13
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm cpuid_fault invpcid_single pti fsgsbase bmi1 avx2 smep bmi2 erms invpcid xsaveopt
+bugs		: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs taa itlb_multihit mmio_stale_data retbleed
+bogomips	: 4600.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 46 bits physical, 48 bits virtual
+power management:
+
+=== FILE: /proc/meminfo ===
+MemTotal:       {{total_memory_kb}} kB
+MemFree:        {{mem_free_kb}} kB
+MemAvailable:   {{mem_available_kb}} kB
+Buffers:        {{mem_buffers_kb}} kB
+Cached:         {{mem_cached_kb}} kB
+SwapCached:            0 kB
+Active:         {{mem_active_kb}} kB
+Inactive:       {{mem_inactive_kb}} kB
+Active(anon):   {{mem_active_anon_kb}} kB
+Inactive(anon):     3284 kB
+Active(file):   {{mem_active_file_kb}} kB
+Inactive(file): {{mem_inactive_file_kb}} kB
+Unevictable:        6144 kB
+Mlocked:            6144 kB
+SwapTotal:       2097148 kB
+SwapFree:        2097148 kB
+Dirty:               128 kB
+Writeback:             0 kB
+AnonPages:      {{mem_anonpages_kb}} kB
+Mapped:            98432 kB
+Shmem:              5120 kB
+KReclaimable:   {{mem_kreclaimable_kb}} kB
+Slab:           {{mem_slab_kb}} kB
+SReclaimable:   {{mem_kreclaimable_kb}} kB
+SUnreclaim:        32768 kB
+KernelStack:        4096 kB
+PageTables:         8192 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:    {{mem_commitlimit_kb}} kB
+Committed_AS:   {{mem_committed_as_kb}} kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       28672 kB
+VmallocChunk:          0 kB
+Percpu:             1024 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      131072 kB
+DirectMap2M:     4063232 kB
+DirectMap1G:     2097152 kB
+
+=== FILE: /proc/version ===
+Linux version {{kernel_version}} (mockbuild@{{os_id}}-build.{{domain}}) (gcc (GCC) 11.4.1 20231218 (Red Hat 11.4.1-3), GNU ld version 2.35.2-43.el9) #1 SMP PREEMPT_DYNAMIC {{kernel_build_date}}
+
+=== FILE: /proc/uptime ===
+{{uptime_seconds}}.72 {{idle_seconds}}.38
+
+=== FILE: /proc/loadavg ===
+0.08 0.05 0.02 1/142 28431
+
+=== FILE: /proc/self/status ===
+Name:	bash
+Umask:	0022
+State:	S (sleeping)
+Tgid:	28417
+Ngid:	0
+Pid:	28417
+PPid:	28416
+TracerPid:	0
+Uid:	{{primary_user_uid}}	{{primary_user_uid}}	{{primary_user_uid}}	{{primary_user_uid}}
+Gid:	{{primary_user_gid}}	{{primary_user_gid}}	{{primary_user_gid}}	{{primary_user_gid}}
+FDSize:	256
+Groups:	{{primary_user_gid}} 27 999 1000
+NStgid:	28417
+NSpid:	28417
+NSpgid:	28417
+NSsid:	28417
+VmPeak:	   12284 kB
+VmSize:	   12152 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	    7824 kB
+VmRSS:	    7824 kB
+RssAnon:	    3200 kB
+RssFile:	    4624 kB
+RssShmem:	       0 kB
+VmData:	    3680 kB
+VmStk:	     132 kB
+VmExe:	    1204 kB
+VmLib:	    3252 kB
+VmPTE:	      72 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+Threads:	1
+SigQ:	0/15425
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000010000
+SigIgn:	0000000000384004
+SigCgt:	000000004b813efb
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	3
+Cpus_allowed_list:	0-1
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	482
+nonvoluntary_ctxt_switches:	37
+
+=== FILE: /proc/net/tcp ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 18247 1 0000000000000000 100 0 0 10 0
+   1: 00000000:2384 00000000:0000 0A 00000000:00000000 00:00000000 00000000 65534        0 19832 1 0000000000000000 100 0 0 10 0
+   2: 0100007F:0277 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 20156 1 0000000000000000 100 0 0 10 0
+   3: {{local_ip_hex}}:0016 {{remote_ip_hex}}:{{remote_port_hex}} 01 00000000:00000000 02:000AD2E0 00000000 {{primary_user_uid}}        0 48291 2 0000000000000000 20 4 30 10 -1
+   4: 0100007F:2616 0100007F:9C40 01 00000000:00000000 00:00000000 00000000 65534        0 31204 1 0000000000000000 20 4 28 10 -1
+
+=== FILE: cmd://df -h ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/xvda1      {{disk_total_gb}}G   {{disk_used_gb}}G   {{disk_avail_gb}}G  {{disk_used_percent}}% /
+tmpfs           {{tmpfs_size}}   0  {{tmpfs_size}}   0% /dev/shm
+tmpfs           {{tmpfs_half}}  {{tmpfs_run_used}}  {{tmpfs_half}}   1% /run
+tmpfs           {{tmpfs_size}}  {{tmpfs_tmp_used}}  {{tmpfs_size}}   1% /tmp
+/dev/xvda15     105M  6.1M   99M   6% /boot/efi
+
+=== FILE: cmd://mount ===
+sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)
+proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)
+udev on /dev type devtmpfs (rw,nosuid,relatime,size={{udev_size_kb}}k,nr_inodes=512512,mode=755)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000)
+tmpfs on /run type tmpfs (rw,nosuid,nodev,noexec,relatime,size={{tmpfs_run_kb}}k,mode=755)
+/dev/xvda1 on / type ext4 (rw,relatime,discard)
+securityfs on /sys/kernel/security type securityfs (rw,nosuid,nodev,noexec,relatime)
+tmpfs on /dev/shm type tmpfs (rw,nosuid,nodev)
+tmpfs on /run/lock type tmpfs (rw,nosuid,nodev,noexec,relatime,size=5120k)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noexec,relatime,size=524288k)
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime)
+pstore on /sys/fs/pstore type pstore (rw,nosuid,nodev,noexec,relatime)
+bpf on /sys/fs/bpf type bpf (rw,nosuid,nodev,noexec,relatime,mode=700)
+systemd-1 on /proc/sys/fs/binfmt_misc type autofs (rw,relatime,fd=29,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=16572)
+hugetlbfs on /dev/hugepages type hugetlbfs (rw,relatime,pagesize=2M)
+mqueue on /dev/mqueue type mqueue (rw,nosuid,nodev,noexec,relatime)
+debugfs on /sys/kernel/debug type debugfs (rw,nosuid,nodev,noexec,relatime)
+tracefs on /sys/kernel/tracing type tracefs (rw,nosuid,nodev,noexec,relatime)
+fusectl on /sys/fs/fuse/connections type fusectl (rw,nosuid,nodev,noexec,relatime)
+configfs on /sys/kernel/config type configfs (rw,nosuid,nodev,noexec,relatime)
+/dev/xvda15 on /boot/efi type vfat (rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro)
+tmpfs on /run/user/{{primary_user_uid}} type tmpfs (rw,nosuid,nodev,relatime,size={{tmpfs_user_kb}}k,nr_inodes=512512,mode=700,uid={{primary_user_uid}},gid={{primary_user_gid}})
+
+=== FILE: cmd://lsblk ===
+NAME     MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+xvda     202:0    0  {{disk_total_gb}}G  0 disk
+|-xvda1  202:1    0  {{disk_root_gb}}G  0 part /
+|-xvda14 202:14   0    4M  0 part
+`-xvda15 202:15   0  106M  0 part /boot/efi
+
+=== FILE: cmd://ps aux ===
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.3 168452 13284 ?        Ss   {{boot_month_day}}   0:08 /sbin/init
+root           2  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:00 [kthreadd]
+root           3  0.0  0.0      0     0 ?        I<   {{boot_month_day}}   0:00 [rcu_gp]
+root           4  0.0  0.0      0     0 ?        I<   {{boot_month_day}}   0:00 [rcu_par_gp]
+root           5  0.0  0.0      0     0 ?        I<   {{boot_month_day}}   0:00 [slub_flushwq]
+root           6  0.0  0.0      0     0 ?        I<   {{boot_month_day}}   0:00 [netns]
+root          11  0.0  0.0      0     0 ?        I    {{boot_month_day}}   0:35 [rcu_sched]
+root          12  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:01 [migration/0]
+root          13  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:00 [cpuhp/0]
+root          14  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:00 [cpuhp/1]
+root          15  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:01 [migration/1]
+root          21  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:00 [kdevtmpfs]
+root          22  0.0  0.0      0     0 ?        I<   {{boot_month_day}}   0:00 [inet_frag_wq]
+root          76  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:00 [kauditd]
+root         102  0.0  0.0      0     0 ?        S    {{boot_month_day}}   0:04 [jbd2/xvda1-8]
+root         153  0.0  0.4  47704 16896 ?        Ss   {{boot_month_day}}   0:12 /lib/systemd/systemd-journald
+root         178  0.0  0.1  25056  5120 ?        Ss   {{boot_month_day}}   0:03 /lib/systemd/systemd-udevd
+systemd+     264  0.0  0.1  16116  7168 ?        Ss   {{boot_month_day}}   0:04 /lib/systemd/systemd-networkd
+systemd+     266  0.0  0.1  25924 12544 ?        Ss   {{boot_month_day}}   0:02 /lib/systemd/systemd-resolved
+root         312  0.0  0.1  10452  5632 ?        Ss   {{boot_month_day}}   0:00 /usr/sbin/cron -f -P
+message+     314  0.0  0.1   9064  5376 ?        Ss   {{boot_month_day}}   0:03 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+root         317  0.0  0.1  31608  7424 ?        Ss   {{boot_month_day}}   0:00 /usr/sbin/rsyslogd -n -iNONE
+root         319  0.0  0.1   4476  3328 ?        Ss   {{boot_month_day}}   0:00 /usr/sbin/atd -f
+root         320  0.0  0.3  16856 14080 ?        Ss   {{boot_month_day}}   0:00 /lib/systemd/systemd-logind
+root         324  0.0  0.1  12832  7680 ?        Ss   {{boot_month_day}}   0:00 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+root         326  0.0  0.1 101420  5888 ?        Ssl  {{boot_month_day}}   0:00 /usr/lib/polkit-1/polkitd --no-debug
+nobody       338  0.0  0.1  13624  5120 ?        Ss   {{boot_month_day}}   0:48 /usr/local/bin/node_exporter --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($|/) --web.listen-address=:9100
+root         340  0.0  0.0   6544  2560 ?        Ss   {{boot_month_day}}   0:00 /usr/sbin/agetty -o -p -- \u --noclear tty1 linux
+root         347  0.0  0.1  13060  6400 ?        Ss   {{boot_month_day}}   1:14 /usr/bin/python3 /usr/bin/unattended-upgrades --wait-for-signal
+root         352  0.0  0.1  16124  5888 ?        Ss   {{boot_month_day}}   0:03 /usr/sbin/chronyd -F 2
+root         353  0.0  0.0   8128  2176 ?        S    {{boot_month_day}}   0:00 /usr/sbin/chronyd -F 2
+root        1824  0.0  0.1   7236  4096 ?        S    {{uptime_recent_date}}   0:00 /usr/sbin/CRON -f -P
+root        1825  0.0  0.0   2892  1664 ?        Ss   {{uptime_recent_date}}   0:00 /bin/sh -c /usr/local/bin/health-check.sh > /dev/null 2>&1
+root       28208  0.0  0.2  16856  9216 ?        Ss   {{login_time}}   0:00 sshd: {{primary_user}} [priv]
+{{primary_user}} 28415  0.0  0.1  17052  7168 ?        S    {{login_time}}   0:00 sshd: {{primary_user}}@pts/0
+{{primary_user}} 28416  0.0  0.1 168452  5632 ?        Ss   {{login_time}}   0:00 /lib/systemd/systemd --user
+{{primary_user}} 28417  0.0  0.1  12152  7824 pts/0    Ss   {{login_time}}   0:00 -bash
+{{primary_user}} 28491  0.0  0.0  10724  3456 pts/0    R+   {{current_time}}   0:00 ps aux
+
+=== FILE: cmd://w ===
+ {{current_time_hms}} up {{uptime_days}} days, {{uptime_hours}}:{{uptime_minutes}},  1 user,  load average: 0.08, 0.05, 0.02
+USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT
+{{primary_user}} pts/0    {{login_source_ip}}  {{login_time_short}}    1.00s  0.04s  0.00s w
+
+=== FILE: cmd://last -20 ===
+{{primary_user}} pts/0        {{login_source_ip}}  {{login_date_full}}   still logged in
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_1_date}}  - {{last_login_1_end}}  ({{last_login_1_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_2_date}}  - {{last_login_2_end}}  ({{last_login_2_duration}})
+{{secondary_user}} pts/1        {{secondary_login_ip}}  {{last_login_3_date}}  - {{last_login_3_end}}  ({{last_login_3_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_4_date}}  - {{last_login_4_end}}  ({{last_login_4_duration}})
+{{secondary_user}} pts/0        {{secondary_login_ip}}  {{last_login_5_date}}  - {{last_login_5_end}}  ({{last_login_5_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_6_date}}  - {{last_login_6_end}}  ({{last_login_6_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_7_date}}  - {{last_login_7_end}}  ({{last_login_7_duration}})
+{{secondary_user}} pts/1        {{secondary_login_ip}}  {{last_login_8_date}}  - {{last_login_8_end}}  ({{last_login_8_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_9_date}}  - {{last_login_9_end}}  ({{last_login_9_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_10_date}} - {{last_login_10_end}} ({{last_login_10_duration}})
+{{secondary_user}} pts/0        {{secondary_login_ip}}  {{last_login_11_date}} - {{last_login_11_end}} ({{last_login_11_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_12_date}} - {{last_login_12_end}} ({{last_login_12_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_13_date}} - {{last_login_13_end}} ({{last_login_13_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_14_date}} - {{last_login_14_end}} ({{last_login_14_duration}})
+{{secondary_user}} pts/1        {{secondary_login_ip}}  {{last_login_15_date}} - {{last_login_15_end}} ({{last_login_15_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_16_date}} - {{last_login_16_end}} ({{last_login_16_duration}})
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_17_date}} - {{last_login_17_end}} ({{last_login_17_duration}})
+reboot   system boot  {{kernel_version}}    {{last_reboot_date}}       still running
+{{primary_user}} pts/0        {{login_source_ip}}  {{last_login_18_date}} - {{last_login_18_end}} ({{last_login_18_duration}})
+
+wtmp begins {{wtmp_begin_date}}
+
+=== FILE: cmd://uptime ===
+ {{current_time_hms}} up {{uptime_days}} days, {{uptime_hours}}:{{uptime_minutes}},  1 user,  load average: 0.08, 0.05, 0.02
+
+=== FILE: cmd://free -h ===
+               total        used        free      shared  buff/cache   available
+Mem:           {{total_memory_human}}      {{mem_used_human}}      {{mem_free_human}}      {{mem_shared_human}}      {{mem_buffcache_human}}      {{mem_available_human}}
+Swap:          2.0Gi          0B       2.0Gi
+
+=== FILE: cmd://ip addr ===
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host noprefixroute
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9001 qdisc fq_codel state UP group default qlen 1000
+    link/ether {{mac_address}} brd ff:ff:ff:ff:ff:ff
+    altname enp0s5
+    altname ens5
+    inet {{local_ip}}/{{subnet_mask_cidr}} metric 100 brd {{broadcast_ip}} scope global dynamic eth0
+       valid_lft {{dhcp_lease_remaining}}sec preferred_lft {{dhcp_lease_remaining}}sec
+    inet6 {{ipv6_address}}/64 scope link
+       valid_lft forever preferred_lft forever
+
+=== FILE: cmd://ss -tlnp ===
+State    Recv-Q   Send-Q     Local Address:Port     Peer Address:Port  Process
+LISTEN   0        128              0.0.0.0:22            0.0.0.0:*      users:(("sshd",pid=324,fd=3))
+LISTEN   0        4096                   *:9100                *:*      users:(("node_exporter",pid=338,fd=3))
+LISTEN   0        128            127.0.0.1:631           0.0.0.0:*      users:(("systemd-resolve",pid=266,fd=16))
+LISTEN   0        128                 [::]:22               [::]:*      users:(("sshd",pid=324,fd=4))
+
+=== FILE: cmd://ip route ===
+default via {{gateway_ip}} dev eth0 proto dhcp src {{local_ip}} metric 100
+{{subnet_network}}/{{subnet_mask_cidr}} dev eth0 proto kernel scope link src {{local_ip}} metric 100
+{{docker_network}} dev docker0 proto kernel scope link src {{docker_bridge_ip}} linkdown
+
+=== FILE: cmd://arp -a ===
+_gateway ({{gateway_ip}}) at {{gateway_mac}} [ether] on eth0
+{{neighbor_host_1}} ({{neighbor_ip_1}}) at {{neighbor_mac_1}} [ether] on eth0
+{{neighbor_host_2}} ({{neighbor_ip_2}}) at {{neighbor_mac_2}} [ether] on eth0
+? ({{neighbor_ip_3}}) at {{neighbor_mac_3}} [ether] on eth0
+
+=== FILE: cmd://package-count ===
+{{package_count}}
+
+=== FILE: /var/log/apt/history.log ===
+Start-Date: 2026-12-02  06:14:08
+Commandline: /usr/bin/unattended-upgrade
+Install: linux-headers-{{kernel_version_short}}:amd64 ({{kernel_version_short}}, automatic)
+Upgrade: linux-image-{{kernel_version_short}}:amd64 ({{kernel_prev_version}}, {{kernel_version_short}}), linux-headers-generic:amd64 ({{kernel_prev_version}}, {{kernel_version_short}}), linux-image-generic:amd64 ({{kernel_prev_version}}, {{kernel_version_short}})
+End-Date: 2026-12-02  06:14:42
+
+Start-Date: 2026-12-02  06:14:43
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: linux-libc-dev:amd64 ({{kernel_prev_version}}, {{kernel_version_short}})
+End-Date: 2026-12-02  06:14:45
+
+Start-Date: 2026-12-05  06:22:11
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libssl3:amd64 (3.0.13-0ubuntu3.3, 3.0.13-0ubuntu3.4), openssl:amd64 (3.0.13-0ubuntu3.3, 3.0.13-0ubuntu3.4)
+End-Date: 2026-12-05  06:22:14
+
+Start-Date: 2026-12-05  06:22:15
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libnghttp2-14:amd64 (1.59.0-1ubuntu0.1, 1.59.0-1ubuntu0.2)
+End-Date: 2026-12-05  06:22:16
+
+Start-Date: 2026-12-09  06:17:33
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libc6:amd64 (2.39-0ubuntu8.3, 2.39-0ubuntu8.4), libc-bin:amd64 (2.39-0ubuntu8.3, 2.39-0ubuntu8.4), locales:amd64 (2.39-0ubuntu8.3, 2.39-0ubuntu8.4)
+End-Date: 2026-12-09  06:17:48
+
+Start-Date: 2026-12-12  06:25:04
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: curl:amd64 (8.5.0-2ubuntu10.5, 8.5.0-2ubuntu10.6), libcurl4:amd64 (8.5.0-2ubuntu10.5, 8.5.0-2ubuntu10.6), libcurl3-gnutls:amd64 (8.5.0-2ubuntu10.5, 8.5.0-2ubuntu10.6)
+End-Date: 2026-12-12  06:25:07
+
+Start-Date: 2026-12-12  09:41:22
+Commandline: apt install -y jq
+Install: libjq1:amd64 (1.7.1-3build1, automatic), libonig5:amd64 (6.9.9-1build1, automatic), jq:amd64 (1.7.1-3build1)
+End-Date: 2026-12-12  09:41:24
+
+Start-Date: 2026-12-15  06:18:51
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: apparmor:amd64 (4.0.1-0ubuntu0.24.04.3, 4.0.1-0ubuntu0.24.04.4), libapparmor1:amd64 (4.0.1-0ubuntu0.24.04.3, 4.0.1-0ubuntu0.24.04.4)
+End-Date: 2026-12-15  06:18:55
+
+Start-Date: 2026-12-16  14:08:17
+Commandline: apt install -y htop
+Install: htop:amd64 (3.3.0-4build1)
+End-Date: 2026-12-16  14:08:19
+
+Start-Date: 2026-12-18  06:21:33
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: systemd:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), libsystemd0:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), libudev1:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), systemd-sysv:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), udev:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), libpam-systemd:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), systemd-resolved:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5), systemd-timesyncd:amd64 (255.4-1ubuntu8.4, 255.4-1ubuntu8.5)
+End-Date: 2026-12-18  06:21:48
+
+=== FILE: cmd://systemctl list-units --type=service --state=running ===
+  UNIT                               LOAD   ACTIVE SUB     DESCRIPTION
+  atd.service                        loaded active running Deferred execution scheduler
+  chrony.service                     loaded active running chrony, an NTP client/server
+  cron.service                       loaded active running Regular background program processing daemon
+  dbus.service                       loaded active running D-Bus System Message Bus
+  getty@tty1.service                 loaded active running Getty on tty1
+  networkd-dispatcher.service        loaded active running Dispatcher daemon for systemd-networkd
+  node-exporter.service              loaded active running Prometheus Node Exporter
+  polkit.service                     loaded active running Authorization Manager
+  rsyslog.service                    loaded active running System Logging Service
+  ssh.service                        loaded active running OpenBSD Secure Shell server
+  systemd-journald.service           loaded active running Journal Service
+  systemd-logind.service             loaded active running User Login Management
+  systemd-networkd.service           loaded active running Network Configuration
+  systemd-resolved.service           loaded active running Network Name Resolution
+  systemd-udevd.service              loaded active running Rule-based Manager for Device Events and Files
+  unattended-upgrades.service        loaded active running Unattended Upgrades Shutdown
+  user@{{primary_user_uid}}.service  loaded active running User Manager for UID {{primary_user_uid}}
+
+LOAD   = Reflects whether the unit definition was properly loaded.
+ACTIVE = The high-level unit activation state, i.e. generalization of SUB.
+SUB    = The low-level unit activation state, values depend on unit type.
+17 loaded units listed.
+
+=== FILE: cmd://systemctl status sshd ===
+* ssh.service - OpenBSD Secure Shell server
+     Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)
+     Active: active (running) since {{boot_date_full}}; {{uptime_days}} days ago
+       Docs: man:sshd(8)
+             man:sshd_config(5)
+    Process: 322 ExecStartPre=/usr/sbin/sshd -t (code=exited, status=0/SUCCESS)
+   Main PID: 324 (sshd)
+      Tasks: 1 (limit: 4557)
+     Memory: 5.8M
+        CPU: 1.248s
+     CGroup: /system.slice/ssh.service
+             `-324 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+
+{{boot_date_full}} {{hostname}} systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+{{boot_date_full}} {{hostname}} sshd[322]: Server listening on 0.0.0.0 port 22.
+{{boot_date_full}} {{hostname}} sshd[322]: Server listening on :: port 22.
+{{boot_date_full}} {{hostname}} systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+
+=== FILE: /etc/systemd/system/node-exporter.service ===
+[Unit]
+Description=Prometheus Node Exporter
+Documentation=https://prometheus.io/docs/guides/node-exporter/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+ExecStart=/usr/local/bin/node_exporter \
+    --collector.filesystem.mount-points-exclude="^/(sys|proc|dev|host|etc)($$|/)" \
+    --collector.netclass.ignored-devices="^(veth.*|cali.*|docker.*)$$" \
+    --web.listen-address=:9100
+SyslogIdentifier=node_exporter
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+=== FILE: /etc/ssh/sshd_config ===
+# {{hostname}} SSH configuration
+# Managed by Ansible - last applied {{sshd_config_date}}
+
+Port 22
+AddressFamily inet
+ListenAddress 0.0.0.0
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+LoginGraceTime 30
+PermitRootLogin no
+StrictModes yes
+MaxAuthTries 3
+MaxSessions 5
+
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+
+PasswordAuthentication no
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+
+AllowGroups {{ssh_allow_group}}
+
+X11Forwarding no
+PrintMotd no
+PrintLastLog yes
+TCPKeepAlive yes
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+AcceptEnv LANG LC_*
+
+Subsystem sftp /usr/lib/openssh/sftp-server
+
+Banner /etc/ssh/banner
+
+Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384
+
+=== FILE: /etc/ssh/ssh_host_ed25519_key.pub ===
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG{{host_key_random_44chars}} root@{{hostname}}
+
+=== FILE: /etc/ssh/banner ===
+***************************************************************************
+*                                                                         *
+*  WARNING: Unauthorized access to this system is prohibited.             *
+*  All connections are monitored and recorded. By accessing this          *
+*  system, you consent to monitoring. Disconnect immediately if           *
+*  you are not an authorized user.                                        *
+*                                                                         *
+*  {{banner_legal_entity}}                                                *
+*                                                                         *
+***************************************************************************
+
+=== FILE: /etc/environment ===
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
+LANG="en_US.UTF-8"
+LC_ALL="en_US.UTF-8"
+
+=== FILE: /etc/security/limits.conf ===
+# /etc/security/limits.conf
+#
+# Each line describes a limit for a user in the form:
+#
+# <domain>        <type>  <item>  <value>
+#
+#Where:
+#<domain> can be:
+#        - a user name
+#        - a group name, with @group syntax
+#        - the wildcard *, for default entry
+#        - the wildcard %, can be also used with %group syntax,
+#                 for maxlogin limit
+#
+#<type> can have the two values:
+#        - "soft" for enforcing soft limits
+#        - "hard" for enforcing hard limits
+#
+#<item> can be one of the following:
+#        - core - limits the core file size (KB)
+#        - data - max data size (KB)
+#        - fsize - maximum filesize (KB)
+#        - memlock - max locked-in-memory address space (KB)
+#        - nofile - max number of open file descriptors
+#        - rss - max resident set size (KB)
+#        - stack - max stack size (KB)
+#        - cpu - max CPU time (MIN)
+#        - nproc - max number of processes
+#        - as - address space limit (KB)
+#        - maxlogins - max number of logins for this user
+#        - maxsyslogins - max number of logins on the system
+#        - priority - the priority to run user process with
+#        - locks - max number of file locks the user can hold
+#        - sigpending - max number of pending signals
+#        - msgqueue - max memory used by POSIX message queues (bytes)
+#        - nice - max nice priority allowed to raise to values: [-20, 19]
+#        - rtprio - max realtime priority
+#
+#<domain>      <type>  <item>         <value>
+#
+
+*               soft    nofile          65536
+*               hard    nofile          65536
+{{primary_user}}    soft    nofile          65536
+{{primary_user}}    hard    nofile          65536
+{{primary_user}}    soft    nproc           4096
+{{primary_user}}    hard    nproc           8192
+root            soft    nofile          65536
+root            hard    nofile          65536
+
+# End of file

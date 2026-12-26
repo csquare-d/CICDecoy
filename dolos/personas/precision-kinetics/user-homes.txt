@@ -1,0 +1,252 @@
+=== FILE: /home/treeves/.bash_history ===
+ls
+cd /mnt/cui-share/
+ls
+ls -la
+cd ITAR_Export_Controlled/
+ls
+cd Raytheon/
+ls
+cd FA8650-25-C-1847/
+ls -l
+ls Drawings/
+ls -lh Drawings/
+cd ..
+ls Contracts/
+cat Contracts/delivery-schedule-2026-Q4.txt
+df -h
+pwd
+cd
+ls
+uptime
+ssh fileserver
+ls /mnt/cui-share/ITAR_Export_Controlled/L3Harris/
+ls /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/
+cat /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Contracts/PO-2026-0847.pdf
+ls -lh /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Drawings/
+df -h
+date
+whoiami
+whoami
+ssh fileserver.precisionkinetics.local
+ls
+cd /mnt/cui-share/Internal/
+ls
+cat asset-inventory.csv
+ls -la
+cd
+ls /mnt/backups/
+du -sh /mnt/backups/*
+uptime
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/FAI-GBU39-Housing-Rev-C.pdf
+evince /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/FAI-GBU39-Housing-Rev-C.pdf
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Contracts/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Contracts/delivery-schedule-2026-Q4.txt
+df -h
+date
+exit
+
+=== FILE: /home/treeves/.ssh/config ===
+Host fileserver
+    HostName fileserver.precisionkinetics.local
+    User treeves
+    IdentityFile ~/.ssh/id_ed25519
+
+Host vpn
+    HostName 65.189.42.17
+    User treeves
+    IdentityFile ~/.ssh/id_ed25519
+    Port 22
+
+=== FILE: /home/dvasquez/.bash_history ===
+ls /mnt/cui-share/
+cd /mnt/cui-share/ITAR_Export_Controlled/
+ls
+ls -la Raytheon/
+ls Raytheon/FA8650-25-C-1847/
+ls Raytheon/FA8650-25-C-1847/Contracts/
+cat Raytheon/FA8650-25-C-1847/Contracts/DD-254-FA8650-25-C-1847.pdf
+ls Raytheon/FA8650-25-C-1847/Quality/
+ls -lh L3Harris/W31P4Q-26-C-0093/
+cd /mnt/cui-share/Internal/
+ls
+cat NIST-800-171-Assessment-2026-Q3.csv
+vi NIST-800-171-Assessment-2026-Q3.csv
+cat asset-inventory.csv
+cd
+cd compliance/
+ls
+cat visitor-log-2026-12.csv
+vi visitor-log-2026-12.csv
+cat training-tracker.csv
+ls -la
+ssh fileserver.precisionkinetics.local
+ssh erp.precisionkinetics.local
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Contracts/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Contracts/DD-254-FA8650-25-C-1847.pdf
+sudo cat /var/log/secure
+sudo cat /var/log/secure | grep Failed
+sudo cat /var/log/secure | grep -i fail
+wc -l /var/log/secure
+ls /mnt/cui-share/Internal/
+cat /mnt/cui-share/Internal/NIST-800-171-Assessment-2026-Q3.csv
+grep "Open" /mnt/cui-share/Internal/NIST-800-171-Assessment-2026-Q3.csv
+cd /mnt/cui-share/ITAR_Export_Controlled/
+find . -name "*.pdf" -newer /tmp/marker -print
+ls -lt Raytheon/FA8650-25-C-1847/Quality/
+ssh dc01.precisionkinetics.local
+ldapsearch -H ldap://dc01.precisionkinetics.local -b "OU=Users,DC=precisionkinetics,DC=local" "(objectClass=user)" sAMAccountName displayName memberOf
+cat ~/compliance/training-tracker.csv
+grep "Overdue" ~/compliance/training-tracker.csv
+curl -sk https://falcon.crowdstrike.com/login
+ls /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Contracts/
+cat /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Contracts/DD-254-W31P4Q-26-C-0093.pdf
+ls -la /mnt/cui-share/Internal/
+cat /mnt/cui-share/Internal/access-control-matrix.csv
+cd ~/compliance/
+ls
+cat visitor-log-2026-12.csv | wc -l
+ssh erp.precisionkinetics.local
+cd /mnt/cui-share/ITAR_Export_Controlled/
+ls -R Raytheon/FA8650-25-C-1847/Contracts/
+find . -name "DD-254*" -print
+uptime
+df -h
+who
+last -10
+sudo cat /etc/sssd/sssd.conf
+cat /mnt/cui-share/Internal/NIST-800-171-Assessment-2026-Q3.csv | grep -i "POA"
+date
+exit
+
+=== FILE: /home/dvasquez/.ssh/config ===
+Host fileserver
+    HostName fileserver.precisionkinetics.local
+    User dvasquez
+    IdentityFile ~/.ssh/id_ed25519
+
+Host erp
+    HostName erp.precisionkinetics.local
+    User dvasquez
+    IdentityFile ~/.ssh/id_ed25519
+
+Host dc01
+    HostName dc01.precisionkinetics.local
+    User dvasquez
+    IdentityFile ~/.ssh/id_ed25519
+    Port 22
+
+=== FILE: /home/khendricks/.bash_history ===
+ls
+cd programs/
+ls
+ls -lh
+cat GBU39-Housing-Op20-Finish.nc
+ping 192.168.2.10
+ping 192.168.2.11
+ping 192.168.2.12
+scp GBU39-Housing-Op20-Finish.nc shop-floor@192.168.2.10:/programs/
+scp GBU39-Housing-Op10-Rough.nc shop-floor@192.168.2.10:/programs/
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Drawings/
+cp /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Drawings/GBU39-Guidance-Housing-Rev-C.step ~/programs/
+ls -lh programs/
+cat programs/GMLRS-Fin-Bracket-Op10.nc
+ping 192.168.2.10
+ping -c 4 192.168.2.11
+scp programs/GMLRS-Fin-Bracket-Op10.nc shop-floor@192.168.2.11:/programs/
+scp programs/GMLRS-Fin-Bracket-Op20.nc shop-floor@192.168.2.11:/programs/
+ls /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Drawings/
+df -h
+ping -c 4 192.168.2.10
+cat programs/GBU39-Housing-Op20-Finish.nc | head -30
+ls -lt programs/
+cp /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/CAM/GBU39-Housing-MasterCAM-Rev-C.mcam ~/programs/
+scp programs/GBU39-Housing-Op30-Bore.nc shop-floor@192.168.2.10:/programs/
+ping 192.168.2.12
+scp programs/GMLRS-Bushing-Op10.nc shop-floor@192.168.2.12:/programs/
+uptime
+exit
+
+=== FILE: /home/jliu/.bash_history ===
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/FAI-GBU39-Housing-Rev-C.pdf
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/
+ls -lt /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/IR-2026-1847-0042.csv
+ssh cmm-pc
+scp cmm-pc:/c/CMM-Data/Export/IR-2026-1847-0043.csv /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Material-Certs/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Material-Certs/Ti6Al4V-Lot-2026-087-TMS.pdf
+ls /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Quality/
+cat /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Quality/FAI-GMLRS-Fin-Bracket-Rev-B.pdf
+ls /mnt/cui-share/Internal/
+cat /mnt/cui-share/Internal/calibration-schedule-2026.csv
+grep "Overdue\|Due" /mnt/cui-share/Internal/calibration-schedule-2026.csv
+scp cmm-pc:/c/CMM-Data/Export/IR-2026-0093-0018.csv /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Quality/Inspection-Reports/
+ls -lt /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Quality/Inspection-Reports/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/IR-2026-1847-0043.csv
+ls /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Material-Certs/
+cat /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Material-Certs/Inconel718-Lot-2026-091-SMC.pdf
+wc -l /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/*.csv
+ssh cmm-pc
+scp cmm-pc:/c/CMM-Data/Export/IR-2026-1847-0044.csv /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/
+grep "OUT OF TOLERANCE" /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/Inspection-Reports/IR-2026-1847-0044.csv
+df -h
+ls -lh /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Quality/
+cat /mnt/cui-share/Internal/calibration-schedule-2026.csv
+date
+exit
+
+=== FILE: /home/khendricks/programs/GBU39-Housing-Op20-Finish.nc ===
+%
+O2047 (GBU39 GUIDANCE HOUSING - OP20 FINISH)
+(PRECISION KINETICS LLC - FA8650-25-C-1847)
+(MATERIAL: Ti-6Al-4V GRADE 5)
+(MACHINE: HAAS VF-2)
+(PROGRAMMER: K. HENDRICKS)
+(DATE: 2026-11-18)
+(REV: C)
+(CUI//CTI - DISTRIBUTION STATEMENT D)
+N10 G20 (INCH MODE)
+N20 G90 G40 G80 (ABSOLUTE, CANCEL CUTTER COMP, CANCEL CANNED CYCLE)
+N30 T01 M06 (1/2 DIA CARBIDE END MILL - 4FL AlTiN COATED)
+N40 G54 (WORK OFFSET)
+N50 S1800 M03 (SPINDLE ON CW - Ti6Al4V FINISH RPM)
+N60 G43 H01 Z1.0 (TOOL LENGTH COMP)
+N70 M08 (COOLANT ON - HIGH PRESSURE 1000PSI)
+N80 G00 X0.0 Y0.0
+N90 G00 Z0.1 (RAPID TO CLEARANCE)
+(FINISH PASS - OD PROFILE)
+N100 G01 Z-0.050 F4.0 (PLUNGE - 0.0022 IPT)
+N110 G01 X2.3750 F6.5 (FEED - 0.0018 IPT FINISH)
+N120 G02 X2.3750 Y0.0 I0.0 J-1.1875 F6.5 (ARC FINISH OD)
+N130 G01 Z-0.100 F4.0
+N140 G01 X2.3750 F6.5
+N150 G02 X2.3750 Y0.0 I0.0 J-1.1875 F6.5
+N160 G01 Z-0.150 F4.0
+N170 G01 X2.3750 F6.5
+N180 G02 X2.3750 Y0.0 I0.0 J-1.1875 F6.5
+(FINISH BORE - ID)
+N190 G00 Z1.0
+N200 T02 M06 (3/8 DIA BORING BAR - AlTiN)
+N210 S2200 M03 (BORE FINISH RPM)
+N220 G43 H02 Z1.0
+N230 G00 X0.0 Y0.0
+N240 G00 Z0.1
+N250 G76 X0.7502 Z-0.750 I0.0 J0.0 F3.5 (FINE BORE CYCLE)
+N260 G76 X0.7502 Z-1.500 I0.0 J0.0 F3.5
+(FACE FINISH)
+N270 G00 Z1.0
+N280 T03 M06 (1.0 DIA FACE MILL - 5 INSERT)
+N290 S900 M03 (FACE FINISH RPM)
+N300 G43 H03 Z1.0
+N310 G00 X-1.5 Y0.0
+N320 G00 Z0.005
+N330 G01 X3.0 F8.0 (FACE FEED - 0.0018 IPT)
+N340 G00 Z1.0
+N350 M09 (COOLANT OFF)
+N360 G91 G28 Z0.0 (HOME Z)
+N370 G28 X0.0 Y0.0 (HOME XY)
+N380 M30 (END PROGRAM)
+%

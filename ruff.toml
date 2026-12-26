@@ -31,4 +31,11 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"tests/*" = ["S"]  # disable security warnings in test files
+"tests/*" = ["S", "E402"]
+"dolos/personas/*" = ["ALL"]
+"decoys/profiles/*" = ["ALL"]
+"dolos/name_pools.py" = ["E501"]
+"dolos/static_fallback.py" = ["E501"]
+"db-decoy/*" = ["E402"]
+"k8s-decoy/*" = ["E402"]
+"platform/operator/*" = ["E402"]

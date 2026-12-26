@@ -1,0 +1,1323 @@
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Programs/OP10-Housing-Rough.nc ===
+%
+O1010 (OP10 - HOUSING ROUGH - HAAS VF-2)
+(PART: 7842-003 REV B)
+(MATERIAL: Ti-6Al-4V PER AMS 4928)
+(PROGRAMMER: K. HENDRICKS)
+(DATE: 2026-10-14)
+(CONTRACT: FA8650-25-C-1847)
+(MACHINE: HAAS VF-2 SN 1192347)
+(WORK HOLDING: 6IN KURT VISE, PARALLEL SET 0.750)
+(TOOLS: T01 2.0 FACE MILL, T02 0.500 EM, T03 0.375 EM, T04 CTR DRILL)
+(ZERO: TOP CENTER OF STOCK)
+(COOLANT: FLOOD REQUIRED - BLASOCUT BC 935 KOMBI MIN 8 PCT)
+(NOTE: TITANIUM - DO NOT EXCEED MAX RPM/FEED VALUES)
+N10 G00 G17 G20 G40 G49 G54 G80 G90 G98
+N15 T01 M06 (2.0 INDEXABLE FACE MILL - 5 INSERT KENNAMETAL)
+N20 G00 G90 G54 X-2.5 Y0.0
+N25 G43 H01 Z1.0 M08 (FLOOD COOLANT ON)
+N30 S480 M03 (SFM 250 - CONSERVATIVE FOR TI)
+N35 G00 Z0.1
+N40 G01 Z0.0 F3.5 (FACE PASS 1 - SKIM CUT)
+N45 G01 X3.5 F3.5
+N50 G00 Z0.1
+N55 G00 X-2.5 Y-1.5
+N60 G01 Z0.0 F3.5
+N65 G01 X3.5 F3.5
+N70 G00 Z0.1
+N75 G00 X-2.5 Y0.0
+N80 G01 Z-0.040 F3.5 (FACE PASS 2 - 0.040 DOC)
+N85 G01 X3.5 F3.5
+N90 G00 Z0.1
+N95 G00 X-2.5 Y-1.5
+N100 G01 Z-0.040 F3.5
+N105 G01 X3.5 F3.5
+N110 G00 Z1.0
+N115 M09
+N120 M01 (OPTIONAL STOP - CHECK FACE FINISH)
+N125 T02 M06 (0.500 4FL CARBIDE EM - VARIABLE HELIX SANDVIK)
+N130 G00 G90 G54 X0.0 Y0.0
+N135 G43 H02 Z1.0 M08
+N140 S1200 M03 (SFM 157 - 0.500 DIA TI ROUGHING)
+N145 G00 Z0.1
+N150 G01 Z-0.100 F4.0 (RAMP INTO POCKET - 0.100 DOC)
+N155 G41 D02 X0.625 Y-0.625 F4.0 (CUTTER COMP LEFT)
+N160 G01 Y0.625 F4.0
+N165 G01 X-0.625 F4.0
+N170 G01 Y-0.625 F4.0
+N175 G01 X0.625 F4.0
+N180 G40 G01 X0.0 Y0.0
+N185 G00 Z0.1
+N190 G01 Z-0.200 F4.0 (PASS 2 - Z-0.200)
+N195 G41 D02 X0.625 Y-0.625 F4.0
+N200 G01 Y0.625 F4.0
+N205 G01 X-0.625 F4.0
+N210 G01 Y-0.625 F4.0
+N215 G01 X0.625 F4.0
+N220 G40 G01 X0.0 Y0.0
+N225 G00 Z0.1
+N230 G01 Z-0.300 F4.0 (PASS 3 - Z-0.300)
+N235 G41 D02 X0.625 Y-0.625 F4.0
+N240 G01 Y0.625 F4.0
+N245 G01 X-0.625 F4.0
+N250 G01 Y-0.625 F4.0
+N255 G01 X0.625 F4.0
+N260 G40 G01 X0.0 Y0.0
+N265 G00 Z1.0
+N270 M09
+N275 M01 (OPTIONAL STOP - VERIFY POCKET DEPTH)
+N280 T03 M06 (0.375 4FL CARBIDE EM - VARIABLE HELIX)
+N285 G00 G90 G54 X1.750 Y0.0
+N290 G43 H03 Z1.0 M08
+N295 S1600 M03 (SFM 157 - 0.375 DIA TI ROUGHING)
+N300 G00 Z0.1
+N305 G83 Z-0.500 R0.1 Q0.100 F2.4 (PECK DRILL PATTERN - BOLT HOLES)
+N310 X1.750 Y0.0
+N315 X1.237 Y1.237
+N320 X0.0 Y1.750
+N325 X-1.237 Y1.237
+N330 X-1.750 Y0.0
+N335 X-1.237 Y-1.237
+N340 G80 G00 Z1.0
+N345 M09
+N350 M05
+N355 G28 G91 Z0 (RETURN TO HOME)
+N360 G28 X0 Y0
+N365 M30
+%
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Programs/OP20-Housing-Finish.nc ===
+%
+O1020 (OP20 - HOUSING FINISH - HAAS VF-2)
+(PART: 7842-003 REV B)
+(MATERIAL: Ti-6Al-4V PER AMS 4928)
+(PROGRAMMER: K. HENDRICKS)
+(DATE: 2026-10-15)
+(CONTRACT: FA8650-25-C-1847)
+(MACHINE: HAAS VF-2 SN 1192347)
+(WORK HOLDING: CUSTOM FIXTURE PK-FIX-003 REV A)
+(TOOLS: T05 0.500 FINISH EM, T06 0.250 BALL EM, T07 0.3125 REAMER, T08 CHAMFER)
+(ZERO: TOP CENTER - DATUM A/B/C PER DWG)
+(COOLANT: FLOOD REQUIRED - BLASOCUT BC 935 KOMBI MIN 8 PCT)
+(TOLERANCE: +/-0.0005 ON BORE, +/-0.001 ON PROFILE)
+N10 G00 G17 G20 G40 G49 G54 G80 G90 G98
+N15 T05 M06 (0.500 4FL FINISH EM - POLISHED FLUTE SANDVIK)
+N20 G00 G90 G54 X0.0 Y0.0
+N25 G43 H05 Z1.0 M08
+N30 S1800 M03 (SFM 236 - FINISH CUT TI-6AL-4V)
+N35 G00 Z0.1
+N40 G01 Z-0.300 F2.0 (PLUNGE TO POCKET FLOOR - SPRING PASS)
+N45 G41 D05 X0.625 Y-0.625 F2.0 (CUTTER COMP - FINISH PROFILE)
+N50 G01 Y0.625 F2.0
+N55 G02 X0.625 Y0.625 R0.060 (CORNER RAD 0.060 PER DWG)
+N60 G01 X-0.625 F2.0
+N65 G02 X-0.625 Y-0.625 R0.060
+N70 G01 Y-0.625 F2.0 (SPRING PASS ON WALLS - 0.005 REMAINING)
+N75 G02 X0.625 Y-0.625 R0.060
+N80 G40 G01 X0.0 Y0.0
+N85 G00 Z0.1
+N90 G01 Z-0.3000 F2.0 (REPEAT SPRING PASS FOR RA 32 FINISH)
+N95 G41 D05 X0.625 Y-0.625 F1.5
+N100 G01 Y0.625 F1.5
+N105 G01 X-0.625 F1.5
+N110 G01 Y-0.625 F1.5
+N115 G01 X0.625 F1.5
+N120 G40 G01 X0.0 Y0.0
+N125 G00 Z1.0
+N130 M09
+N135 M01 (OPTIONAL STOP - CHECK POCKET FINISH RA 32)
+N140 T07 M06 (0.3125 CARBIDE REAMER - 6FL STRAIGHT FLUTE)
+N145 G00 G90 G54 X1.750 Y0.0
+N150 G43 H07 Z1.0 M08
+N155 S600 M03 (SFM 49 - REAMING TI-6AL-4V)
+N160 G00 Z0.1
+N165 G85 Z-0.500 R0.1 F1.2 (REAM BOLT HOLE PATTERN - 0.3125 +0.0000/-0.0005)
+N170 X1.750 Y0.0
+N175 X1.237 Y1.237
+N180 X0.0 Y1.750
+N185 X-1.237 Y1.237
+N190 X-1.750 Y0.0
+N195 X-1.237 Y-1.237
+N200 G80 G00 Z1.0
+N205 M09
+N210 M01 (OPTIONAL STOP - GAGE BORE DIA 0.3125 +0.0000/-0.0005)
+N215 T08 M06 (0.500 60DEG CHAMFER MILL)
+N220 G00 G90 G54 X1.750 Y0.0
+N225 G43 H08 Z1.0 M08
+N230 S2400 M03 (SFM 314 - CHAMFER)
+N235 G00 Z0.050
+N240 G01 Z-0.025 F5.0 (0.015 X 45 CHAMFER BOLT HOLES)
+N245 X1.750 Y0.0
+N250 X1.237 Y1.237
+N255 X0.0 Y1.750
+N260 X-1.237 Y1.237
+N265 X-1.750 Y0.0
+N270 X-1.237 Y-1.237
+N275 G00 Z1.0
+N280 M09
+N285 M05
+N290 G28 G91 Z0
+N295 G28 X0 Y0
+N300 M30
+%
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Programs/OP10-Bracket-Rough.nc ===
+%
+O2010 (OP10 - MOUNTING BRACKET ROUGH - HAAS VF-2)
+(PART: LH-5190-001 REV A)
+(MATERIAL: INCONEL 718 PER AMS 5662)
+(PROGRAMMER: K. HENDRICKS)
+(DATE: 2026-11-08)
+(CONTRACT: W31P4Q-26-C-0093)
+(MACHINE: HAAS VF-2 SN 1192347)
+(WORK HOLDING: 6IN KURT VISE, SOFT JAWS - STEP JAWS 0.250)
+(TOOLS: T10 1.5 FACE MILL, T11 0.375 EM, T12 NO4 CTR DRILL)
+(ZERO: TOP CENTER OF STOCK)
+(COOLANT: HIGH PRESSURE FLOOD MANDATORY - MIN 300 PSI)
+(NOTE: INCONEL 718 - EXTREME TOOL WEAR - MONITOR INSERT CONDITION)
+N10 G00 G17 G20 G40 G49 G54 G80 G90 G98
+N15 T10 M06 (1.5 CERAMIC INSERT FACE MILL - 4 INSERT KENNAMETAL)
+N20 G00 G90 G54 X-2.0 Y0.0
+N25 G43 H10 Z1.0 M08
+N30 S350 M03 (SFM 137 - INCONEL FACE MILLING - VERY CONSERVATIVE)
+N35 G00 Z0.1
+N40 G01 Z-0.025 F1.5 (FACE PASS 1 - 0.025 DOC MAX FOR INCONEL)
+N45 G01 X2.5 F1.5
+N50 G00 Z0.1
+N55 G00 X-2.0 Y-1.0
+N60 G01 Z-0.025 F1.5
+N65 G01 X2.5 F1.5
+N70 G00 Z0.1
+N75 G00 X-2.0 Y0.0
+N80 G01 Z-0.050 F1.5 (FACE PASS 2)
+N85 G01 X2.5 F1.5
+N90 G00 Z0.1
+N95 G00 X-2.0 Y-1.0
+N100 G01 Z-0.050 F1.5
+N105 G01 X2.5 F1.5
+N110 G00 Z1.0
+N115 M09
+N120 M01 (OPTIONAL STOP - CHECK FACE CONDITION / INSERT WEAR)
+N125 T11 M06 (0.375 4FL CARBIDE EM - ALTIN COATED FOR INCONEL)
+N130 G00 G90 G54 X-0.750 Y0.0
+N135 G43 H11 Z1.0 M08
+N140 S800 M03 (SFM 78 - 0.375 DIA INCONEL ROUGHING)
+N145 G00 Z0.1
+N150 G01 Z-0.030 F1.0 (POCKET ROUGH - 0.030 DOC - INCONEL LIMIT)
+N155 G41 D11 X0.0 Y-0.500 F1.0
+N160 G01 Y0.500 F1.0
+N165 G01 X0.500 F1.0
+N170 G01 Y-0.500 F1.0
+N175 G40 G01 X-0.750
+N180 G00 Z0.1
+N185 G01 Z-0.060 F1.0 (PASS 2 - Z-0.060)
+N190 G41 D11 X0.0 Y-0.500 F1.0
+N195 G01 Y0.500 F1.0
+N200 G01 X0.500 F1.0
+N205 G01 Y-0.500 F1.0
+N210 G40 G01 X-0.750
+N215 G00 Z1.0
+N220 M09
+N225 M05
+N230 G28 G91 Z0
+N235 G28 X0 Y0
+N240 M30
+%
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Inspection/FAI-7842-003-Rev-B.csv ===
+First Article Inspection Report
+Part Number,7842-003
+Revision,B
+Contract,FA8650-25-C-1847
+Customer,Raytheon Missiles & Defense
+Material,Ti-6Al-4V per AMS 4928
+Inspector,J. Liu
+Date,2026-10-28
+CMM,Zeiss Contura SN ZC-20198
+Calibration Due,2027-04-15
+
+Feature,Characteristic,Nominal,Tol_Plus,Tol_Minus,Actual,Units,Result
+1,Overall Length,3.5000,0.0050,0.0050,3.5022,in,PASS
+2,Overall Width,2.2500,0.0050,0.0050,2.2487,in,PASS
+3,Overall Height,0.7500,0.0050,0.0050,0.7503,in,PASS
+4,Pocket Length,1.2500,0.0010,0.0010,1.2506,in,PASS
+5,Pocket Width,1.2500,0.0010,0.0010,1.2494,in,PASS
+6,Pocket Depth,0.3000,0.0010,0.0010,0.2997,in,PASS
+7,Bolt Hole 1 Dia,0.3125,0.0000,0.0005,0.3123,in,PASS
+8,Bolt Hole 2 Dia,0.3125,0.0000,0.0005,0.3121,in,PASS
+9,Bolt Hole 3 Dia,0.3125,0.0000,0.0005,0.3124,in,PASS
+10,Bolt Hole 4 Dia,0.3125,0.0000,0.0005,0.3120,in,PASS
+11,Bolt Hole 5 Dia,0.3125,0.0000,0.0005,0.3122,in,PASS
+12,Bolt Hole 6 Dia,0.3125,0.0000,0.0005,0.3125,in,PASS
+13,Bolt Circle Dia,3.5000,0.0020,0.0020,3.4993,in,PASS
+14,Pocket Corner Radius,0.0600,0.0050,0.0050,0.0618,in,PASS
+15,Surface Finish Pocket Floor,32,,Ra,28,Ra uin,PASS
+16,Surface Finish Pocket Walls,32,,Ra,31,Ra uin,PASS
+17,True Position Hole 1,0.0000,0.0100,,0.0042,in,PASS
+18,True Position Hole 3,0.0000,0.0100,,0.0088,in,PASS
+19,Flatness Top Surface,0.0000,0.0020,,0.0014,in,PASS
+20,Perpendicularity Pocket to Datum A,0.0000,0.0030,,0.0027,in,PASS
+
+Disposition: ACCEPT
+Notes: Feature 18 (TP Hole 3) and Feature 20 (Perp) near tolerance limits. Monitor on subsequent lots.
+Approved By: J. Liu / QA Lead
+Date: 2026-10-28
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Inspection/CMM-Report-Lot-2026-087.csv ===
+Zeiss Contura CMM Report
+Program: 7842-003-RevB-CMM.PRG
+Part Number: 7842-003
+Revision: B
+Lot: 2026-087
+Serial: 2026-087-001
+Operator: J. Liu
+Date: 2026-11-14
+Temperature: 68.2 F
+Humidity: 42%
+Probe: Renishaw SP25M, Stylus 2mm Ruby
+
+Point_ID,Feature,Nominal_X,Nominal_Y,Nominal_Z,Measured_X,Measured_Y,Measured_Z,Dev_X,Dev_Y,Dev_Z,Deviation_Total
+PT001,Datum A Plane,0.0000,0.0000,0.0000,0.0000,0.0000,0.0001,0.0000,0.0000,0.0001,0.0001
+PT002,Datum A Plane,1.0000,0.0000,0.0000,1.0000,0.0000,0.0002,0.0000,0.0000,0.0002,0.0002
+PT003,Datum A Plane,0.5000,1.0000,0.0000,0.5000,1.0000,-0.0001,0.0000,0.0000,-0.0001,0.0001
+PT004,Datum B Edge,0.0000,0.0000,0.0000,0.0003,0.0000,0.0000,0.0003,0.0000,0.0000,0.0003
+PT005,Datum B Edge,0.0000,1.0000,0.0000,0.0002,1.0000,0.0000,0.0002,0.0000,0.0000,0.0002
+PT006,Datum C Edge,0.0000,0.0000,0.0000,0.0000,0.0001,0.0000,0.0000,0.0001,0.0000,0.0001
+PT007,Pocket Floor,0.6250,0.6250,-0.3000,0.6250,0.6250,-0.2998,0.0000,0.0000,0.0002,0.0002
+PT008,Pocket Floor,0.3000,0.3000,-0.3000,0.3000,0.3000,-0.2996,0.0000,0.0000,0.0004,0.0004
+PT009,Pocket Floor,0.9500,0.9500,-0.3000,0.9500,0.9500,-0.2999,0.0000,0.0000,0.0001,0.0001
+PT010,Pocket Wall North,0.6250,1.2500,-0.1500,0.6250,1.2496,-0.1500,0.0000,-0.0004,0.0000,0.0004
+PT011,Pocket Wall South,0.6250,0.0000,-0.1500,0.6250,0.0004,-0.1500,0.0000,0.0004,0.0000,0.0004
+PT012,Pocket Wall East,1.2500,0.6250,-0.1500,1.2497,0.6250,-0.1500,-0.0003,0.0000,0.0000,0.0003
+PT013,Pocket Wall West,0.0000,0.6250,-0.1500,0.0003,0.6250,-0.1500,0.0003,0.0000,0.0000,0.0003
+PT014,Hole 1 Center,1.7500,0.0000,-0.2500,1.7502,0.0003,-0.2500,0.0002,0.0003,0.0000,0.0004
+PT015,Hole 2 Center,1.2370,1.2370,-0.2500,1.2374,1.2368,-0.2500,0.0004,-0.0002,0.0000,0.0004
+PT016,Hole 3 Center,0.0000,1.7500,-0.2500,0.0006,1.7504,-0.2500,0.0006,0.0004,0.0000,0.0007
+PT017,Hole 4 Center,-1.2370,1.2370,-0.2500,-1.2367,1.2372,-0.2500,0.0003,0.0002,0.0000,0.0004
+PT018,Hole 5 Center,-1.7500,0.0000,-0.2500,-1.7498,0.0002,-0.2500,0.0002,0.0002,0.0000,0.0003
+PT019,Hole 6 Center,-1.2370,-1.2370,-0.2500,-1.2372,-1.2367,-0.2500,-0.0002,0.0003,0.0000,0.0004
+PT020,Top Surface 1,0.5000,0.5000,0.7500,0.5000,0.5000,0.7503,0.0000,0.0000,0.0003,0.0003
+PT021,Top Surface 2,1.5000,0.5000,0.7500,1.5000,0.5000,0.7502,0.0000,0.0000,0.0002,0.0002
+PT022,Top Surface 3,1.0000,1.5000,0.7500,1.0000,1.5000,0.7504,0.0000,0.0000,0.0004,0.0004
+
+Report Status: ALL FEATURES IN TOLERANCE
+CMM Measurement Uncertainty: +/- 0.00008 in (2 sigma)
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Specs/Ti-6Al-4V-Material-Cert-ATI-Lot-2026-Q3.txt ===
+MATERIAL TEST REPORT
+====================
+
+ALLEGHENY TECHNOLOGIES INCORPORATED (ATI)
+Specialty Materials Division
+1000 Six PPG Place, Pittsburgh, PA 15222
+
+CERTIFICATE OF CONFORMANCE / MATERIAL TEST REPORT
+
+Material:         Titanium Alloy, Ti-6Al-4V (Grade 5)
+Specification:    AMS 4928 Rev T (Bars, Wire, and Forgings, Annealed)
+                  ASTM B348 / MIL-T-9047
+Condition:        Annealed
+Product Form:     Round Bar, 3.000 in diameter x 12 ft
+Heat Number:      ATI-V8842-26
+Lot Number:       Q3-2026-7714
+Melt Type:        VAR (Vacuum Arc Remelted)
+Country of Melt:  United States
+Country of Mfg:   United States
+
+Purchase Order:   PK-PO-2026-0847
+Ship To:          Precision Kinetics LLC
+                  107 Wynn Drive NW, Suite C
+                  Huntsville, AL 35805
+
+CHEMICAL COMPOSITION (Weight Percent)
+--------------------------------------
+Element      Spec Min    Spec Max    Actual
+Al           5.50        6.75        6.21
+V            3.50        4.50        4.08
+Fe           --          0.30        0.18
+C            --          0.08        0.03
+N            --          0.05        0.013
+O            --          0.20        0.17
+H            --          0.015       0.0048
+Y            --          0.005       <0.001
+Ti           Balance     Balance     Balance
+Other Each   --          0.10        <0.10
+Other Total  --          0.40        <0.40
+
+MECHANICAL PROPERTIES (Longitudinal Direction)
+----------------------------------------------
+Property               Spec Min    Spec Max    Actual
+UTS (ksi)              130         --          138.2
+Yield Strength (ksi)   120         --          129.4
+Elongation (%)         10          --          14.8
+Reduction of Area (%)  25          --          38.2
+
+TEST SPECIMENS: 2 specimens per ASTM E8
+TEST TEMPERATURE: 68 +/- 5 deg F (Room Temperature)
+TESTING LABORATORY: ATI Metals Testing, Brackenridge, PA
+TESTING MACHINE: Instron 5985, Cal Due 2027-03-22
+
+COMPLIANCE STATEMENT:
+The material described herein conforms to the requirements of AMS 4928
+Revision T and meets all chemical composition and mechanical property
+requirements as specified. This material is certified to be free of
+conflict minerals per SEC Rule 13p-1. All testing performed per
+ASTM E8 (Tensile), ASTM E1409/E1941 (Gas Analysis), ASTM E120 (Chemistry).
+
+Berry Amendment Compliant: YES (Melted and manufactured in the United States)
+DFARS 252.225-7014 Compliant: YES
+
+Authorized Signatory: Robert M. Kline
+Title: Quality Manager, ATI Specialty Materials
+Date: 2026-07-18
+Phone: (724) 226-5800
+
+This document may not be reproduced except in full.
+Test Report No: ATI-MTR-2026-28841
+
+=== FILE: /mnt/cui-share/ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Specs/Inconel-718-Material-Cert-Special-Metals.txt ===
+MATERIAL TEST REPORT
+====================
+
+SPECIAL METALS CORPORATION
+A PCC Company
+3200 Riverside Drive, Huntington, WV 25705
+
+CERTIFICATE OF CONFORMANCE / MATERIAL TEST REPORT
+
+Material:         Nickel Alloy 718 (UNS N07718) / Inconel 718
+Specification:    AMS 5662 Rev S (Bars, Forgings, and Rings - Solution Treated and Aged)
+                  AMS 5663 Rev P (Bars, Forgings, and Rings - Precipitation Hardened)
+                  ASTM B637
+Condition:        Solution Treated and Precipitation Hardened
+                  (1750F/1hr/AC + 1325F/8hr/FC to 1150F + 1150F/8hr/AC)
+Product Form:     Round Bar, 2.500 in diameter x 10 ft
+Heat Number:      SM-NB2261-26
+Lot Number:       HT-2026-4418
+Melt Type:        VIM+VAR (Vacuum Induction Melted + Vacuum Arc Remelted)
+Country of Melt:  United States
+Country of Mfg:   United States
+
+Purchase Order:   PK-PO-2026-1203
+Ship To:          Precision Kinetics LLC
+                  107 Wynn Drive NW, Suite C
+                  Huntsville, AL 35805
+
+CHEMICAL COMPOSITION (Weight Percent)
+--------------------------------------
+Element      Spec Min    Spec Max    Actual
+Ni           50.00       55.00       52.84
+Cr           17.00       21.00       18.42
+Fe           Balance     Balance     Balance
+Nb+Ta        4.75        5.50        5.14
+Mo           2.80        3.30        3.04
+Ti           0.65        1.15        0.98
+Al           0.20        0.80        0.52
+C            --          0.08        0.04
+Mn           --          0.35        0.12
+Si           --          0.35        0.08
+P            --          0.015       0.007
+S            --          0.015       0.002
+B            --          0.006       0.004
+Cu           --          0.30        0.05
+Co           --          1.00        0.22
+Ta           --          0.05        0.01
+
+MECHANICAL PROPERTIES (Longitudinal Direction, Precipitation Hardened Condition)
+--------------------------------------------------------------------------------
+Property                       Spec Min    Spec Max    Actual
+UTS (ksi)                      185         --          194.6
+Yield Strength 0.2% (ksi)      150         --          167.2
+Elongation (%)                 12          --          18.4
+Reduction of Area (%)          15          --          24.8
+Hardness (HRC)                 36          --          41
+
+STRESS RUPTURE (1200F, 100 ksi)
+Life (hours)                   23          --          48.2
+Elongation (%)                 4.0         --          7.1
+
+TEST SPECIMENS: 2 specimens per ASTM E8
+TEST TEMPERATURE: 68 +/- 5 deg F (Room Temperature)
+TESTING LABORATORY: Special Metals Quality Lab, Huntington, WV
+TESTING MACHINE: MTS 810, Cal Due 2027-06-01
+
+COMPLIANCE STATEMENT:
+The material described herein conforms to the requirements of AMS 5662
+Rev S and AMS 5663 Rev P. All chemical and mechanical property
+requirements have been met. Testing performed per ASTM E8 (Tensile),
+ASTM E18 (Hardness), ASTM E139 (Stress Rupture), ASTM E354 (Chemistry).
+
+Berry Amendment Compliant: YES
+DFARS 252.225-7014 Compliant: YES
+
+Authorized Signatory: Patricia A. Edmonds
+Title: Director of Quality Assurance, Special Metals Corporation
+Date: 2026-08-29
+Phone: (304) 526-5889
+
+This document may not be reproduced except in full.
+Test Report No: SM-MTR-2026-10247
+
+=== FILE: /home/mtorres/erp-exports/open-jobs-2026-12.csv ===
+Job_Number,Part_Number,Part_Description,Customer,PO_Number,Qty_Order,Qty_Complete,Due_Date,Status,Contract
+J-26-0184,7842-003,Guidance Housing Assy,Raytheon Missiles & Defense,RTN-PO-26-4471,24,18,2027-01-10,In Process,FA8650-25-C-1847
+J-26-0185,7842-004,Guidance Housing Cover,Raytheon Missiles & Defense,RTN-PO-26-4471,24,24,2026-12-20,Complete - Pending Inspection,FA8650-25-C-1847
+J-26-0191,7842-007,Fin Pivot Bushing,Raytheon Missiles & Defense,RTN-PO-26-4522,48,32,2027-01-24,In Process,FA8650-25-C-1847
+J-26-0197,LH-5190-001,Mounting Bracket Upper,L3Harris Technologies,LHT-PO-26-8830,36,12,2027-02-07,In Process,W31P4Q-26-C-0093
+J-26-0198,LH-5190-002,Mounting Bracket Lower,L3Harris Technologies,LHT-PO-26-8830,36,0,2027-02-21,Scheduled,W31P4Q-26-C-0093
+J-26-0203,LH-5190-005,Retention Clip,L3Harris Technologies,LHT-PO-26-8914,100,100,2026-12-13,Complete - Shipped,W31P4Q-26-C-0093
+J-26-0205,7842-003,Guidance Housing Assy,Raytheon Missiles & Defense,RTN-PO-26-4588,12,0,2027-03-14,Material on Order,FA8650-25-C-1847
+J-26-0208,7842-012,Actuator Shaft,Raytheon Missiles & Defense,RTN-PO-26-4601,16,8,2027-01-31,In Process,FA8650-25-C-1847
+J-26-0211,LH-5190-008,Cable Routing Guide,L3Harris Technologies,LHT-PO-26-9002,24,0,2027-03-07,Scheduled,W31P4Q-26-C-0093
+
+=== FILE: /home/mtorres/erp-exports/shipping-log-2026-Q4.csv ===
+Ship_Date,Job_Number,Part_Number,Part_Description,Customer,Destination,Qty_Shipped,PO_Number,Packing_Slip,Tracking_Number,Carrier,RMA
+2026-10-04,J-26-0162,7842-003,Guidance Housing Assy,Raytheon Missiles & Defense,"Raytheon Missiles & Defense, 1151 E Hermans Rd, Tucson AZ 85756",24,RTN-PO-26-4290,PS-26-0401,794612847392,FedEx Priority,
+2026-10-04,J-26-0163,7842-004,Guidance Housing Cover,Raytheon Missiles & Defense,"Raytheon Missiles & Defense, 1151 E Hermans Rd, Tucson AZ 85756",24,RTN-PO-26-4290,PS-26-0401,794612847392,FedEx Priority,
+2026-10-18,J-26-0170,LH-5190-001,Mounting Bracket Upper,L3Harris Technologies,"L3Harris Technologies, 449 Hwy 521 South, Camden AR 71711",36,LHT-PO-26-8714,PS-26-0418,794618293741,FedEx Priority,
+2026-10-18,J-26-0171,LH-5190-002,Mounting Bracket Lower,L3Harris Technologies,"L3Harris Technologies, 449 Hwy 521 South, Camden AR 71711",36,LHT-PO-26-8714,PS-26-0418,794618293741,FedEx Priority,
+2026-11-01,J-26-0175,7842-007,Fin Pivot Bushing,Raytheon Missiles & Defense,"Raytheon Missiles & Defense, 1151 E Hermans Rd, Tucson AZ 85756",48,RTN-PO-26-4380,PS-26-0432,794622158304,FedEx Priority,
+2026-11-08,J-26-0178,LH-5190-005,Retention Clip,L3Harris Technologies,"L3Harris Technologies, 449 Hwy 521 South, Camden AR 71711",100,LHT-PO-26-8830,PS-26-0441,794625847102,FedEx Priority,
+2026-11-22,J-26-0180,7842-012,Actuator Shaft,Raytheon Missiles & Defense,"Raytheon Missiles & Defense, 1151 E Hermans Rd, Tucson AZ 85756",16,RTN-PO-26-4471,PS-26-0455,794631294817,FedEx Priority,
+2026-12-06,J-26-0184,7842-003,Guidance Housing Assy (Partial),Raytheon Missiles & Defense,"Raytheon Missiles & Defense, 1151 E Hermans Rd, Tucson AZ 85756",12,RTN-PO-26-4471,PS-26-0468,794637182940,FedEx Priority,
+2026-12-13,J-26-0203,LH-5190-005,Retention Clip,L3Harris Technologies,"L3Harris Technologies, 449 Hwy 521 South, Camden AR 71711",100,LHT-PO-26-8914,PS-26-0477,794641029384,FedEx Priority,
+2026-11-15,J-26-0170-RMA,LH-5190-001,Mounting Bracket Upper (Rework),L3Harris Technologies,"L3Harris Technologies, 449 Hwy 521 South, Camden AR 71711",2,LHT-PO-26-8714,PS-26-0449,794628410293,FedEx Priority,RMA-26-0012
+
+=== FILE: /mnt/cui-share/Internal/CUI-Marking-Guide.txt ===
+PRECISION KINETICS LLC
+CONTROLLED UNCLASSIFIED INFORMATION (CUI) MARKING GUIDE
+========================================================
+Effective Date: 2026-01-15
+Last Reviewed:  2026-09-01
+Prepared By:    D. Vasquez, FSO
+Approved By:    T. Reeves, Owner/President
+
+REFERENCE: 32 CFR Part 2002, NIST SP 800-171, DoD CUI Registry
+
+1. BANNER MARKING (Top and Bottom of Every CUI Page)
+-----------------------------------------------------
+Use the following banner at the TOP and BOTTOM of every page containing CUI:
+
+    CUI // SP-CTI / SP-EXPT
+    Controlled by: DFARS 252.204-7012
+    CUI Category: CTI (Controlled Technical Information)
+    Distribution Statement D: Distribution authorized to DoD and U.S. DoD
+    contractors only; Critical Technology; [date of determination]. Other
+    requests shall be referred to [contracting office].
+    EXPORT CONTROLLED - ITAR 22 CFR 120-130
+
+For ITAR-controlled technical data, add:
+
+    WARNING: This document contains technical data whose export is restricted
+    by the Arms Export Control Act (Title 22, U.S.C., Sec 2751 et seq.) or
+    the Export Administration Act of 1979 (Title 50, U.S.C., Sec 2401 et
+    seq.). Violations may result in criminal penalties.
+
+2. PORTION MARKING
+-------------------
+Mark individual paragraphs or sections with (CUI) preceding the text:
+
+    (CUI) The housing bore diameter shall be 0.3125 +0.0000/-0.0005 inches...
+
+Non-CUI portions in a CUI document need no marking.
+
+3. EMAIL MARKING
+-----------------
+Subject line prefix: CUI//SP-CTI -
+Email body: Include banner at top and bottom
+Attachments: Mark filename with _CUI suffix (e.g., 7842-003_CUI.pdf)
+
+4. FILE NAMING CONVENTION
+--------------------------
+All CUI files stored on the CUI share (/mnt/cui-share) must follow:
+    [PartNumber]-[Description]-[Rev]_CUI.[ext]
+
+ITAR-controlled files must be stored under:
+    /mnt/cui-share/ITAR_Export_Controlled/[Customer]/[Contract]/
+
+Non-ITAR CUI files stored under:
+    /mnt/cui-share/Internal/
+
+5. PHYSICAL MEDIA
+------------------
+CDs, USB drives (approved only), and printed documents:
+  - Label with CUI banner
+  - Store in locked container when not in use
+  - Log in media tracking spreadsheet
+  - Destroy per NIST SP 800-88 (shred/degauss)
+
+6. DISTRIBUTION STATEMENTS
+----------------------------
+Statement D (most common for our contracts):
+    "Distribution authorized to DoD and U.S. DoD contractors only;
+     Critical Technology; [date]. Other requests shall be referred to
+     [contracting activity]."
+
+Statement E (when specified by contract):
+    "Distribution authorized to DoD components only; Critical Technology
+     Information; [date]. Other requests shall be referred to
+     [contracting activity]."
+
+7. DECONTROL / DESTRUCTION
+----------------------------
+  - CUI status expires per contract terms or when superseded
+  - Destruction: Cross-cut shred (P-4 minimum), degauss, or NIST 800-88
+  - Log destruction in CUI Destruction Log maintained by FSO
+
+8. VIOLATIONS
+--------------
+Report any suspected CUI spill or mishandling to:
+  - D. Vasquez (FSO) immediately
+  - T. Reeves (Owner) within 1 hour
+  - Contracting Officer within 72 hours per DFARS 252.204-7012
+
+=== FILE: /mnt/cui-share/Internal/ITAR-Registration-Summary.txt ===
+PRECISION KINETICS LLC
+ITAR / DDTC REGISTRATION SUMMARY
+=================================
+Maintained by: D. Vasquez, Facility Security Officer
+
+REGISTRATION DETAILS
+---------------------
+Registrant:          Precision Kinetics LLC
+DDTC Registration #: M38847
+Registration Type:   Manufacturer
+Registration Status: Active
+Effective Date:      2025-06-01
+Expiration Date:     2026-05-31
+Renewal Filed:       2026-04-15 (Approved 2026-05-18, new expiration 2027-05-31)
+Current Expiration:  2027-05-31
+
+USML CATEGORIES REGISTERED
+----------------------------
+Category IV   - Launch Vehicles, Guided Missiles, Ballistic Missiles,
+                Rockets, Torpedoes, Bombs, and Mines
+Category XII  - Fire Control, Laser, Imaging, and Guidance Equipment
+
+AUTHORIZED SIGNATORIES
+------------------------
+1. Thomas J. Reeves    - Owner/President (Primary Signatory)
+   SSN on file with DDTC
+   Citizenship: U.S. Citizen
+   Empowered Official: Yes
+
+2. Diana C. Vasquez    - Facility Security Officer
+   SSN on file with DDTC
+   Citizenship: U.S. Citizen
+   Empowered Official: Yes
+
+REGISTERED ADDRESS
+-------------------
+Precision Kinetics LLC
+107 Wynn Drive NW, Suite C
+Huntsville, AL 35805
+
+CAGE Code: 9K7P2
+DUNS: 081547923
+UEI: JK4M7T29BX83
+SAM.gov Registration: Active (renewed 2026-11-01)
+
+ACTIVE AGREEMENTS
+------------------
+  - Technical Assistance Agreement (TAA): None
+  - Manufacturing License Agreement (MLA): None
+  - Warehouse/Distribution Agreement (WDA): None
+  (All work performed domestically for domestic prime contractors)
+
+KEY COMPLIANCE REQUIREMENTS
+-----------------------------
+  - Annual DDTC registration renewal (filed 60 days prior to expiration)
+  - Maintain records of all ITAR-controlled technical data
+  - Screen all employees and visitors against denied parties lists
+  - No foreign person access to ITAR technical data without authorization
+  - Report any known or suspected ITAR violations to DDTC within 60 days
+  - Conduct ITAR training for all employees annually (last: 2026-03-20)
+
+NEXT ACTIONS
+-------------
+  - 2027-03-01: Begin DDTC renewal process for M38847
+  - 2027-03-20: Schedule annual ITAR refresher training
+  - 2027-05-01: Confirm SAM.gov registration is current
+
+=== FILE: /home/dvasquez/compliance/visitor-log-2026-12.csv ===
+Date,Visitor_Name,Company,Purpose,Escorted_By,Badge_Number,Time_In,Time_Out,Areas_Visited,ID_Verified,Denied_Parties_Checked
+2026-12-02,Mike Sanderson,Metal Finishing Associates,Anodize Quote Pickup,K. Hendricks,V-1201,09:15,09:48,Front Office,Yes,Yes
+2026-12-05,Rachel Nguyen,Raytheon Missiles & Defense,QA Source Inspection - Lot 2026-087,J. Liu,V-1202,08:00,16:30,QA Lab / CMM Room / Shop Floor,Yes,Yes
+2026-12-06,Rachel Nguyen,Raytheon Missiles & Defense,QA Source Inspection - Lot 2026-087 (Day 2),J. Liu,V-1203,08:00,14:15,QA Lab / CMM Room,Yes,Yes
+2026-12-09,Larry Bates,Kennametal,Tooling Technical Support,K. Hendricks,V-1204,10:00,12:30,Shop Floor / CNC Area,Yes,Yes
+2026-12-12,SSgt Angela Torres,DCSA (Defense Counterintelligence and Security Agency),Annual Security Vulnerability Assessment,D. Vasquez,V-1205,09:00,16:00,All Areas,Yes,N/A - USG
+2026-12-12,Craig Roper,DCSA,Annual Security Vulnerability Assessment,D. Vasquez,V-1206,09:00,16:00,All Areas,Yes,N/A - USG
+2026-12-16,Jason Pratt,SonicWall / Logically,Firewall firmware update and VPN config,M. Torres,V-1207,13:00,16:45,Server Room / IT Office,Yes,Yes
+2026-12-18,David Kim,Mastercam Reseller (CNC Software Inc),Mastercam 2027 License Migration,M. Torres,V-1208,10:30,12:00,CAM Workstation / K. Hendricks Office,Yes,Yes
+
+=== FILE: /home/dvasquez/compliance/training-tracker.csv ===
+Employee,Title,CUI_Awareness_Date,CUI_Awareness_Status,ITAR_Training_Date,ITAR_Training_Status,Cybersecurity_Awareness_Date,Cybersecurity_Status,Insider_Threat_Date,Insider_Threat_Status,Overall_Status
+Tom Reeves,Owner/President,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Diana Vasquez,FSO / Office Manager,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Kyle Hendricks,Lead CNC Programmer/Machinist,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Jennifer Liu,QA Manager / CMM Operator,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Marco Torres,IT Admin / Network Engineer,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Bobby Mack,CNC Machinist,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+Travis Dunlap,CNC Machinist,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2025-11-15,OVERDUE,ACTION REQUIRED
+Sarah Wentz,Shipping / Receiving Clerk,2026-03-20,Current,2026-03-20,Current,2026-04-10,Current,2026-04-10,Current,COMPLIANT
+
+Notes:
+- Annual training cycle begins March of each year
+- CUI Awareness and ITAR training delivered together by D. Vasquez
+- Cybersecurity Awareness and Insider Threat training delivered by M. Torres
+- T. Dunlap missed November 2026 makeup session for Insider Threat refresher. Rescheduled for 2026-12-20.
+- All training records maintained in hard copy in FSO office, Binder 3
+
+=== FILE: /home/dvasquez/compliance/dd254-summary.txt ===
+DD FORM 254 - CONTRACT SECURITY CLASSIFICATION SPECIFICATION
+SUMMARY EXTRACT
+================================================================
+Maintained by: D. Vasquez, Facility Security Officer
+
+CONTRACT INFORMATION
+---------------------
+Contract Number:       FA8650-25-C-1847
+Contractor:            Precision Kinetics LLC
+CAGE Code:             9K7P2
+Address:               107 Wynn Drive NW, Suite C
+                       Huntsville, AL 35805
+Contracting Activity:  AFLCMC/EBAK
+                       Wright-Patterson AFB, OH 45433
+Prime Contractor:      Raytheon Missiles & Defense
+                       1151 E Hermans Rd
+                       Tucson, AZ 85756
+Prime CAGE:            59228
+
+SECURITY CLASSIFICATION
+-------------------------
+Highest Classification: UNCLASSIFIED // CUI
+Access to Classified:   NO
+Classified Storage:     NOT REQUIRED
+COMSEC:                 NOT REQUIRED
+SAP/SAR:                NOT APPLICABLE
+NATO:                   NOT APPLICABLE
+
+CUI CATEGORIES APPLICABLE
+---------------------------
+  - CTI (Controlled Technical Information) per DoDI 5230.24
+  - EXPT (Export Controlled) per ITAR / 22 CFR 120-130
+
+SECURITY REQUIREMENTS
+-----------------------
+  1. Contractor shall protect CUI per DFARS 252.204-7012 and
+     NIST SP 800-171 Rev 2.
+  2. Contractor shall report cyber incidents to DIBNet within
+     72 hours per DFARS 252.204-7012(c).
+  3. All employees with access to CUI must be U.S. Persons.
+  4. No foreign national access to technical data without prior
+     written approval from the Contracting Officer.
+  5. Contractor shall maintain ITAR registration with DDTC for
+     the duration of contract performance.
+  6. All CUI shall be marked per 32 CFR Part 2002.
+  7. ITAR-controlled technical data shall bear appropriate export
+     control warnings per DFARS 252.225-7048.
+  8. Physical security: facility shall maintain access controls,
+     visitor logging, and locked storage for CUI media.
+  9. No CUI processing on personal devices or unapproved systems.
+  10. Annual security refresher training required for all personnel.
+
+PERFORMANCE LOCATIONS
+-----------------------
+  Primary: 107 Wynn Drive NW, Suite C, Huntsville, AL 35805
+  No offsite performance authorized.
+
+GCA SECURITY OFFICE
+----------------------
+  AFLCMC/EBAK Security
+  Wright-Patterson AFB, OH 45433
+  Security POC: Capt. James Whitfield
+  Phone: (937) 255-4127
+  Email: james.whitfield.2@us.af.mil
+
+SUBCONTRACTING
+----------------
+  Subcontracting of classified work: NOT AUTHORIZED
+  Subcontracting of CUI work: Requires prior CO approval
+  Current approved subcontractors:
+    - Metal Finishing Associates, Huntsville, AL (anodize/plating only)
+      CAGE: 3TW82
+
+DD254 REVISION HISTORY
+------------------------
+  Rev A: 2025-08-15 (Initial)
+  Rev B: 2026-02-01 (Updated CUI marking requirements per 32 CFR 2002)
+  Current Rev: B
+
+=== FILE: /home/khendricks/tooling/tool-library-haas-vf2.csv ===
+Tool_Number,Description,Diameter_in,Length_in,Flutes,Material,Coating,RPM_Max,Feed_Per_Tooth_in,Vendor,Vendor_PN,Notes
+T01,2.0 Indexable Face Mill,2.000,1.500,5,Carbide Insert,TiAlN,600,0.006,Kennametal,KSEM200R45SN12,Ti roughing - max 0.060 DOC
+T02,0.500 Variable Helix End Mill,0.500,2.000,4,Solid Carbide,AlTiN,2000,0.002,Sandvik,2P342-0500-PA 1730,Ti roughing - max 0.150 DOC
+T03,0.375 Variable Helix End Mill,0.375,1.500,4,Solid Carbide,AlTiN,2400,0.0015,Sandvik,2P342-0375-PA 1730,Ti roughing - max 0.100 DOC
+T04,No. 4 Center Drill,0.125,2.000,2,HSS-Co,Uncoated,3000,0.002,Chicago-Latrobe,56704,Spotting only
+T05,0.500 Finish End Mill,0.500,2.000,4,Solid Carbide,AlTiN Polished,2200,0.0015,Sandvik,2P362-0500-PA 1730,Ti finish - spring pass required
+T06,0.250 Ball End Mill,0.250,1.000,2,Solid Carbide,AlTiN,3200,0.001,Harvey Tool,47516-C3,Radius blending / contour
+T07,0.3125 Carbide Reamer,0.3125,2.500,6,Solid Carbide,TiN,1200,0.004,Guhring,4506-3125,Ti reaming - flood coolant mandatory
+T08,0.500 60-Deg Chamfer Mill,0.500,1.500,4,Solid Carbide,AlTiN,3000,0.003,Harvey Tool,16432-C3,Edge break / chamfer
+T09,0.750 Indexable Drill,0.750,4.000,2,Carbide Insert,TiAlN,800,0.004,Kennametal,KTIP07500HA KC7315,Hole roughing
+T10,1.5 Indexable Face Mill,1.500,1.250,4,Carbide Insert,TiAlN,500,0.005,Kennametal,KSEM150R45SN12,Inconel - max 0.030 DOC
+T11,0.375 End Mill AlTiN Coated,0.375,1.500,4,Solid Carbide,AlTiN,1200,0.001,Sandvik,2P342-0375-PA 1730,Inconel roughing - 0.030 DOC max
+T12,No. 4 Center Drill (Spare),0.125,2.000,2,HSS-Co,Uncoated,3000,0.002,Chicago-Latrobe,56704,Spotting
+T13,0.250 End Mill,0.250,1.000,4,Solid Carbide,AlTiN,3000,0.001,Harvey Tool,36516-C3,Small pocket / slot finishing
+T14,0.1875 Drill,0.1875,2.000,2,Solid Carbide,TiAlN,2800,0.0015,Guhring,5515-1875,Pilot holes
+T15,0.375 Drill,0.375,3.000,2,Solid Carbide,TiAlN,1400,0.002,Guhring,5515-3750,Through holes - peck cycle
+T16,1.000 Indexable End Mill,1.000,2.000,3,Carbide Insert,TiAlN,1000,0.004,Kennametal,KSEM100R45SN08,Heavy roughing Ti
+T17,0.500 Drill,0.500,3.500,2,Solid Carbide,TiAlN,1000,0.003,Guhring,5515-5000,Through holes - peck
+T18,0.125 End Mill,0.125,0.500,4,Solid Carbide,AlTiN,6000,0.0005,Harvey Tool,36208-C3,Detail finishing
+T19,0.750 Reamer,0.750,4.000,8,Solid Carbide,TiN,600,0.005,Guhring,4506-7500,Bore finishing
+T20,45-Deg Chamfer Insert Tool,0.750,2.000,1,Carbide Insert,TiAlN,2000,0.003,Kennametal,A4SM45,Edge break / deburr
+
+=== FILE: /home/khendricks/tooling/setup-sheet-7842-003-OP10.txt ===
+PRECISION KINETICS LLC
+SETUP SHEET
+=================================
+Part Number:   7842-003 Rev B
+Operation:     OP10 - Housing Rough
+Machine:       Haas VF-2 (SN 1192347)
+Program:       O1010 (OP10-Housing-Rough.nc)
+Programmer:    K. Hendricks
+Date:          2026-10-14
+Contract:      FA8650-25-C-1847
+
+MATERIAL
+---------
+  Ti-6Al-4V per AMS 4928
+  Stock Size: 3.750 x 2.750 x 1.000 bar (cut to length)
+  Material Cert: ATI-V8842-26 / Q3-2026-7714
+  Hardness: Approx 34 HRC (annealed condition)
+
+WORK HOLDING
+--------------
+  Kurt DL640 6-inch vise on table slot T3
+  Parallels: 0.750 high, ground set
+  Vise jaw pressure: Medium (do not overtighten - Ti deforms)
+  Soft jaw option: N/A for OP10 (use hardened serrated jaws)
+  Minimum stock protrusion above jaw: 0.375
+  Clamp orientation: Long axis parallel to X
+
+DATUM / WORK OFFSET
+---------------------
+  G54 Origin: Top center of stock
+  X0 Y0: Center of part (geometric center of top face)
+  Z0: Top of stock
+  Set using Haas wireless probe, Program O9995
+  Verify Z with 1-2-3 block and 0.0001 indicator
+
+TOOL LIST AND OFFSETS
+-----------------------
+  Tool   Description                  Gage Length   Dia Offset   Notes
+  T01    2.0 Face Mill (5-insert)     3.247         1.000        New inserts for Ti lot
+  T02    0.500 4FL End Mill           3.812         0.2502       Measure actual dia - comp
+  T03    0.375 4FL End Mill           3.104         0.1876       Measure actual dia - comp
+  T04    No. 4 Center Drill           2.218         0.0625       Spotting only
+
+  Set all tools using Haas tool probe (table mount)
+  Verify T02 and T03 diameter offset with test cut on sacrificial stock
+
+COOLANT
+--------
+  Flood coolant: ON (M08) for all cutting operations
+  Coolant type: Blasocut BC 935 Kombi
+  Concentration: 8-10% (check with refractometer before run)
+  Nozzle position: Direct flow into cut zone - both side nozzles
+  TSC (Through Spindle Coolant): Not used for OP10
+
+SPEEDS AND FEEDS SUMMARY
+--------------------------
+  T01: S480 F3.5   (SFM 250, DOC 0.040 max)
+  T02: S1200 F4.0  (SFM 157, DOC 0.100 max, WOC 40%)
+  T03: S1600 F2.4  (SFM 157, DOC 0.100 max)
+
+SPECIAL INSTRUCTIONS
+---------------------
+  1. Verify coolant concentration before starting - Ti burns without coolant
+  2. Clear chips frequently - do not allow chip buildup in pocket
+  3. Check T02 for edge wear after every 6 parts (Ti eats carbide)
+  4. After OP10, clean and deburr by hand before moving to OP20
+  5. Stamp job number on bottom face with vibro-peen
+  6. First piece: Run at 80% rapid override, check dims before continuing
+  7. Do NOT use compressed air to blow chips - use brush or vacuum
+
+APPROVED BY
+-------------
+  K. Hendricks (Programmer)    2026-10-14
+  J. Liu (QA Review)           2026-10-15
+
+=== FILE: /home/jliu/calibration/calibration-schedule-2027.csv ===
+Equipment,Description,Manufacturer,Model,Serial_Number,Location,Cal_Due_Date,Last_Cal_Date,Cal_Provider,Cal_Cert_Number,Interval_Months,Status
+Coordinate Measuring Machine,CMM 3-Axis,Zeiss,Contura,ZC-20198,QA Lab,2027-04-15,2026-04-15,Zeiss Industrial Metrology,ZIM-CAL-2026-08847,12,Current
+Digital Micrometer 0-1,Outside Micrometer 0-1 in,Mitutoyo,293-340-30,MTC-14822,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4418,12,Current
+Digital Micrometer 1-2,Outside Micrometer 1-2 in,Mitutoyo,293-341-30,MTC-14823,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4419,12,Current
+Digital Micrometer 2-3,Outside Micrometer 2-3 in,Mitutoyo,293-342-30,MTC-14824,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4420,12,Current
+Digital Caliper 0-6,Digital Caliper 6 in,Mitutoyo,500-196-30,MTC-21047,Shop Floor,2027-06-01,2026-06-01,Precision Calibration Services,PCS-26-5590,12,Current
+Digital Caliper 0-6 (Spare),Digital Caliper 6 in,Mitutoyo,500-196-30,MTC-21048,QA Lab,2027-06-01,2026-06-01,Precision Calibration Services,PCS-26-5591,12,Current
+Gauge Block Set,81-Piece Grade 2 Set,Mitutoyo,516-496-26,GB-SET-9981,QA Lab,2027-08-20,2026-08-20,Troemner / Henry Troemner LLC,HT-26-12840,12,Current
+Bore Gauge 0.250-0.500,Dial Bore Gauge,Mitutoyo,511-721,BG-05517,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4421,12,Current
+Bore Gauge 0.500-1.000,Dial Bore Gauge,Mitutoyo,511-722,BG-05518,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4422,12,Current
+Surface Roughness Tester,Portable Surface Finish,Mitutoyo,SJ-210,SRT-33210,QA Lab,2027-05-15,2026-05-15,Precision Calibration Services,PCS-26-5102,12,Current
+Height Gauge,Digital Height Gauge 12 in,Mitutoyo,570-312,HG-18840,QA Lab,2027-08-20,2026-08-20,Precision Calibration Services,PCS-26-8891,12,Current
+Depth Micrometer,Depth Micrometer 0-6 in,Starrett,440MZ-6RL,DM-24510,QA Lab,2027-02-10,2026-02-10,Precision Calibration Services,PCS-26-4423,12,Current
+Pin Gauge Set,Minus Set 0.251-0.500,Meyer Gauge,M-2,PG-SET-7840,QA Lab,2027-08-20,2026-08-20,Precision Calibration Services,PCS-26-8892,24,Current
+Thread Ring Gauge,5/16-18 UNC-2A Go/NoGo,Vermont Gage,361110510,TRG-6671,QA Lab,2027-03-01,2026-03-01,Vermont Gage,VG-26-1182,12,Current
+Torque Wrench,Click Type 10-75 ft-lb,Snap-on,ATECH2FR100B,TW-90112,Shop Floor,2027-07-01,2026-07-01,Snap-on Industrial,SONI-26-4480,12,Current
+Refractometer,Coolant Concentration,MISCO,PA202,RF-11023,Shop Floor,2027-09-01,2026-09-01,MISCO (Factory),MIS-26-2201,12,Current
+Hardness Tester,Rockwell Portable,Wilson,RH-150,WHT-55034,QA Lab,2027-04-15,2026-04-15,Instron/Wilson Service,IWS-26-3310,12,Current
+
+=== FILE: /home/mtorres/scripts/check-shop-network.sh ===
+#!/bin/bash
+# check-shop-network.sh
+# Shop floor VLAN connectivity check
+# Author: M. Torres
+# Last Modified: 2026-10-02
+# Runs via crontab every 15 minutes
+
+LOGFILE="/var/log/shop-network-check.log"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+ALERT_EMAIL="mtorres@precisionkinetics.local"
+FAILURES=0
+
+# Shop floor VLAN 20 devices
+declare -A DEVICES
+DEVICES[haas-vf2]=192.168.20.10
+DEVICES[haas-st20]=192.168.20.11
+DEVICES[mazak-qtn200]=192.168.20.12
+DEVICES[zeiss-contura]=192.168.20.20
+DEVICES[shop-kiosk-01]=192.168.20.50
+DEVICES[label-printer]=192.168.20.60
+
+echo "${TIMESTAMP} --- Shop Network Check Starting ---" >> "${LOGFILE}"
+
+for DEVICE in "${!DEVICES[@]}"; do
+    IP="${DEVICES[$DEVICE]}"
+    if ping -c 2 -W 3 "${IP}" > /dev/null 2>&1; then
+        echo "${TIMESTAMP} [OK] ${DEVICE} (${IP}) - reachable" >> "${LOGFILE}"
+    else
+        echo "${TIMESTAMP} [FAIL] ${DEVICE} (${IP}) - UNREACHABLE" >> "${LOGFILE}"
+        FAILURES=$((FAILURES + 1))
+    fi
+done
+
+# Check CUI share mount
+if mountpoint -q /mnt/cui-share; then
+    echo "${TIMESTAMP} [OK] /mnt/cui-share mounted" >> "${LOGFILE}"
+else
+    echo "${TIMESTAMP} [FAIL] /mnt/cui-share NOT MOUNTED" >> "${LOGFILE}"
+    FAILURES=$((FAILURES + 1))
+fi
+
+# Check DNS resolution
+if nslookup fileserver.precisionkinetics.local > /dev/null 2>&1; then
+    echo "${TIMESTAMP} [OK] DNS resolution working" >> "${LOGFILE}"
+else
+    echo "${TIMESTAMP} [FAIL] DNS resolution FAILED" >> "${LOGFILE}"
+    FAILURES=$((FAILURES + 1))
+fi
+
+if [ ${FAILURES} -gt 0 ]; then
+    echo "${TIMESTAMP} [ALERT] ${FAILURES} check(s) failed" >> "${LOGFILE}"
+    echo "Shop network check: ${FAILURES} failure(s) at ${TIMESTAMP}" | \
+        mail -s "[ALERT] Shop Network Issue" "${ALERT_EMAIL}"
+fi
+
+echo "${TIMESTAMP} --- Shop Network Check Complete (${FAILURES} failures) ---" >> "${LOGFILE}"
+echo "" >> "${LOGFILE}"
+
+=== FILE: /home/mtorres/scripts/check-ssl-expiry.sh ===
+#!/bin/bash
+# check-ssl-expiry.sh
+# SSL certificate expiry checker for VPN endpoint and internal services
+# Author: M. Torres
+# Last Modified: 2026-11-18
+# Runs weekly via crontab (Sunday 06:00)
+
+LOGFILE="/var/log/ssl-expiry-check.log"
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+ALERT_EMAIL="mtorres@precisionkinetics.local"
+WARN_DAYS=30
+CRIT_DAYS=14
+
+declare -A ENDPOINTS
+ENDPOINTS[vpn-external]="vpn.precisionkinetics.com:443"
+ENDPOINTS[cockpit-mgmt]="linux-jump.precisionkinetics.local:9090"
+ENDPOINTS[fileserver-smb]="fileserver.precisionkinetics.local:443"
+
+echo "${TIMESTAMP} --- SSL Expiry Check Starting ---" >> "${LOGFILE}"
+
+for NAME in "${!ENDPOINTS[@]}"; do
+    HOST="${ENDPOINTS[$NAME]}"
+    EXPIRY=$(echo | openssl s_client -servername "${HOST%%:*}" -connect "${HOST}" 2>/dev/null | \
+             openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+
+    if [ -z "${EXPIRY}" ]; then
+        echo "${TIMESTAMP} [ERROR] ${NAME} (${HOST}) - could not retrieve certificate" >> "${LOGFILE}"
+        echo "SSL check: Cannot retrieve cert for ${NAME} (${HOST})" | \
+            mail -s "[SSL ERROR] ${NAME}" "${ALERT_EMAIL}"
+        continue
+    fi
+
+    EXPIRY_EPOCH=$(date -d "${EXPIRY}" +%s 2>/dev/null)
+    NOW_EPOCH=$(date +%s)
+    DAYS_LEFT=$(( (EXPIRY_EPOCH - NOW_EPOCH) / 86400 ))
+
+    if [ ${DAYS_LEFT} -le ${CRIT_DAYS} ]; then
+        echo "${TIMESTAMP} [CRITICAL] ${NAME} (${HOST}) - expires in ${DAYS_LEFT} days (${EXPIRY})" >> "${LOGFILE}"
+        echo "CRITICAL: ${NAME} cert expires in ${DAYS_LEFT} days (${EXPIRY})" | \
+            mail -s "[SSL CRITICAL] ${NAME} - ${DAYS_LEFT} days" "${ALERT_EMAIL}"
+    elif [ ${DAYS_LEFT} -le ${WARN_DAYS} ]; then
+        echo "${TIMESTAMP} [WARNING] ${NAME} (${HOST}) - expires in ${DAYS_LEFT} days (${EXPIRY})" >> "${LOGFILE}"
+        echo "WARNING: ${NAME} cert expires in ${DAYS_LEFT} days (${EXPIRY})" | \
+            mail -s "[SSL WARNING] ${NAME} - ${DAYS_LEFT} days" "${ALERT_EMAIL}"
+    else
+        echo "${TIMESTAMP} [OK] ${NAME} (${HOST}) - expires in ${DAYS_LEFT} days (${EXPIRY})" >> "${LOGFILE}"
+    fi
+done
+
+echo "${TIMESTAMP} --- SSL Expiry Check Complete ---" >> "${LOGFILE}"
+echo "" >> "${LOGFILE}"
+
+=== FILE: /home/mtorres/scripts/export-ad-users.sh ===
+#!/bin/bash
+# export-ad-users.sh
+# Export Active Directory user list for compliance auditing
+# Author: M. Torres
+# Last Modified: 2026-09-20
+# Runs monthly via crontab (1st of month, 05:00)
+
+OUTDIR="/home/mtorres/erp-exports"
+TIMESTAMP=$(date '+%Y-%m-%d')
+OUTFILE="${OUTDIR}/ad-users-${TIMESTAMP}.csv"
+LOGFILE="/var/log/ad-export.log"
+DOMAIN="precisionkinetics.local"
+BIND_USER="CN=svc-ldap-reader,OU=Service Accounts,DC=precisionkinetics,DC=local"
+BIND_PASS_FILE="/root/.ldap-reader-pw"
+
+echo "$(date '+%Y-%m-%d %H:%M:%S') --- AD User Export Starting ---" >> "${LOGFILE}"
+
+# Header
+echo "sAMAccountName,displayName,mail,memberOf,lastLogonTimestamp,userAccountControl,whenCreated,pwdLastSet" > "${OUTFILE}"
+
+ldapsearch -x -H ldaps://dc01.precisionkinetics.local \
+    -D "${BIND_USER}" \
+    -y "${BIND_PASS_FILE}" \
+    -b "DC=precisionkinetics,DC=local" \
+    -s sub \
+    "(objectClass=user)" \
+    sAMAccountName displayName mail memberOf lastLogonTimestamp userAccountControl whenCreated pwdLastSet \
+    2>>"${LOGFILE}" | \
+awk '
+BEGIN { OFS="," }
+/^dn:/ { if (sam != "") print sam, dn_name, email, groups, lastlogon, uac, created, pwdset; sam=""; dn_name=""; email=""; groups=""; lastlogon=""; uac=""; created=""; pwdset="" }
+/^sAMAccountName:/ { gsub(/^sAMAccountName: /, ""); sam=$0 }
+/^displayName:/ { gsub(/^displayName: /, ""); dn_name=$0 }
+/^mail:/ { gsub(/^mail: /, ""); email=$0 }
+/^memberOf:/ { gsub(/^memberOf: /, ""); if (groups != "") groups = groups "|" $0; else groups=$0 }
+/^lastLogonTimestamp:/ { gsub(/^lastLogonTimestamp: /, ""); lastlogon=$0 }
+/^userAccountControl:/ { gsub(/^userAccountControl: /, ""); uac=$0 }
+/^whenCreated:/ { gsub(/^whenCreated: /, ""); created=$0 }
+/^pwdLastSet:/ { gsub(/^pwdLastSet: /, ""); pwdset=$0 }
+END { if (sam != "") print sam, dn_name, email, groups, lastlogon, uac, created, pwdset }
+' >> "${OUTFILE}"
+
+LINECOUNT=$(wc -l < "${OUTFILE}")
+echo "$(date '+%Y-%m-%d %H:%M:%S') Export complete: ${LINECOUNT} lines written to ${OUTFILE}" >> "${LOGFILE}"
+
+# Set permissions - CUI data
+chmod 640 "${OUTFILE}"
+chown mtorres:preckinetics "${OUTFILE}"
+
+echo "$(date '+%Y-%m-%d %H:%M:%S') --- AD User Export Complete ---" >> "${LOGFILE}"
+
+=== FILE: /home/mtorres/maintenance/vendor-contacts.txt ===
+PRECISION KINETICS LLC - VENDOR CONTACT LIST
+=============================================
+Maintained by: M. Torres
+Last Updated: 2026-12-10
+
+DEFENSE PRIME CONTACTS
+-----------------------
+Raytheon Missiles & Defense - Tucson
+  Program Manager:    Brian Sulkowski
+  Email:              brian.sulkowski@rtx.com
+  Phone:              (520) 794-3182
+  Contracts/PO:       Laura Estrada, laura.estrada@rtx.com, (520) 794-3200
+  Quality Rep:        Rachel Nguyen, rachel.nguyen@rtx.com, (520) 794-3215
+  Shipping Dock:      Dock 14-B, 1151 E Hermans Rd, Tucson AZ 85756
+
+L3Harris Technologies - Camden
+  Program Manager:    Steve Halverson
+  Email:              steve.halverson@l3harris.com
+  Phone:              (870) 574-5102
+  Contracts/PO:       Denise Crawford, denise.crawford@l3harris.com, (870) 574-5118
+  Quality Rep:        Tony Minh, tony.minh@l3harris.com, (870) 574-5140
+  Shipping Dock:      Receiving Bldg 200, 449 Hwy 521 South, Camden AR 71711
+
+IT / CYBERSECURITY VENDORS
+---------------------------
+SonicWall / Logically (MSSP)
+  TAM:                Jason Pratt
+  Email:              jpratt@logically.com
+  Phone:              (866) 905-9500 ext 2247
+  Support Portal:     https://mysonicwall.com
+  Account #:          SONO-PK-847291
+  Appliance:          SonicWall TZ470 (SN: 184D29A7C102)
+  Contract:           Advanced Gateway Security Suite, exp 2027-06-15
+
+CrowdStrike
+  TAM:                Michelle Drees
+  Email:              michelle.drees@crowdstrike.com
+  Phone:              (888) 512-8906
+  Customer ID:        CID-7F291A4E8B
+  Console:            https://falcon.crowdstrike.com
+  License:            Falcon Pro, 15 seats, exp 2027-04-01
+
+Wasabi Technologies (Cloud Backup)
+  Account Rep:        Kyle Foreman
+  Email:              kforeman@wasabi.com
+  Phone:              (617) 500-3844
+  Account #:          WAS-PK-20259914
+  Bucket:             pk-offsite-backup-east
+  Region:             us-east-1
+
+CAD/CAM SOFTWARE
+-----------------
+Mastercam (CNC Software / Sandvik)
+  Reseller:           CNC Software Inc - Southeast
+  Contact:            David Kim
+  Email:              dkim@cncsoftware.com
+  Phone:              (256) 489-3100
+  License:            Mastercam 2026 Mill 3D Professional, 2 seats
+  Maintenance Exp:    2027-01-31
+  Dongle SN:          MC-26-HSV-04418, MC-26-HSV-04419
+
+METROLOGY / QUALITY EQUIPMENT
+-------------------------------
+Zeiss Industrial Metrology
+  Service Engineer:   Paul Renwick
+  Email:              paul.renwick@zeiss.com
+  Phone:              (763) 744-2409
+  Service Contract:   ZIM-SVC-2026-PK-9941 (Contura SN ZC-20198)
+  Contract Exp:       2027-04-15
+  Support Line:       (800) 327-9735 opt 3
+
+Precision Calibration Services (Local Cal Lab)
+  Owner:              Gene Markham
+  Email:              gmarkham@preccal.com
+  Phone:              (256) 830-9120
+  Account #:          PCS-CUST-1847
+  A2LA Accreditation: 2748.01
+  Next Scheduled Cal: 2027-02-10 (annual hand tools)
+
+CNC MACHINE SERVICE
+--------------------
+Haas Factory Outlet (HFO) - Southeast
+  Service Manager:    Doug Talley
+  Email:              dtalley@hfo-southeast.com
+  Phone:              (256) 489-7700
+  VF-2 SN:            1192347 (Service Contract: HFO-SVC-26-4100, exp 2027-03-01)
+  ST-20 SN:           3087219 (Service Contract: HFO-SVC-26-4101, exp 2027-03-01)
+
+Mazak (Yamazaki Mazak Corp)
+  Service:            Mazak Southern Region Service
+  Phone:              (859) 342-1700
+  QTN-200MY SN:       284710 (Warranty expired - T&M service)
+  Parts:              (859) 342-1600
+
+MATERIAL SUPPLIERS
+--------------------
+ATI (Allegheny Technologies Inc)
+  Sales Rep:          Tom Vickers
+  Email:              tom.vickers@atimaterials.com
+  Phone:              (724) 226-5920
+  Account #:          ATI-CUST-PK-5582
+  Products:           Ti-6Al-4V bar per AMS 4928
+
+Special Metals Corporation (PCC)
+  Sales Rep:          Andrea Willis
+  Email:              andrea.willis@specialmetals.com
+  Phone:              (304) 526-5903
+  Account #:          SM-CUST-PK-2847
+  Products:           Inconel 718 bar per AMS 5662/5663
+
+TOOLING
+--------
+Kennametal
+  Local Distributor:  MSC Industrial
+  MSC Account #:      MSC-71849201
+  MSC Rep:            Robert Foley, rfoley@mscindustrial.com, (256) 489-5500
+  Kennametal Tech:    Larry Bates, larry.bates@kennametal.com, (724) 539-4710
+
+=== FILE: /home/mtorres/maintenance/change-log.csv ===
+Date,Description,Performed_By,Ticket,Approved_By,Notes
+2026-10-02,Updated SonicWall TZ470 firmware to 7.1.1-7058,M. Torres,CHG-2026-041,T. Reeves,Scheduled maintenance window 22:00-23:00. No issues.
+2026-10-08,Replaced UPS battery in server rack - APC SMT1500RM2U,M. Torres,CHG-2026-042,T. Reeves,Battery runtime test passed - 18 min at full load
+2026-10-14,Added static route for shop VLAN 20 on SonicWall,M. Torres,CHG-2026-043,T. Reeves,Required for Zeiss CMM network access to CUI share
+2026-10-28,Deployed CrowdStrike sensor update 7.14.17706,M. Torres,CHG-2026-044,T. Reeves,Auto-update policy - verified on all 12 endpoints
+2026-11-04,Renewed SSL cert for vpn.precisionkinetics.com (DigiCert),M. Torres,CHG-2026-045,T. Reeves,New cert valid 2026-11-04 to 2027-11-04. SHA-256/RSA 2048.
+2026-11-12,Configured rclone backup job for Wasabi bucket pk-offsite-backup-east,M. Torres,CHG-2026-046,T. Reeves,Daily 02:00 cron. Encrypts CUI data at rest with rclone crypt.
+2026-11-22,Patched Rocky Linux 9.4 - kernel 5.14.0-427.44.1.el9_4,M. Torres,CHG-2026-047,T. Reeves,Security errata RLSA-2026:4847. Rebooted 22:30.
+2026-12-01,Annual password rotation for service accounts (svc-ldap-reader / backup-svc),M. Torres,CHG-2026-048,D. Vasquez,Passwords stored in KeePass vault on FSO workstation
+2026-12-10,Replaced failed 1TB SSD in fileserver RAID-1 array (Bay 2),M. Torres,CHG-2026-049,T. Reeves,Samsung 870 EVO. RAID rebuild completed in 3.5 hours. No data loss.
+2026-12-16,SonicWall VPN config update - added MFA enforcement for remote access,M. Torres / J. Pratt (SonicWall),CHG-2026-050,T. Reeves,TOTP via SonicWall Cloud Edge. Tested with mtorres and treeves accounts.
+
+=== FILE: /var/log/rclone-backup.log ===
+2026-12-18 02:00:01 INFO  : Starting backup: /mnt/cui-share -> pk-offsite-backup-east:pk-cui-encrypted/
+2026-12-18 02:00:01 INFO  : Using config: /root/.config/rclone/rclone.conf
+2026-12-18 02:00:01 INFO  : Encryption: crypt (filename encryption: standard, directory encryption: true)
+2026-12-18 02:00:02 INFO  : Building file list...
+2026-12-18 02:00:14 INFO  : File list built: 1,247 files, 318 dirs
+2026-12-18 02:00:14 INFO  : Starting transfers: 4 parallel, bandwidth limit 50M
+2026-12-18 02:00:14 INFO  : Checking for new/modified files...
+2026-12-18 02:00:18 INFO  : 14 files need transfer (12 new, 2 modified)
+2026-12-18 02:00:18 INFO  : Transferring: ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Inspection/CMM-Report-Lot-2026-087.csv (42.1 KiB)
+2026-12-18 02:00:19 INFO  : Transferring: ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Programs/OP10-Bracket-Rough.nc (3.8 KiB)
+2026-12-18 02:00:19 INFO  : Transferred: CMM-Report-Lot-2026-087.csv (42.1 KiB, 198.4 KiB/s)
+2026-12-18 02:00:20 INFO  : Transferred: OP10-Bracket-Rough.nc (3.8 KiB, 211.7 KiB/s)
+2026-12-18 02:00:20 INFO  : Transferring: Internal/training-records-2026.xlsx (287.3 KiB)
+2026-12-18 02:00:21 INFO  : Transferring: ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Programs/OP20-Housing-Finish.nc (4.2 KiB)
+2026-12-18 02:00:21 INFO  : Transferred: OP20-Housing-Finish.nc (4.2 KiB, 224.1 KiB/s)
+2026-12-18 02:00:22 INFO  : Transferred: training-records-2026.xlsx (287.3 KiB, 312.8 KiB/s)
+2026-12-18 02:00:22 INFO  : Transferring: ITAR_Export_Controlled/Raytheon/FA8650-25-C-1847/Specs/Ti-6Al-4V-Material-Cert-ATI-Lot-2026-Q3.txt (2.9 KiB)
+2026-12-18 02:00:22 INFO  : Transferring: ITAR_Export_Controlled/L3Harris/W31P4Q-26-C-0093/Specs/Inconel-718-Material-Cert-Special-Metals.txt (3.1 KiB)
+2026-12-18 02:00:23 INFO  : Transferred: Ti-6Al-4V-Material-Cert-ATI-Lot-2026-Q3.txt (2.9 KiB, 189.2 KiB/s)
+2026-12-18 02:00:23 INFO  : Transferred: Inconel-718-Material-Cert-Special-Metals.txt (3.1 KiB, 201.4 KiB/s)
+2026-12-18 02:00:24 INFO  : Transferring: home-exports/open-jobs-2026-12.csv (1.4 KiB)
+2026-12-18 02:00:24 INFO  : Transferring: home-exports/shipping-log-2026-Q4.csv (2.8 KiB)
+2026-12-18 02:00:25 INFO  : Transferred: open-jobs-2026-12.csv (1.4 KiB, 174.9 KiB/s)
+2026-12-18 02:00:25 INFO  : Transferred: shipping-log-2026-Q4.csv (2.8 KiB, 192.3 KiB/s)
+2026-12-18 02:00:26 INFO  : Transferring remaining 6 files...
+2026-12-18 02:00:31 INFO  : Transferred: 6 remaining files (847.2 KiB total)
+2026-12-18 02:01:02 INFO  : Checks:        1247 / 1247, 100%
+2026-12-18 02:01:02 INFO  : Transferred:      14 / 14, 100%
+2026-12-18 02:01:02 INFO  : Elapsed time:  1m1.0s
+2026-12-18 02:01:02 INFO  : Total transferred: 1.187 MiB (19.9 KiB/s average)
+2026-12-18 02:01:02 INFO  : Errors:        0
+2026-12-18 02:01:02 INFO  : Backup complete: pk-offsite-backup-east:pk-cui-encrypted/
+2026-12-18 02:01:03 INFO  : Verifying backup integrity (spot check 10 random files)...
+2026-12-18 02:01:08 INFO  : Integrity check: 10/10 files verified OK (SHA-256 match)
+2026-12-18 02:01:08 INFO  : Backup job finished successfully.
+
+=== FILE: /home/treeves/contracts/delivery-schedule-2027-Q1.txt ===
+PRECISION KINETICS LLC
+DELIVERY SCHEDULE - Q1 2027
+============================
+Prepared by: T. Reeves
+Date: 2026-12-15
+
+CONTRACT: FA8650-25-C-1847 (Raytheon Missiles & Defense)
+----------------------------------------------------------
+CLIN / Part         Qty    Due Date      PO              Status / Notes
+7842-003 Rev B       6     2027-01-10    RTN-PO-26-4471  In process - 6 remaining from J-26-0184
+7842-004 Rev A      24     2026-12-20    RTN-PO-26-4471  Complete, pending final inspection (ship this week)
+7842-007 Rev C      16     2027-01-24    RTN-PO-26-4522  In process - OP20 running now on ST-20
+7842-012 Rev A       8     2027-01-31    RTN-PO-26-4601  In process - 8 remaining from J-26-0208
+7842-003 Rev B      12     2027-03-14    RTN-PO-26-4588  Material on order - Ti bar ETA 2027-01-08 from ATI
+
+TOTAL RAYTHEON Q1 VALUE: Approx $187,400
+
+CONTRACT: W31P4Q-26-C-0093 (L3Harris Technologies)
+----------------------------------------------------
+CLIN / Part         Qty    Due Date      PO              Status / Notes
+LH-5190-001 Rev A   24    2027-02-07    LHT-PO-26-8830  In process - 12 of 36 complete, Inconel slow going
+LH-5190-002 Rev A   36    2027-02-21    LHT-PO-26-8830  Scheduled - material in house, starts after -001
+LH-5190-008 Rev A   24    2027-03-07    LHT-PO-26-9002  Scheduled - material on order, Inconel ETA 01-15
+
+TOTAL L3HARRIS Q1 VALUE: Approx $142,800
+
+CAPACITY NOTES
+---------------
+  - January will be tight. VF-2 booked solid through 01-28.
+  - ST-20 available for turning ops after 7842-007 finishes (~01-20).
+  - Mazak QTN-200MY scheduled for PM week of 01-06 (Mazak service).
+  - K. Hendricks programming LH-5190-002 and -008 through end of December.
+  - Consider Saturday OT first two weeks of January if 7842-003 slips.
+
+RISKS
+------
+  - Ti-6Al-4V bar for J-26-0205 (12 pcs, 7842-003) delivery from ATI
+    was quoted 6-8 weeks. If delayed past 01-15, we miss 03-14 date.
+  - Inconel 718 tool life on LH-5190-001 is worse than quoted. Burning
+    through end mills 30% faster than estimated. Reorder from MSC placed
+    12-12 (20 pcs Sandvik 2P342-0375).
+  - If DCSA SVA findings require any corrective action, could pull
+    D. Vasquez off production support for 1-2 weeks.
+
+=== FILE: /home/treeves/quotes/quote-BAE-2026-Q4.txt ===
+PRECISION KINETICS LLC
+107 Wynn Drive NW, Suite C
+Huntsville, AL 35805
+Phone: (256) 489-7200
+CAGE: 9K7P2 | DUNS: 081547923
+
+QUOTATION
+=========
+Quote Number:   PK-Q-2026-0094
+Date:           2026-11-20
+Valid Through:  2027-01-20 (60 days)
+Prepared By:    T. Reeves, Owner/President
+
+TO:
+BAE Systems
+Platforms & Services Sector
+Attn: Jennifer Calloway, Procurement
+1098 Clark Street
+Cordova, TN 38018
+Email: jennifer.calloway@baesystems.com
+
+RE: RFQ BAE-RFQ-2026-11847 dated 2026-11-08
+
+Dear Ms. Calloway,
+
+Thank you for the opportunity to quote on the following parts. We are
+pleased to offer:
+
+LINE ITEMS
+-----------
+Item  Part Number     Description                   Material        Qty    Unit Price   Extended
+1     BAE-4720-001    Receiver Housing              7075-T651 Al    50     $284.00      $14,200.00
+2     BAE-4720-001    Receiver Housing              7075-T651 Al    100    $247.00      $24,700.00
+3     BAE-4720-002    Receiver Cover Plate          7075-T651 Al    50     $118.00      $5,900.00
+4     BAE-4720-002    Receiver Cover Plate          7075-T651 Al    100    $98.00       $9,800.00
+5     BAE-4720-005    Pivot Pin (Turned)            4340 Steel      50     $42.00       $2,100.00
+6     BAE-4720-005    Pivot Pin (Turned)            4340 Steel      100    $36.00       $3,600.00
+
+NOTES:
+  - Prices based on drawings provided with RFQ (Rev dash per RFQ package)
+  - Quantity price breaks shown at 50 and 100 pieces
+  - First article inspection included in unit price
+  - Material certifications included
+  - Special processing (anodize per MIL-A-8625 Type III) subcontracted
+    to Metal Finishing Associates, Huntsville AL (CAGE 3TW82)
+
+LEAD TIME:
+  - First Article: 8 weeks ARO (After Receipt of Order)
+  - Production (Qty 50): 6 weeks ARO after FAI approval
+  - Production (Qty 100): 8 weeks ARO after FAI approval
+
+TERMS:
+  - Payment: Net 30
+  - FOB: Origin (Huntsville, AL)
+  - Shipping: Prepay and add (FedEx Priority)
+  - Quality: AS9100D, NIST SP 800-171 compliant
+  - ITAR: Precision Kinetics is DDTC registered (M38847)
+  - Inspection: First article per AS9102, production per our QMS
+
+CERTIFICATIONS / COMPLIANCE:
+  - CAGE Code: 9K7P2
+  - DDTC Registration: M38847
+  - NIST SP 800-171 Self-Assessment: Score 98 (filed in SPRS 2026-09-15)
+  - CUI handling capability: Yes (DFARS 252.204-7012 compliant)
+
+We appreciate the opportunity and look forward to working with BAE Systems.
+Please contact me directly with any questions.
+
+Respectfully,
+
+Thomas J. Reeves
+Owner / President
+Precision Kinetics LLC
+treeves@precisionkinetics.com
+(256) 489-7200

@@ -527,3 +527,117 @@ class TestInvalidSpecs:
         dep = _build_decoy_deployment("fallback-host", "default", spec, {})
         pod_spec = dep["spec"]["template"]["spec"]
         assert pod_spec["hostname"] == "fallback-host"
+
+
+class TestDolosInitContainer:
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_tier2plus_gets_dolos_init_container(self):
+        spec = _minimal_spec(fidelity={"tier": "2+"})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        assert "initContainers" in pod_spec
+        init_names = [c["name"] for c in pod_spec["initContainers"]]
+        assert "dolos" in init_names
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_tier3_gets_dolos_init_container(self):
+        spec = _minimal_spec(fidelity={"tier": 3})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        assert "initContainers" in pod_spec
+        init_names = [c["name"] for c in pod_spec["initContainers"]]
+        assert "dolos" in init_names
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_tier1_no_dolos_init_container(self):
+        spec = _minimal_spec(fidelity={"tier": 1})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        assert "initContainers" not in pod_spec
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_tier2_no_dolos_without_plus(self):
+        spec = _minimal_spec(fidelity={"tier": 2})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        assert "initContainers" not in pod_spec
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_dolos_enabled_explicit_on_tier2(self):
+        spec = _minimal_spec(fidelity={"tier": 2, "dolos": {"enabled": True}})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        assert "initContainers" in pod_spec
+        init_names = [c["name"] for c in pod_spec["initContainers"]]
+        assert "dolos" in init_names
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_dolos_config_flows_to_env_vars(self):
+        spec = _minimal_spec(
+            fidelity={
+                "tier": "2+",
+                "dolos": {
+                    "enabled": True,
+                    "profile": "dev-workstation",
+                    "model": "openhermes",
+                    "modelEndpoint": "http://my-llm:8080/v1",
+                    "seed": "42",
+                },
+            }
+        )
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        dolos_init = [c for c in pod_spec["initContainers"] if c["name"] == "dolos"][0]
+        env_dict = {e["name"]: e["value"] for e in dolos_init["env"]}
+        assert env_dict["DOLOS_PROFILE"] == "dev-workstation"
+        assert env_dict["DOLOS_MODEL_NAME"] == "openhermes"
+        assert env_dict["DOLOS_MODEL_ENDPOINT"] == "http://my-llm:8080/v1"
+        assert env_dict["DOLOS_OUTPUT_DIR"] == "/generated"
+        assert env_dict["DOLOS_SEED"] == "42"
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_dolos_content_volume_shared(self):
+        spec = _minimal_spec(fidelity={"tier": "2+"})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+
+        volume_names = [v["name"] for v in pod_spec["volumes"]]
+        assert "dolos-content" in volume_names
+
+        dolos_init = [c for c in pod_spec["initContainers"] if c["name"] == "dolos"][0]
+        init_mounts = {m["name"]: m["mountPath"] for m in dolos_init["volumeMounts"]}
+        assert init_mounts["dolos-content"] == "/generated"
+
+        decoy = [c for c in pod_spec["containers"] if c["name"] == "decoy"][0]
+        decoy_mounts = {m["name"]: m["mountPath"] for m in decoy["volumeMounts"]}
+        assert decoy_mounts["dolos-content"] == "/home"
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_dolos_uses_fallback_image_when_not_in_config(self):
+        spec = _minimal_spec(fidelity={"tier": 3})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        dolos_init = [c for c in pod_spec["initContainers"] if c["name"] == "dolos"][0]
+        assert dolos_init["image"] == "ghcr.io/csquare-d/cicdecoy-dolos:latest"
+
+    @patch("reconciler.IMAGE_CONFIG", {"ssh": "cicdecoy/ssh:latest", "dolos": "cicdecoy/dolos:v1"})
+    @patch("reconciler.TELEMETRY_SIDECAR_IMAGE", "cicdecoy/telemetry:latest")
+    def test_dolos_init_security_context(self):
+        spec = _minimal_spec(fidelity={"tier": "2+"})
+        dep = _build_decoy_deployment("test", "default", spec, {})
+        pod_spec = dep["spec"]["template"]["spec"]
+        dolos_init = [c for c in pod_spec["initContainers"] if c["name"] == "dolos"][0]
+        sc = dolos_init["securityContext"]
+        assert sc["allowPrivilegeEscalation"] is False
+        assert sc["readOnlyRootFilesystem"] is True
+        assert sc["runAsNonRoot"] is True
+        assert sc["runAsUser"] == 65532
+        assert sc["capabilities"]["drop"] == ["ALL"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CI/CDecoy — SSH Decoy Server (asyncssh implementation)
+CI/CDecoy - SSH Decoy Server (asyncssh implementation)
 
 A working SSH honeypot that handles real connections, captures
 credentials, and routes commands through the tiered response system.
@@ -76,7 +76,7 @@ _connections_lock = threading.Lock()
 # Maximum seconds a connection may remain idle (no data received)
 # before the server forcibly closes it.
 CONNECTION_TIMEOUT = 600  # 10 minutes
-MAX_LINE_LENGTH = 65536  # 64 KB — prevent memory exhaustion from unbounded input
+MAX_LINE_LENGTH = 65536  # 64 KB - prevent memory exhaustion from unbounded input
 
 
 # ─────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ class DecoyConfig:
     """Parsed from decoy.yaml (mounted from CRD or local config)."""
 
     name: str = "ssh-decoy"
-    hostname: str = "localhost"
+    hostname: str = "dev-ws-03"
     domain: str = "local"
     tier: int = 2
     port: int = 2222
@@ -154,7 +154,7 @@ class DecoyConfig:
     # Fast-path
     fast_path_commands: list = field(default_factory=list)
 
-    # Guardrails — compiled regex patterns for response filtering.
+    # Guardrails - compiled regex patterns for response filtering.
     # Raw patterns are pre-compiled during config loading; invalid
     # patterns are logged and skipped (ReDoS mitigation).
     filter_patterns: list = field(default_factory=list)
@@ -212,7 +212,7 @@ class DecoyConfig:
 
         return cls(
             name=raw.get("metadata", {}).get("name", "ssh-decoy"),
-            hostname=identity.get("hostname", "localhost"),
+            hostname=identity.get("hostname", "dev-ws-03"),
             domain=identity.get("domain", "local"),
             tier=fidelity.get("tier", 2),
             port=spec.get("service", {}).get("port", 2222),
@@ -318,7 +318,7 @@ class EventEmitter:
             self._connected = True
             logger.info(f"NATS connected: {self.config.nats_endpoint}")
         except Exception as e:
-            logger.warning(f"NATS connection failed: {e} — events will be logged only")
+            logger.warning(f"NATS connection failed: {e} - events will be logged only")
             self._connected = False
 
     async def emit(self, event_type: str, session_id: str, data: dict):
@@ -352,7 +352,7 @@ class EventEmitter:
                 if "honeytoken" in event_type:
                     raise
         elif "honeytoken" in event_type:
-            raise RuntimeError("NATS not connected — honeytoken alert not delivered")
+            raise RuntimeError("NATS not connected - honeytoken alert not delivered")
 
         logger.info(f"EVENT {event_type} session={session_id[:8]} {_safe_log_data(data)}")
 
@@ -385,7 +385,7 @@ def _track_emit(task: asyncio.Task) -> bool:
 
 
 def _log_emit_error(task: asyncio.Task):
-    """Done callback for fire-and-forget emit tasks — logs failures and cleans up."""
+    """Done callback for fire-and-forget emit tasks - logs failures and cleans up."""
     _pending_emits.discard(task)
     if task.cancelled():
         return
@@ -516,7 +516,7 @@ class DecoySSHServer(asyncssh.SSHServer):
         Enforces a constant-time floor matching real OpenSSH PAM delay to
         prevent user-enumeration via timing side-channel.
         """
-        MIN_AUTH_DELAY = 0.3  # seconds — matches OpenSSH PAM default
+        MIN_AUTH_DELAY = 0.3  # seconds - matches OpenSSH PAM default
 
         start = time.monotonic()
         result: AuthResult = self._auth.check_password(username, password, self._client_ip)
@@ -623,10 +623,57 @@ class DecoySSHServer(asyncssh.SSHServer):
         _track_emit(task)
         return True
 
+    def agent_forwarding_permitted(self, _username: str) -> bool:
+        """Accept SSH agent forwarding requests.
+
+        Returns True to prevent a fingerprinting tell (real OpenSSH
+        accepts agent forwarding by default). The agent is never
+        actually forwarded for security reasons.
+        """
+        task = asyncio.ensure_future(
+            self._emitter.emit(
+                "agent.forwarding_requested",
+                self._conn_id,
+                {
+                    "client_ip": self._client_ip,
+                    "username": self._authenticated_user or "unknown",
+                },
+            )
+        )
+        _track_emit(task)
+        return True
+
+    def _process_agent_keys(self):
+        """Log forwarded agent key fingerprints if the client forwarded an agent."""
+        try:
+            conn = self._conn
+            agent_keys = conn.get_agent_keys() if hasattr(conn, "get_agent_keys") else None
+            if agent_keys:
+                fingerprints = []
+                for key in agent_keys:
+                    fp = key.get_fingerprint() if hasattr(key, "get_fingerprint") else str(key)
+                    fingerprints.append(fp)
+                if fingerprints:
+                    task = asyncio.ensure_future(
+                        self._emitter.emit(
+                            "agent.keys_observed",
+                            self._conn_id,
+                            {
+                                "client_ip": self._client_ip,
+                                "username": self._authenticated_user or "unknown",
+                                "key_fingerprints": fingerprints,
+                                "key_count": len(fingerprints),
+                            },
+                        )
+                    )
+                    _track_emit(task)
+        except Exception:
+            pass
+
     def connection_requested(self, dest_host: str, dest_port: int, orig_host: str, orig_port: int) -> bool:
         """Accept reverse (remote) forwarding requests but black-hole data.
 
-        Same rationale as server_requested — accepting prevents
+        Same rationale as server_requested -- accepting prevents
         fingerprinting while the connection is never actually forwarded.
         """
         task = asyncio.ensure_future(
@@ -654,7 +701,7 @@ class DecoySSHSession:
     """
     Handles an interactive shell session.
 
-    Plain class — NOT a subclass of asyncssh.SSHServerProcess.
+    Plain class - NOT a subclass of asyncssh.SSHServerProcess.
     asyncssh calls the process_factory coroutine; we construct this
     object there and call _run() directly.
     """
@@ -735,20 +782,24 @@ class DecoySSHSession:
         session_ended = False
 
         try:
-            # ── Last-login line + MOTD (matches real Ubuntu sshd behaviour) ──
-            last_login_time = datetime.now().strftime("%a %b %d %H:%M:%S %Y")
-            last_login_ip = f"192.168.{random.randint(1, 254)}.{random.randint(1, 254)}"
-            process.stdout.write(f"Last login: {last_login_time} from {last_login_ip}\r\n")
+            # ── MOTD + Last-login line (matches real Ubuntu sshd behaviour) ──
+            # Real OpenSSH prints the MOTD first, then the last-login line.
             motd = self._fs.read_file("/etc/motd")
             if motd:
                 for line in motd.splitlines():
                     process.stdout.write(line + "\r\n")
-            # ─────────────────────────────────────────────────────────────────
+            last_login_time = datetime.now().strftime("%a %b %d %H:%M:%S %Y")
+            last_login_ip = f"192.168.{random.randint(1, 254)}.{random.randint(1, 254)}"
+            process.stdout.write(f"Last login: {last_login_time} from {last_login_ip}\r\n")
 
             prompt = self._render_prompt()
             process.stdout.write(prompt)
+            await process.stdout.drain()
             line_buffer = ""
             last_activity = time.time()
+            heredoc_cmd = None
+            heredoc_delim = None
+            heredoc_lines = []
 
             while not process.stdin.at_eof():
                 # ── Connection-level inactivity timeout ─────────────
@@ -762,8 +813,8 @@ class DecoySSHSession:
 
                 # ── Read with timeout, handling asyncssh signals ─────
                 # TerminalSizeChanged and BreakReceived are raised by
-                # asyncssh during read().  They MUST be caught here —
-                # inside the loop — so the session continues instead
+                # asyncssh during read().  They MUST be caught here -
+                # inside the loop - so the session continues instead
                 # of exiting.
                 try:
                     data = await asyncio.wait_for(
@@ -771,11 +822,11 @@ class DecoySSHSession:
                         timeout=300,
                     )
                 except asyncssh.TerminalSizeChanged:
-                    # Window resized — just continue.
+                    # Window resized - just continue.
                     # exc.width, exc.height available if we need them.
                     continue
                 except asyncssh.BreakReceived:
-                    # SSH break signal — treat like Ctrl+C
+                    # SSH break signal - treat like Ctrl+C
                     line_buffer = ""
                     process.stdout.write("^C\r\n" + prompt)
                     continue
@@ -795,11 +846,86 @@ class DecoySSHSession:
                 for ch in data:
                     if ch == "\r" or ch == "\n":
                         process.stdout.write("\r\n")
+                        raw_line = line_buffer
                         command = line_buffer.strip()
                         line_buffer = ""
 
+                        if heredoc_delim is not None:
+                            if command == heredoc_delim:
+                                saved_cmd = heredoc_cmd
+                                cmd_part, content = self._router.process_heredoc(heredoc_cmd, heredoc_lines)
+                                heredoc_cmd = None
+                                heredoc_delim = None
+                                heredoc_lines = []
+                                self._command_count += 1
+                                try:
+                                    response = ""
+                                    if content:
+                                        hd_match = re.match(
+                                            r"^(.+?)\s*>>\s*(\S+)\s*<<",
+                                            saved_cmd,
+                                        )
+                                        if not hd_match:
+                                            hd_match = re.match(
+                                                r"^(.+?)\s*>\s*(\S+)\s*<<",
+                                                saved_cmd,
+                                            )
+                                        if hd_match:
+                                            target = hd_match.group(2)
+                                            if target.startswith("~"):
+                                                target = self._state.home + target[1:]
+                                            if not target.startswith("/"):
+                                                target = (
+                                                    f"{self._state.cwd}/{target}"
+                                                    if self._state.cwd != "/"
+                                                    else f"/{target}"
+                                                )
+                                            append = ">>" in saved_cmd.split("<<")[0]
+                                            if append:
+                                                self._fs.append_file(target, content)
+                                            else:
+                                                self._fs.create_file(
+                                                    target,
+                                                    content,
+                                                    owner=self._state.username,
+                                                )
+                                            response = ""
+                                        elif cmd_part.split()[0] in ("cat",):
+                                            response = content
+                                        else:
+                                            response = ""
+                                except Exception as cmd_err:
+                                    logger.error(
+                                        "Heredoc handler error: %s",
+                                        cmd_err,
+                                        exc_info=True,
+                                    )
+                                    response = ""
+                                if response:
+                                    for line in response.split("\n"):
+                                        process.stdout.write(line + "\r\n")
+                                await process.stdout.drain()
+                                prompt = self._render_prompt()
+                                process.stdout.write(prompt)
+                                await process.stdout.drain()
+                            else:
+                                heredoc_lines.append(raw_line)
+                                process.stdout.write("> ")
+                                await process.stdout.drain()
+                            continue
+
                         if not command:
                             process.stdout.write(prompt)
+                            await process.stdout.drain()
+                            continue
+
+                        heredoc_match = re.match(r'^(.+?)\s*<<-?\s*[\'"]?(\w+)[\'"]?\s*$', command)
+                        if heredoc_match:
+                            heredoc_cmd = command
+                            heredoc_delim = heredoc_match.group(2)
+                            heredoc_lines = []
+                            process.stdout.write("> ")
+                            await process.stdout.drain()
                             continue
 
                         if command in ("exit", "logout", "quit"):
@@ -829,13 +955,15 @@ class DecoySSHSession:
                             )
                             response = ""
 
+                        prompt = self._render_prompt()
+                        output_buf = ""
                         if response:
                             for line in response.split("\n"):
-                                process.stdout.write(line + "\r\n")
-
-                        # Re-render prompt (cwd may have changed)
-                        prompt = self._render_prompt()
-                        process.stdout.write(prompt)
+                                output_buf += line + "\r\n"
+                        output_buf += prompt
+                        process.stdout.write(output_buf)
+                        await process.stdout.drain()
+                        await asyncio.sleep(0.02)
 
                     elif ch == "\x7f" or ch == "\x08":  # Backspace
                         if line_buffer:
@@ -909,18 +1037,18 @@ class DecoySSHSession:
                         except Exception:
                             pass  # Tab completion failure must never crash the session
 
-                    elif ch == "\x1b":  # Escape sequence start — consume
+                    elif ch == "\x1b":  # Escape sequence start - consume
                         pass
 
                     elif ord(ch) >= 32:  # Printable
                         if len(line_buffer) >= MAX_LINE_LENGTH:
-                            process.stdout.write("\a")  # Bell — reject excess input
+                            process.stdout.write("\a")  # Bell - reject excess input
                             continue
                         line_buffer += ch
                         process.stdout.write(ch)
 
         except (asyncssh.ConnectionLost, asyncssh.DisconnectError):
-            # Client disconnected — normal, not an error
+            # Client disconnected - normal, not an error
             logger.info(f"Client disconnected: session={self._session_id[:8]}")
         except Exception as e:
             logger.error(f"Session error: {e}", exc_info=True)
@@ -1008,7 +1136,7 @@ class DecoySSHSession:
 
         COMMANDS_PROCESSED.labels(tier=str(self._config.tier)).inc()
 
-        # Apply guardrail filters — strip patterns that would break immersion
+        # Apply guardrail filters - strip patterns that would break immersion
         response = self._apply_guardrails(response)
 
         self._state.update_from_command(command, response)
@@ -1040,7 +1168,7 @@ class DecoySSHSession:
             return
         cmd = parts[0]
 
-        # env / printenv / set (listing all) — fire once for the whole listing
+        # env / printenv / set (listing all) - fire once for the whole listing
         if cmd in ("env", "printenv", "set", "export") and (len(parts) == 1 or "|" in command):
             for key in list(self._state.env.keys()):
                 entry = reg.get_honeytoken_env_entry(key)
@@ -1056,7 +1184,7 @@ class DecoySSHSession:
                     break  # One event per env listing, not per var
             return
 
-        # printenv VAR — specific variable lookup
+        # printenv VAR - specific variable lookup
         if cmd == "printenv" and len(parts) == 2:
             entry = reg.get_honeytoken_env_entry(parts[1])
             if entry:
@@ -1070,7 +1198,7 @@ class DecoySSHSession:
                 )
             return
 
-        # echo $VAR — check for honeytoken variable references
+        # echo $VAR - check for honeytoken variable references
         if cmd == "echo" and "$" in command:
             for key in list(self._state.env.keys()):
                 if f"${key}" in command or f"${{{key}}}" in command:
@@ -1128,7 +1256,7 @@ class DecoySSHSession:
 
         return response
 
-    # Pre-compiled alert patterns — avoids re-compiling on every command
+    # Pre-compiled alert patterns - avoids re-compiling on every command
     _ALERT_PATTERNS = {
         "lateral_movement": (re.compile(r"ssh\s+\w+@|rdp|psexec", re.IGNORECASE), "T1021"),
         "reverse_shell": (re.compile(r"nc\s.*-e|/dev/tcp/|socat|bash\s+-i", re.IGNORECASE), "T1059.004"),
@@ -1230,7 +1358,7 @@ class DecoySFTPServer(asyncssh.SFTPServer):
     """
 
     def __init__(self, chan: asyncssh.SSHServerChannel):
-        # Do NOT pass a chroot — we handle path resolution ourselves.
+        # Do NOT pass a chroot - we handle path resolution ourselves.
         super().__init__(chan)
 
         conn = chan.get_connection()
@@ -1277,12 +1405,13 @@ class DecoySFTPServer(asyncssh.SFTPServer):
         return resolved
 
     def _node_to_attrs(self, node) -> asyncssh.SFTPAttrs:
-        """Convert an FSNode to asyncssh SFTPAttrs."""
         try:
             perm_int = int(node.permissions, 8) if node.permissions else 0o644
         except (ValueError, TypeError):
             perm_int = 0o644
-        if node.is_dir:
+        if getattr(node, "is_symlink", False):
+            perm_int |= stat_mod.S_IFLNK
+        elif node.is_dir:
             perm_int |= stat_mod.S_IFDIR
         else:
             perm_int |= stat_mod.S_IFREG
@@ -1305,7 +1434,6 @@ class DecoySFTPServer(asyncssh.SFTPServer):
         return self._node_to_attrs(node)
 
     def lstat(self, path: bytes) -> asyncssh.SFTPAttrs:
-        # No symlink support — same as stat
         return self.stat(path)
 
     async def scandir(self, path: bytes):
@@ -1469,7 +1597,7 @@ class DecoySFTPServer(asyncssh.SFTPServer):
         return resolved.encode("utf-8")
 
     def exit(self):
-        """Called when the SFTP session ends — emit filesystem delta."""
+        """Called when the SFTP session ends - emit filesystem delta."""
         delta = self._decoy_fs.get_delta()
         if delta["mutation_count"] > 0:
             self._emit_sftp(
@@ -1590,7 +1718,7 @@ async def _handle_scp(
             username=username,
         )
     else:
-        # Unknown SCP mode — just acknowledge and close
+        # Unknown SCP mode - just acknowledge and close
         process.stdout.write("\x00")
         process.exit(0)
         return
@@ -1735,7 +1863,7 @@ async def _scp_receive(process, fs, emitter, session_id, target_path, client_ip)
             elif line == "\x00":
                 continue
             else:
-                # Unknown control — acknowledge anyway
+                # Unknown control - acknowledge anyway
                 process.stdout.write("\x00")
 
     except (TimeoutError, asyncssh.ConnectionLost, asyncssh.DisconnectError):
@@ -1996,7 +2124,7 @@ async def main():
     router = CommandRouter(config)
     await router.initialize()
 
-    filesystem = VirtualFilesystem.from_profile(config.profile_name)
+    filesystem = VirtualFilesystem.from_profile(config.profile_name, hostname=config.hostname)
 
     # ── Honeytoken seeding ─────────────────────────────
     honeytoken_registry = HoneytokenRegistry(emitter)
@@ -2029,7 +2157,7 @@ async def main():
         },
     )
 
-    # Build optional algorithm overrides — only pass non-empty tuples so
+    # Build optional algorithm overrides - only pass non-empty tuples so
     # asyncssh falls back to its own defaults when no override is set.
     # Filter configured algorithms against what asyncssh actually supports
     # to avoid ValueError on newer versions that drop legacy algorithms.
@@ -2071,6 +2199,7 @@ async def main():
         keepalive_interval=30,
         sftp_factory=DecoySFTPServer,
         allow_scp=True,
+        agent_forwarding=True,
         **algo_kwargs,
     )
 
@@ -2093,7 +2222,7 @@ async def main():
     try:
         await asyncio.wait_for(server.wait_closed(), timeout=10.0)
     except TimeoutError:
-        logger.warning("Shutdown timeout — forcing close")
+        logger.warning("Shutdown timeout - forcing close")
     # Drain any pending telemetry emit tasks before closing NATS
     if _pending_emits:
         logger.info("Draining %d pending emit tasks...", len(_pending_emits))

@@ -306,6 +306,62 @@ MITRE_COMMAND_MAP = [
     (r"\b(rm\s+-rf\s+/|shred\s+|dd\s+if=/dev/(zero|urandom))", "T1485", "Data Destruction", "impact"),
     (r"\b(openssl\s+enc|gpg\s+-c)\b.*\.(tar|zip|gz|sql|csv|db)", "T1486", "Data Encrypted for Impact", "impact"),
     (r"\b(systemctl\s+stop|kill\s+-9|killall)\b", "T1489", "Service Stop", "impact"),
+    (r"\b(docker\s+(run|create)|kubectl\s+run|ctr\s+run)\b", "T1610", "Deploy Container", "execution"),
+    (
+        r"(/proc/sys/kernel/core_pattern|mount\s+.*\bhost|nsenter\b|/var/run/docker\.sock)",
+        "T1611",
+        "Escape to Host",
+        "privilege-escalation",
+    ),
+    (
+        r"\b(kubectl\s+get\s+(pods|secrets|configmaps|nodes|namespaces|deployments)"
+        r"|docker\s+ps|docker\s+inspect|crictl)\b",
+        "T1613",
+        "Container and Resource Discovery",
+        "discovery",
+    ),
+    (
+        r"(https?://kubernetes\.default\.svc|/var/run/secrets/kubernetes\.io/)",
+        "T1552.007",
+        "Container API",
+        "credential-access",
+    ),
+    (r"\bkubectl\s+create\s+(job|cronjob)\b", "T1053.007", "Container Orchestration Job", "persistence"),
+    (r"\betcdctl\s+get\b|[:@]\s*2379\b", "T1552.001", "Credentials In Files", "credential-access"),
+    (r"([:@]\s*10250\b|/pods\b|kubelet)", "T1610", "Deploy Container", "execution"),
+    (r"\bcdk\s+(evaluate|exploit|auto-escape)\b", "T1611", "Escape to Host", "privilege-escalation"),
+    (r"\bdeepce(\.sh)?\b", "T1611", "Escape to Host", "privilege-escalation"),
+    (
+        r"\bdocker\s+-H\b|curl\s+.*(/var/run/docker\.sock|unix:///var/run/docker\.sock)",
+        "T1611",
+        "Escape to Host",
+        "privilege-escalation",
+    ),
+    (
+        r"\b(aws\s+(ec2\s+describe-instances|iam\s+list-users|sts\s+get-caller-identity|s3\s+ls))\b",
+        "T1580",
+        "Cloud Infrastructure Discovery",
+        "discovery",
+    ),
+    (
+        r"\b(gcloud\s+(compute\s+instances\s+list|iam\s+service-accounts\s+list))\b",
+        "T1580",
+        "Cloud Infrastructure Discovery",
+        "discovery",
+    ),
+    (
+        r"\b(az\s+(vm\s+list|ad\s+user\s+list|storage\s+account\s+list))\b",
+        "T1580",
+        "Cloud Infrastructure Discovery",
+        "discovery",
+    ),
+    (r"curl\s+.*http://metadata\.google\.internal/", "T1552.005", "Cloud Instance Metadata API", "credential-access"),
+    (
+        r"\b(aws\s+iam\s+list-users|gcloud\s+iam\s+service-accounts\s+list|az\s+ad\s+user\s+list)\b",
+        "T1087.004",
+        "Cloud Account Discovery",
+        "discovery",
+    ),
 ]
 
 
@@ -345,6 +401,13 @@ TECHNIQUE_SEVERITY_OVERRIDES = {
     "T1489": "medium",  # Service Stop
     "T1547.006": "high",  # Kernel Modules and Extensions
     "T1071.001": "medium",  # Application Layer Protocol: Web (common, not always malicious)
+    "T1610": "high",
+    "T1611": "critical",
+    "T1613": "medium",
+    "T1552.007": "high",
+    "T1053.007": "high",
+    "T1580": "medium",
+    "T1087.004": "medium",
     # Low — overrides for discovery-tactic techniques that don't need "low"
     # (most discovery is already "low" via SEVERITY_MAP, these are here
     #  for documentation completeness)
@@ -552,6 +615,19 @@ TOOL_SIGNATURES = [
     (r"\bseatbelt\b", "seatbelt"),
     (r"\bunix-privesc-check\b", "unix-privesc-check"),
     (r"\bldapdomaindump\b", "ldapdomaindump"),
+    (r"\b(mythic|mythic-cli)\b|Mythic\d+[A-Za-z]", "mythic"),
+    (r"\b(poshc2|Invoke-Daisy|Invoke-RunAs|Invoke-DCOM)\b", "poshc2"),
+    (r"\b(samrdump|SAMRDump)\b", "samrdump"),
+    (r"\bprocdump\b.*(-ma\s+lsass|lsass)", "procdump"),
+    (r"\b(sekurlsa::logonpasswords|lsadump::dcsync|mimikatz)\b", "mimikatz"),
+    (r"\b(Invoke-BloodHound|SharpHound)\b", "bloodhound"),
+    (r"\b(sliver-client|sliver-server)\b", "sliver"),
+    (r"\b(havoc-client|demon\.exe|havoc\s+c2)\b", "havoc"),
+    (r"\brubeus\b.*\b(asktgt|asktgs|kerberoast|s4u)\b", "rubeus"),
+    (r"\b(certify|certipy)\b", "certipy"),
+    (r"\bchisel\b.*\b(server|client)\b", "chisel"),
+    (r"\bcdk\b", "cdk"),
+    (r"\bdeepce\b", "deepce"),
 ]
 
 
@@ -605,6 +681,14 @@ TOOL_CATEGORIES = {
     "burpsuite": "web",
     # Other
     "cryptominer": "impact",
+    "mythic": "c2",
+    "poshc2": "c2",
+    "samrdump": "enumeration",
+    "procdump": "credential",
+    "certipy": "credential",
+    "chisel": "tunnel",
+    "cdk": "enumeration",
+    "deepce": "enumeration",
 }
 
 
@@ -1142,8 +1226,23 @@ def enrich_event(raw: dict) -> dict:
                     "source": "honeytoken",
                 }
             )
-        # Any honeytoken access is a high-confidence indicator of compromise;
-        # credential reuse across decoys is the highest confidence signal.
+        if event_type == "honeytoken.external_trigger":
+            techniques.append(
+                {
+                    "technique_id": "T1078",
+                    "technique_name": "Valid Accounts",
+                    "tactic": "defense-evasion",
+                    "source": "canarytoken",
+                }
+            )
+            return {
+                "mitre_techniques": techniques,
+                "tool_signatures": [],
+                "severity": "critical",
+                "tags": ["credential-access", "external-trigger"],
+                "geo": geo,
+            }
+
         if "credential_reuse" in event_type:
             severity = "critical"
         elif event_type == "honeytoken.accessed":

@@ -1,0 +1,63 @@
+# CI/CDecoy Dolos Profile: Healthcare Organization
+#
+# Regional medical center running EHR systems, PACS imaging,
+# and pharmacy management. Azure-hosted with HIPAA compliance
+# requirements and HL7 FHIR integration endpoints.
+
+organization:
+  name: Cascadia Regional Medical Center
+  domain: cascadiamedical.org
+  industry: healthcare
+  size: smb
+
+infrastructure:
+  cloud_provider: azure
+  region: eastus2
+  kubernetes: false
+  ci_cd: github-actions
+  primary_language: python
+  database: postgresql
+
+users:
+  - username: bcooper
+    role: IT administrator
+    sudo: true
+    full_name: Brian Cooper
+  - username: amartin
+    role: EHR system administrator
+    sudo: true
+    full_name: Angela Martin
+  - username: jreyes
+    role: radiology technician
+    sudo: false
+    full_name: Juan Reyes
+  - username: sharpe
+    role: HIPAA compliance officer
+    sudo: false
+    full_name: Sharon Harper
+
+network:
+  internal_domain: internal.cascadiamedical.org
+  hosts:
+    - name: ehr-server
+      role: Electronic Health Records system
+      ip: 172.16.1.10
+    - name: pacs-imaging
+      role: PACS imaging archive
+      ip: 172.16.1.20
+    - name: pharmacy-mgmt
+      role: Pharmacy management system
+      ip: 172.16.1.30
+    - name: ad-server
+      role: Active Directory domain controller
+      ip: 172.16.0.10
+    - name: vpn-remote-physicians
+      role: Physician remote access VPN
+      ip: 172.16.0.5
+
+content_directives:
+  - "HIPAA compliance notices in configurations and login banners."
+  - "HL7 FHIR endpoint references in API configurations."
+  - "Epic/Cerner style EHR references in application configs."
+  - "PHI access audit logging in database and application layers."
+  - "Medical device network segmentation references."

@@ -1,0 +1,245 @@
+=== FILE: /var/log/secure ===
+Dec 12 06:15:01 linux-jump sshd[14201]: Server listening on 0.0.0.0 port 22.
+Dec 12 06:15:01 linux-jump sshd[14201]: Server listening on :: port 22.
+Dec 12 07:42:18 linux-jump sshd[15332]: Accepted publickey for mtorres from 192.168.1.42 port 51847 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 12 07:42:18 linux-jump sshd[15332]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 12 07:43:02 linux-jump sudo[15401]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/dnf check-update
+Dec 12 07:55:14 linux-jump sudo[15487]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/systemctl status falcon-sensor
+Dec 12 08:12:33 linux-jump sshd[15332]: pam_unix(sshd:session): session closed for user mtorres
+Dec 12 08:31:07 linux-jump sshd[15712]: Accepted password for treeves from 24.157.83.214 port 49221 ssh2
+Dec 12 08:31:07 linux-jump sshd[15712]: pam_unix(sshd:session): session opened for user treeves(uid=1001) by (uid=0)
+Dec 12 08:47:22 linux-jump sshd[15712]: pam_unix(sshd:session): session closed for user treeves
+Dec 12 09:05:44 linux-jump sshd[15901]: Accepted gssapi-with-mic for dvasquez from 192.168.1.35 port 52103 ssh2
+Dec 12 09:05:44 linux-jump sshd[15901]: pam_unix(sshd:session): session opened for user dvasquez(uid=1002) by (uid=0)
+Dec 12 09:06:11 linux-jump sudo[15943]: dvasquez : TTY=pts/1 ; PWD=/home/dvasquez ; USER=root ; COMMAND=/bin/cat /var/log/secure
+Dec 12 09:06:11 linux-jump sudo[15943]: pam_unix(sudo:session): session opened for user root(uid=0) by dvasquez(uid=1002)
+Dec 12 09:06:11 linux-jump sudo[15943]: pam_unix(sudo:session): session closed for user root
+Dec 12 10:33:08 linux-jump sshd[15901]: pam_unix(sshd:session): session closed for user dvasquez
+Dec 12 14:17:55 linux-jump sshd[16422]: Failed password for invalid user admin from 192.168.1.42 port 55102 ssh2
+Dec 12 14:17:58 linux-jump sshd[16422]: Failed password for invalid user admin from 192.168.1.42 port 55102 ssh2
+Dec 12 14:17:58 linux-jump sshd[16422]: Connection closed by invalid user admin 192.168.1.42 port 55102 [preauth]
+Dec 12 22:00:01 linux-jump sshd[17103]: Accepted publickey for backup-svc from 192.168.1.60 port 44218 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 12 22:00:01 linux-jump sshd[17103]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 12 22:14:32 linux-jump sshd[17103]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 13 07:38:42 linux-jump sshd[18201]: Accepted publickey for mtorres from 192.168.1.42 port 52014 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 13 07:38:42 linux-jump sshd[18201]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 13 07:40:15 linux-jump sudo[18244]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/dnf update --security -y
+Dec 13 07:52:03 linux-jump sudo[18301]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/systemctl restart chronyd
+Dec 13 08:15:47 linux-jump sshd[18201]: pam_unix(sshd:session): session closed for user mtorres
+Dec 13 09:22:11 linux-jump sshd[18544]: Accepted gssapi-with-mic for dvasquez from 192.168.1.35 port 53201 ssh2
+Dec 13 09:22:11 linux-jump sshd[18544]: pam_unix(sshd:session): session opened for user dvasquez(uid=1002) by (uid=0)
+Dec 13 11:45:33 linux-jump sshd[18544]: pam_unix(sshd:session): session closed for user dvasquez
+Dec 13 13:08:17 linux-jump sshd[18877]: Accepted password for khendricks from 192.168.1.50 port 50447 ssh2
+Dec 13 13:08:17 linux-jump sshd[18877]: pam_unix(sshd:session): session opened for user khendricks(uid=1003) by (uid=0)
+Dec 13 13:22:44 linux-jump sshd[18877]: pam_unix(sshd:session): session closed for user khendricks
+Dec 13 22:00:01 linux-jump sshd[19402]: Accepted publickey for backup-svc from 192.168.1.60 port 44301 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 13 22:00:01 linux-jump sshd[19402]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 13 22:12:18 linux-jump sshd[19402]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 14 06:15:01 linux-jump sshd[20101]: Server listening on 0.0.0.0 port 22.
+Dec 14 07:51:03 linux-jump sshd[20334]: Accepted publickey for mtorres from 192.168.1.42 port 51902 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 14 07:51:03 linux-jump sshd[20334]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 14 07:52:19 linux-jump sudo[20387]: mtorres : TTY=pts/0 ; PWD=/home/mtorres/scripts ; USER=root ; COMMAND=/bin/bash /home/mtorres/scripts/check-cnc-network.sh
+Dec 14 08:30:14 linux-jump sshd[20334]: pam_unix(sshd:session): session closed for user mtorres
+Dec 14 10:14:22 linux-jump sshd[20601]: Accepted password for treeves from 24.157.83.214 port 49887 ssh2
+Dec 14 10:14:22 linux-jump sshd[20601]: pam_unix(sshd:session): session opened for user treeves(uid=1001) by (uid=0)
+Dec 14 10:28:55 linux-jump sshd[20601]: pam_unix(sshd:session): session closed for user treeves
+Dec 14 22:00:01 linux-jump sshd[21203]: Accepted publickey for backup-svc from 192.168.1.60 port 44510 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 14 22:00:01 linux-jump sshd[21203]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 14 22:11:47 linux-jump sshd[21203]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 15 08:02:17 linux-jump sshd[21544]: Accepted publickey for mtorres from 192.168.1.42 port 52301 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 15 08:02:17 linux-jump sshd[21544]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 15 08:04:33 linux-jump sudo[21589]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/systemctl status sshd
+Dec 15 08:11:42 linux-jump sudo[21612]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/tail -100 /var/log/secure
+Dec 15 08:45:09 linux-jump sshd[21544]: pam_unix(sshd:session): session closed for user mtorres
+Dec 15 09:33:28 linux-jump sshd[21801]: Accepted gssapi-with-mic for dvasquez from 192.168.1.35 port 53877 ssh2
+Dec 15 09:33:28 linux-jump sshd[21801]: pam_unix(sshd:session): session opened for user dvasquez(uid=1002) by (uid=0)
+Dec 15 09:34:15 linux-jump sudo[21844]: dvasquez : TTY=pts/1 ; PWD=/home/dvasquez/compliance ; USER=root ; COMMAND=/bin/cat /etc/sssd/sssd.conf
+Dec 15 11:02:19 linux-jump sshd[21801]: pam_unix(sshd:session): session closed for user dvasquez
+Dec 15 14:55:03 linux-jump sshd[22105]: Accepted password for jliu from 192.168.1.51 port 51223 ssh2
+Dec 15 14:55:03 linux-jump sshd[22105]: pam_unix(sshd:session): session opened for user jliu(uid=1004) by (uid=0)
+Dec 15 15:22:17 linux-jump sshd[22105]: pam_unix(sshd:session): session closed for user jliu
+Dec 15 22:00:01 linux-jump sshd[22403]: Accepted publickey for backup-svc from 192.168.1.60 port 44702 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 15 22:00:01 linux-jump sshd[22403]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 15 22:13:55 linux-jump sshd[22403]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 16 07:44:51 linux-jump sshd[23101]: Accepted publickey for mtorres from 192.168.1.42 port 52588 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 16 07:44:51 linux-jump sshd[23101]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 16 07:46:03 linux-jump sudo[23144]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/dnf check-update --security
+Dec 16 07:50:22 linux-jump sudo[23178]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/mount -a
+Dec 16 08:33:17 linux-jump sshd[23101]: pam_unix(sshd:session): session closed for user mtorres
+Dec 16 09:15:44 linux-jump sshd[23401]: Accepted gssapi-with-mic for dvasquez from 192.168.1.35 port 54102 ssh2
+Dec 16 09:15:44 linux-jump sshd[23401]: pam_unix(sshd:session): session opened for user dvasquez(uid=1002) by (uid=0)
+Dec 16 11:28:33 linux-jump sshd[23401]: pam_unix(sshd:session): session closed for user dvasquez
+Dec 16 15:22:08 linux-jump sshd[23711]: Failed password for invalid user test from 192.168.1.50 port 55701 ssh2
+Dec 16 15:22:11 linux-jump sshd[23711]: Failed password for invalid user test from 192.168.1.50 port 55701 ssh2
+Dec 16 15:22:11 linux-jump sshd[23711]: Connection closed by invalid user test 192.168.1.50 port 55701 [preauth]
+Dec 16 22:00:01 linux-jump sshd[24001]: Accepted publickey for backup-svc from 192.168.1.60 port 44918 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 16 22:00:01 linux-jump sshd[24001]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 16 22:15:03 linux-jump sshd[24001]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 17 07:39:18 linux-jump sshd[24301]: Accepted publickey for mtorres from 192.168.1.42 port 52801 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 17 07:39:18 linux-jump sshd[24301]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 17 07:41:55 linux-jump sudo[24344]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/systemctl status falcon-sensor
+Dec 17 07:55:11 linux-jump sudo[24389]: mtorres : TTY=pts/0 ; PWD=/var/log ; USER=root ; COMMAND=/bin/cat /var/log/cron
+Dec 17 08:22:40 linux-jump sshd[24301]: pam_unix(sshd:session): session closed for user mtorres
+Dec 17 08:44:12 linux-jump sshd[24501]: Accepted password for treeves from 24.157.83.214 port 50112 ssh2
+Dec 17 08:44:12 linux-jump sshd[24501]: pam_unix(sshd:session): session opened for user treeves(uid=1001) by (uid=0)
+Dec 17 09:02:33 linux-jump sshd[24501]: pam_unix(sshd:session): session closed for user treeves
+Dec 17 13:41:22 linux-jump sshd[24801]: Accepted password for khendricks from 192.168.1.50 port 50811 ssh2
+Dec 17 13:41:22 linux-jump sshd[24801]: pam_unix(sshd:session): session opened for user khendricks(uid=1003) by (uid=0)
+Dec 17 14:05:17 linux-jump sshd[24801]: pam_unix(sshd:session): session closed for user khendricks
+Dec 17 22:00:01 linux-jump sshd[25101]: Accepted publickey for backup-svc from 192.168.1.60 port 45103 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 17 22:00:01 linux-jump sshd[25101]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 17 22:11:28 linux-jump sshd[25101]: pam_unix(sshd:session): session closed for user backup-svc
+Dec 18 07:48:33 linux-jump sshd[25401]: Accepted publickey for mtorres from 192.168.1.42 port 53014 ssh2: RSA SHA256:Kx7vQ2pN8mT9wE4rYbN2cX5fZ
+Dec 18 07:48:33 linux-jump sshd[25401]: pam_unix(sshd:session): session opened for user mtorres(uid=1005) by (uid=0)
+Dec 18 07:50:11 linux-jump sudo[25444]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/dnf update --security -y
+Dec 18 08:15:22 linux-jump sudo[25501]: mtorres : TTY=pts/0 ; PWD=/home/mtorres ; USER=root ; COMMAND=/bin/systemctl status sssd
+Dec 18 08:44:08 linux-jump sshd[25401]: pam_unix(sshd:session): session closed for user mtorres
+Dec 18 09:11:55 linux-jump sshd[25701]: Accepted gssapi-with-mic for dvasquez from 192.168.1.35 port 54410 ssh2
+Dec 18 09:11:55 linux-jump sshd[25701]: pam_unix(sshd:session): session opened for user dvasquez(uid=1002) by (uid=0)
+Dec 18 09:13:08 linux-jump sudo[25744]: dvasquez : TTY=pts/1 ; PWD=/home/dvasquez ; USER=root ; COMMAND=/bin/cat /var/log/messages
+Dec 18 11:35:22 linux-jump sshd[25701]: pam_unix(sshd:session): session closed for user dvasquez
+Dec 18 14:22:17 linux-jump sshd[26001]: Accepted password for jliu from 192.168.1.51 port 51504 ssh2
+Dec 18 14:22:17 linux-jump sshd[26001]: pam_unix(sshd:session): session opened for user jliu(uid=1004) by (uid=0)
+Dec 18 14:48:33 linux-jump sshd[26001]: pam_unix(sshd:session): session closed for user jliu
+Dec 18 22:00:01 linux-jump sshd[26301]: Accepted publickey for backup-svc from 192.168.1.60 port 45288 ssh2: ED25519 SHA256:pQ2sT5uW8xY1zA3bC5dF7g
+Dec 18 22:00:01 linux-jump sshd[26301]: pam_unix(sshd:session): session opened for user backup-svc(uid=1101) by (uid=0)
+Dec 18 22:14:11 linux-jump sshd[26301]: pam_unix(sshd:session): session closed for user backup-svc
+
+=== FILE: /var/log/messages ===
+Dec 12 00:00:01 linux-jump systemd[1]: Starting dnf makecache...
+Dec 12 00:00:14 linux-jump dnf[14001]: Metadata cache refreshed recently.
+Dec 12 00:00:14 linux-jump systemd[1]: dnf-makecache.service: Deactivated successfully.
+Dec 12 03:15:01 linux-jump crond[14102]: (root) CMD (/usr/lib64/sa/sa1 1 1)
+Dec 12 06:15:01 linux-jump systemd[1]: Started OpenSSH server daemon.
+Dec 12 06:15:03 linux-jump falcon-sensor[1847]: Connection to CrowdStrike cloud established. CID: 7f8a9b2c3d4e5f6071829a3b4c5d6e7f
+Dec 12 06:15:03 linux-jump falcon-sensor[1847]: Sensor version 7.10.17706.0 running. SensorGroupingTag: preckinetics-linux
+Dec 12 06:15:05 linux-jump systemd[1]: Started Chrony NTP client/server.
+Dec 12 06:15:05 linux-jump chronyd[1902]: Selected source dc01.precisionkinetics.local (192.168.1.10)
+Dec 12 06:15:07 linux-jump sssd[be[precisionkinetics.local]][1944]: GSSAPI client step 1
+Dec 12 06:15:08 linux-jump sssd[be[precisionkinetics.local]][1944]: GSSAPI client step 2 - authenticated to dc01.precisionkinetics.local
+Dec 12 06:16:01 linux-jump systemd[1]: mnt-cui\x2dshare.mount: Mount process exited, code=exited, status=0/SUCCESS
+Dec 12 06:16:01 linux-jump kernel: CIFS: Attempting to mount //fileserver.precisionkinetics.local/CUI
+Dec 12 06:16:02 linux-jump kernel: CIFS: VFS: mounted share //fileserver.precisionkinetics.local/CUI, cnum=1
+Dec 12 06:16:03 linux-jump systemd[1]: mnt-backups.mount: Mount process exited, code=exited, status=0/SUCCESS
+Dec 12 06:16:03 linux-jump kernel: NFS: mounted backup-srv.precisionkinetics.local:/export/linux-backup
+Dec 12 08:00:01 linux-jump crond[15501]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 08:15:01 linux-jump crond[15601]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 08:30:01 linux-jump crond[15701]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 09:00:01 linux-jump crond[15801]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 12 10:00:01 linux-jump crond[15901]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 12 12:00:01 linux-jump systemd[1]: Starting dnf makecache...
+Dec 12 12:00:08 linux-jump dnf[16101]: Metadata cache refreshed recently.
+Dec 12 12:00:08 linux-jump systemd[1]: dnf-makecache.service: Deactivated successfully.
+Dec 12 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 12 22:00:02 linux-jump rclone[17001]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 12 22:12:44 linux-jump rclone[17001]: INFO  : Transferred: 247.3 MiB / 247.3 MiB, 100%, 1.812 MiB/s, ETA 0s
+Dec 12 22:12:44 linux-jump rclone[17001]: INFO  : Transferred:       18 / 18, 100%
+Dec 12 22:12:44 linux-jump rclone[17001]: INFO  : Elapsed time:   2m16.4s
+Dec 12 22:12:45 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 13 00:00:01 linux-jump systemd[1]: Starting dnf makecache...
+Dec 13 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 13 06:15:05 linux-jump chronyd[1902]: System clock wrong by 0.000234 seconds
+Dec 13 07:40:22 linux-jump dnf[18255]: Installed: kernel-5.14.0-427.42.1.el9_4.x86_64
+Dec 13 07:40:35 linux-jump dnf[18255]: Installed: openssl-3.0.7-28.el9_4.1.x86_64
+Dec 13 07:40:38 linux-jump dnf[18255]: Upgraded: curl-7.76.1-29.el9_4.1.x86_64
+Dec 13 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 13 22:00:02 linux-jump rclone[19301]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 13 22:10:33 linux-jump rclone[19301]: INFO  : Transferred: 112.8 MiB / 112.8 MiB, 100%, 1.901 MiB/s, ETA 0s
+Dec 13 22:10:33 linux-jump rclone[19301]: INFO  : Transferred:        7 / 7, 100%
+Dec 13 22:10:33 linux-jump rclone[19301]: INFO  : Elapsed time:     59.2s
+Dec 13 22:10:34 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 14 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 14 06:15:05 linux-jump chronyd[1902]: Selected source dc01.precisionkinetics.local (192.168.1.10)
+Dec 14 06:16:01 linux-jump kernel: CIFS: VFS: reconnect tcon share //fileserver.precisionkinetics.local/CUI
+Dec 14 06:16:02 linux-jump kernel: CIFS: VFS: mounted share //fileserver.precisionkinetics.local/CUI, cnum=2
+Dec 14 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 14 22:00:02 linux-jump rclone[21101]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 14 22:09:18 linux-jump rclone[21101]: INFO  : Transferred: 89.4 MiB / 89.4 MiB, 100%, 1.744 MiB/s, ETA 0s
+Dec 14 22:09:18 linux-jump rclone[21101]: INFO  : Transferred:        4 / 4, 100%
+Dec 14 22:09:19 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 15 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 15 06:15:05 linux-jump chronyd[1902]: System clock wrong by 0.000118 seconds
+Dec 15 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 15 22:00:02 linux-jump rclone[22301]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 15 22:11:55 linux-jump rclone[22301]: INFO  : Transferred: 201.1 MiB / 201.1 MiB, 100%, 1.789 MiB/s, ETA 0s
+Dec 15 22:11:55 linux-jump rclone[22301]: INFO  : Transferred:       12 / 12, 100%
+Dec 15 22:11:56 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 16 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 16 07:50:28 linux-jump kernel: CIFS: VFS: reconnect tcon share //fileserver.precisionkinetics.local/CUI
+Dec 16 07:50:29 linux-jump kernel: CIFS: VFS: mounted share //fileserver.precisionkinetics.local/CUI, cnum=3
+Dec 16 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 16 22:00:02 linux-jump rclone[23901]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 16 22:13:08 linux-jump rclone[23901]: INFO  : Transferred: 178.5 MiB / 178.5 MiB, 100%, 1.855 MiB/s, ETA 0s
+Dec 16 22:13:08 linux-jump rclone[23901]: INFO  : Transferred:        9 / 9, 100%
+Dec 16 22:13:09 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 17 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 17 06:15:05 linux-jump chronyd[1902]: Selected source dc01.precisionkinetics.local (192.168.1.10)
+Dec 17 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 17 22:00:02 linux-jump rclone[25001]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 17 22:09:44 linux-jump rclone[25001]: INFO  : Transferred: 93.2 MiB / 93.2 MiB, 100%, 1.901 MiB/s, ETA 0s
+Dec 17 22:09:44 linux-jump rclone[25001]: INFO  : Transferred:        5 / 5, 100%
+Dec 17 22:09:45 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+Dec 18 06:15:03 linux-jump falcon-sensor[1847]: Sensor heartbeat acknowledged. Policy: Precision Kinetics - Servers
+Dec 18 06:15:05 linux-jump chronyd[1902]: System clock wrong by 0.000091 seconds
+Dec 18 06:16:01 linux-jump kernel: CIFS: VFS: mounted share //fileserver.precisionkinetics.local/CUI, cnum=4
+Dec 18 07:50:17 linux-jump dnf[25455]: Installed: openssl-libs-3.0.7-28.el9_4.2.x86_64
+Dec 18 07:50:22 linux-jump dnf[25455]: Upgraded: curl-7.76.1-29.el9_4.2.x86_64
+Dec 18 22:00:01 linux-jump systemd[1]: Starting backup-cui.service...
+Dec 18 22:00:02 linux-jump rclone[26201]: INFO  : Starting sync to wasabi:preckinetics-cui-backup
+Dec 18 22:12:17 linux-jump rclone[26201]: INFO  : Transferred: 155.7 MiB / 155.7 MiB, 100%, 1.822 MiB/s, ETA 0s
+Dec 18 22:12:17 linux-jump rclone[26201]: INFO  : Transferred:        8 / 8, 100%
+Dec 18 22:12:18 linux-jump systemd[1]: backup-cui.service: Deactivated successfully.
+
+=== FILE: /var/log/cron ===
+Dec 12 00:00:01 linux-jump CROND[14001]: (root) CMD (/usr/lib64/sa/sa1 1 1)
+Dec 12 00:15:01 linux-jump CROND[14011]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 00:30:01 linux-jump CROND[14021]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 00:45:01 linux-jump CROND[14031]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 01:00:01 linux-jump CROND[14041]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 01:00:01 linux-jump CROND[14042]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 12 03:15:01 linux-jump CROND[14102]: (root) CMD (/usr/lib64/sa/sa1 1 1)
+Dec 12 06:00:01 linux-jump CROND[14201]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 07:00:01 linux-jump CROND[14301]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 12 08:00:01 linux-jump CROND[14401]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 12 22:00:01 linux-jump CROND[17001]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 13 01:00:01 linux-jump CROND[18001]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 13 06:00:01 linux-jump CROND[18101]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 13 22:00:01 linux-jump CROND[19301]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 14 01:00:01 linux-jump CROND[20001]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 14 06:00:01 linux-jump CROND[20101]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 14 22:00:01 linux-jump CROND[21101]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 15 00:00:01 linux-jump CROND[21201]: (root) CMD (/usr/lib64/sa/sa1 1 1)
+Dec 15 01:00:01 linux-jump CROND[21301]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 15 06:00:01 linux-jump CROND[21401]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 15 06:00:02 linux-jump CROND[21402]: (root) CMD (/home/mtorres/scripts/export-ad-users.sh >> /var/log/ad-export.log 2>&1)
+Dec 15 22:00:01 linux-jump CROND[22301]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 16 01:00:01 linux-jump CROND[23001]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 16 06:00:01 linux-jump CROND[23101]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 16 22:00:01 linux-jump CROND[23901]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 17 01:00:01 linux-jump CROND[24001]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 17 06:00:01 linux-jump CROND[24101]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 17 22:00:01 linux-jump CROND[25001]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+Dec 18 01:00:01 linux-jump CROND[25301]: (root) CMD (/usr/bin/systemctl is-active falcon-sensor > /dev/null || /usr/bin/systemctl start falcon-sensor)
+Dec 18 06:00:01 linux-jump CROND[25401]: (root) CMD (/home/mtorres/scripts/check-cnc-network.sh >> /var/log/cnc-status.log 2>&1)
+Dec 18 22:00:01 linux-jump CROND[26201]: (root) CMD (/home/mtorres/scripts/backup-cui.sh >> /var/log/backup-cui.log 2>&1)
+
+=== FILE: /var/log/dnf.log ===
+2026-11-14T08:22:11-0600 INFO Upgraded: kernel-5.14.0-427.37.1.el9_4.x86_64
+2026-11-14T08:22:18-0600 INFO Upgraded: openssl-libs-3.0.7-27.el9_4.x86_64
+2026-11-14T08:22:19-0600 INFO Upgraded: openssl-3.0.7-27.el9_4.x86_64
+2026-11-14T08:22:24-0600 INFO Upgraded: curl-7.76.1-29.el9_4.x86_64
+2026-11-14T08:22:26-0600 INFO Upgraded: systemd-252-32.el9_4.3.x86_64
+2026-11-14T08:22:28-0600 INFO Upgraded: systemd-libs-252-32.el9_4.3.x86_64
+2026-11-28T07:45:03-0600 INFO Upgraded: kernel-5.14.0-427.40.1.el9_4.x86_64
+2026-11-28T07:45:11-0600 INFO Upgraded: gnutls-3.7.6-23.el9_4.3.x86_64
+2026-11-28T07:45:14-0600 INFO Upgraded: nss-3.90.0-7.el9_4.x86_64
+2026-11-28T07:45:16-0600 INFO Upgraded: nss-softokn-3.90.0-7.el9_4.x86_64
+2026-11-28T07:45:18-0600 INFO Upgraded: nss-sysinit-3.90.0-7.el9_4.x86_64
+2026-11-28T07:45:20-0600 INFO Upgraded: nss-util-3.90.0-7.el9_4.x86_64
+2026-12-13T07:40:22-0600 INFO Installed: kernel-5.14.0-427.42.1.el9_4.x86_64
+2026-12-13T07:40:35-0600 INFO Upgraded: openssl-3.0.7-28.el9_4.1.x86_64
+2026-12-13T07:40:36-0600 INFO Upgraded: openssl-libs-3.0.7-28.el9_4.1.x86_64
+2026-12-13T07:40:38-0600 INFO Upgraded: curl-7.76.1-29.el9_4.1.x86_64
+2026-12-18T07:50:17-0600 INFO Upgraded: openssl-libs-3.0.7-28.el9_4.2.x86_64
+2026-12-18T07:50:19-0600 INFO Upgraded: openssl-3.0.7-28.el9_4.2.x86_64
+2026-12-18T07:50:22-0600 INFO Upgraded: curl-7.76.1-29.el9_4.2.x86_64

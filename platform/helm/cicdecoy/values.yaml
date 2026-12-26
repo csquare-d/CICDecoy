@@ -62,6 +62,18 @@ httpDecoy:
     loginPortals: "corporate,aws,gitlab"
     companyName: "Acme Corp"
 
+# ── Dolos Content Generation (Tier 2+ init container) ─
+dolos:
+  enabled: true
+  image:
+    repository: ghcr.io/csquare-d/cicdecoy-dolos
+    tag: latest
+  model:
+    endpoint: "http://inference:8000/v1"
+    name: "dolphin-mistral"
+  defaultProfile: "sre-workstation"
+  seed: ""
+
 # ── Telemetry Sidecar ────────────────────────────────
 telemetrySidecar:
   enabled: true

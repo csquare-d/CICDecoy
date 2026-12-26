@@ -1,5 +1,5 @@
 """
-CI/CDecoy — Virtual Filesystem
+CI/CDecoy - Virtual Filesystem
 
 Builds an in-memory filesystem from base skeleton + profile JSON.
 Supports runtime mutation (create/delete files and dirs) so attacker
@@ -30,6 +30,8 @@ class FSNode:
     permissions: str = "0644"
     modified: str = ""
     children: dict = field(default_factory=dict)
+    is_symlink: bool = False
+    symlink_target: str | None = None
 
     def __post_init__(self):
         if not self.modified:
@@ -38,8 +40,25 @@ class FSNode:
             self.modified = dt.strftime("%b %d %H:%M")
         if self.content and not self.size:
             self.size = len(self.content.encode("utf-8", errors="replace"))
+        if self.is_dir and self.size == 0:
+            self.size = 4096
         if self.is_dir and self.permissions == "0644":
             self.permissions = "0755"
+        if self.is_symlink and self.permissions == "0644":
+            self.permissions = "0777"
+
+    @property
+    def link_count(self) -> int:
+        """Compute realistic link count.
+
+        Files always have 1 hard link. Directories have 2 (self + parent's
+        entry) plus one for each immediate subdirectory (each subdirectory's
+        '..' entry counts as a hard link back to the parent).
+        """
+        if not self.is_dir:
+            return 1
+        subdir_count = sum(1 for c in self.children.values() if c.is_dir)
+        return 2 + subdir_count
 
 
 class VirtualFilesystem:
@@ -48,14 +67,37 @@ class VirtualFilesystem:
         self.profile_data: dict = {}
 
     @classmethod
-    def from_profile(cls, profile_name: str) -> "VirtualFilesystem":
+    def from_profile(cls, profile_name: str, hostname: str = "") -> "VirtualFilesystem":
         fs = cls()
         fs._build_base_skeleton()
 
         if profile_name:
             fs._load_profile(profile_name)
 
+        if hostname:
+            fs.set_hostname(hostname)
+
         return fs
+
+    def set_hostname(self, hostname: str):
+        self._add_file("/etc/hostname", hostname, "root", "0644")
+        hosts_content = (
+            f"127.0.0.1\tlocalhost\n"
+            f"127.0.1.1\t{hostname}\n"
+            f"\n"
+            f"10.0.1.10\tdb-prod.corp.internal db-prod\n"
+            f"10.0.1.20\tredis-prod.corp.internal redis-prod\n"
+            f"10.0.2.5\tbuild-server.internal build-server\n"
+            f"10.0.2.10\tgitlab.corp.internal gitlab\n"
+            f"10.0.2.15\tmonitoring.corp.internal monitoring\n"
+            f"10.0.3.5\tvpn.corp.internal vpn\n"
+            f"\n"
+            f"::1\t\tlocalhost ip6-localhost ip6-loopback\n"
+            f"ff02::1\t\tip6-allnodes\n"
+            f"ff02::2\t\tip6-allrouters"
+        )
+        self._add_file("/etc/hosts", hosts_content, "root", "0644")
+        self._generate_motd(hostname)
 
     # ── Public API ───────────────────────────────────
 
@@ -74,12 +116,6 @@ class VirtualFilesystem:
     def file_exists(self, path: str) -> bool:
         """Return True if path exists (file or directory)."""
         return self._resolve(path) is not None
-
-    def read_file(self, path: str) -> str | None:
-        node = self._resolve(path)
-        if node is None or node.is_dir:
-            return None
-        return node.content or ""
 
     def list_directory(self, path: str, long_format: bool = False, show_hidden: bool = False) -> str:
         node = self._resolve(path)
@@ -150,6 +186,7 @@ class VirtualFilesystem:
                 path=path,
                 is_dir=True,
                 owner=owner,
+                group=owner,
                 permissions="0755",
                 modified=datetime.now(UTC).strftime("%b %d %H:%M"),
             )
@@ -184,6 +221,61 @@ class VirtualFilesystem:
             del parent.children[dirname]
             return True
         return False
+
+    MAX_SYMLINK_DEPTH = 10
+
+    def create_symlink(self, link_path: str, target: str, owner: str = "root") -> bool:
+        basename = os.path.basename(link_path)
+        if basename in (".", "..") or len(basename) > 255:
+            return False
+        parent_path = os.path.dirname(link_path)
+        parent = self._resolve(parent_path)
+        if parent and parent.is_dir:
+            parent.children[basename] = FSNode(
+                name=basename,
+                path=link_path,
+                is_symlink=True,
+                symlink_target=target,
+                owner=owner,
+                permissions="0777",
+                size=len(target),
+                modified=datetime.now(UTC).strftime("%b %d %H:%M"),
+            )
+            return True
+        return False
+
+    def resolve_symlink(self, path: str, depth: int = 0) -> FSNode | None:
+        if depth > self.MAX_SYMLINK_DEPTH:
+            return None
+        node = self._resolve(path)
+        if node is None:
+            return None
+        if node.is_symlink and node.symlink_target:
+            target = node.symlink_target
+            if not target.startswith("/"):
+                parent = os.path.dirname(path)
+                target = os.path.normpath(os.path.join(parent, target))
+            return self.resolve_symlink(target, depth + 1)
+        return node
+
+    def readlink(self, path: str) -> str | None:
+        node = self._resolve(path)
+        if node and node.is_symlink:
+            return node.symlink_target
+        return None
+
+    def read_file(self, path: str) -> str | None:
+        node = self._resolve(path)
+        if node is None:
+            return None
+        if node.is_symlink and node.symlink_target:
+            resolved = self.resolve_symlink(path)
+            if resolved is None or resolved.is_dir:
+                return None
+            return resolved.content or ""
+        if node.is_dir:
+            return None
+        return node.content or ""
 
     def chmod(self, path: str, permissions: str) -> bool:
         node = self._resolve(path)
@@ -222,6 +314,28 @@ class VirtualFilesystem:
     # ── Filesystem Construction ──────────────────────
 
     def _build_base_skeleton(self):
+        # Pre-generate a set of realistic install-time timestamps for system
+        # directories.  Real systems have varied mtime values: some from the
+        # original OS install, some from recent package upgrades.
+        now = datetime.now(UTC)
+        install_base = now - timedelta(days=random.randint(90, 270))
+
+        def _sys_ts():
+            offset = timedelta(
+                days=random.randint(0, 60),
+                hours=random.randint(0, 23),
+                minutes=random.randint(0, 59),
+            )
+            return (install_base + offset).strftime("%b %d %H:%M")
+
+        def _recent_ts():
+            offset = timedelta(
+                days=random.randint(0, 14),
+                hours=random.randint(0, 23),
+                minutes=random.randint(0, 59),
+            )
+            return (now - offset).strftime("%b %d %H:%M")
+
         dirs = [
             "/bin",
             "/boot",
@@ -267,6 +381,18 @@ class VirtualFilesystem:
         for d in dirs:
             self._ensure_dir(d)
 
+        # Assign realistic varied timestamps to top-level system directories.
+        # Directories under /var, /tmp, /run get recent timestamps (they
+        # change often); everything else gets an install-era timestamp.
+        recent_prefixes = ("/var", "/tmp", "/run", "/home")
+        for d in dirs:
+            node = self._resolve(d)
+            if node:
+                if any(d.startswith(p) for p in recent_prefixes):
+                    node.modified = _recent_ts()
+                else:
+                    node.modified = _sys_ts()
+
         # ── Standard files ───────────────────────────
         self._add_file("/etc/passwd", self._gen_passwd(), "root", "0644")
         self._add_file("/etc/group", self._gen_group(), "root", "0644")
@@ -279,15 +405,19 @@ class VirtualFilesystem:
             "sys:*:19012:0:99999:7:::\n"
             "sync:*:19012:0:99999:7:::\n"
             "nobody:*:19012:0:99999:7:::\n"
-            "sshd:*:19012:0:99999:7:::\n",
+            "sshd:*:19012:0:99999:7:::\n"
+            "admin:$6$rounds=4096$aDmInSaLt$fakehashfakehashfakehashfakehash"
+            "fakehashfakehashfakehashfakehash.:19650:0:99999:7:::\n"
+            "deploy:$6$rounds=4096$dEpLoYsLt$fakehashfakehashfakehashfakehash"
+            "fakehashfakehashfakehashfakehash.:19650:0:99999:7:::\n",
             "root",
             "0640",
         )
-        self._add_file("/etc/hostname", "localhost", "root", "0644")
+        self._add_file("/etc/hostname", "dev-ws-03", "root", "0644")
         self._add_file(
             "/etc/hosts",
             "127.0.0.1\tlocalhost\n"
-            "127.0.1.1\tlocalhost\n"
+            "127.0.1.1\tdev-ws-03\n"
             "::1\t\tlocalhost ip6-localhost ip6-loopback\n"
             "ff02::1\t\tip6-allnodes\n"
             "ff02::2\t\tip6-allrouters",
@@ -368,7 +498,7 @@ class VirtualFilesystem:
             "0644",
         )
 
-        # /etc/sudoers — realistic default
+        # /etc/sudoers - realistic default
         self._add_file(
             "/etc/sudoers",
             "# /etc/sudoers\n"
@@ -401,7 +531,7 @@ class VirtualFilesystem:
             "0440",
         )
 
-        # /dev device stubs — prevent honeypot detection via device file tests
+        # /dev device stubs - prevent honeypot detection via device file tests
         self._ensure_dir("/dev/pts")
         self._ensure_dir("/dev/shm")
         self._add_file("/dev/null", "", "root", "0666")
@@ -413,6 +543,45 @@ class VirtualFilesystem:
         self._add_file("/dev/stdout", "", "root", "0777")
         self._add_file("/dev/stderr", "", "root", "0777")
         self._add_file("/dev/full", "", "root", "0666")
+
+        self._ensure_dir("/proc/net")
+        self._add_file(
+            "/proc/net/tcp",
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+            "   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 18923 1 0000000000000000 100 0 0 10 0\n"
+            "   1: 0200000A:0016 6400000A:C1A4 01 00000000:00000000 02:00000B2A 00000000     0        0 29184 1 0000000000000000 20 4 30 10 -1\n",
+            "root",
+            "0444",
+        )
+        self._add_file(
+            "/proc/net/udp",
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+            "   0: 00000000:007B 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 15284 2 0000000000000000 0\n"
+            "   1: 0200000A:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000   101        0 15291 2 0000000000000000 0\n",
+            "root",
+            "0444",
+        )
+        self._add_file(
+            "/proc/stat",
+            "cpu  18924 352 7821 1248356 2341 0 156 0 0 0\n"
+            "cpu0 9462 176 3910 624178 1170 0 78 0 0 0\n"
+            "cpu1 9462 176 3911 624178 1171 0 78 0 0 0\n"
+            "intr 12847291 38 9 0 0 0 0 4 0 1 0 0 0 156 0 0 0 38294 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+            "ctxt 48291052\n"
+            "btime 1730505600\n"
+            "processes 28431\n"
+            "procs_running 1\n"
+            "procs_blocked 0\n",
+            "root",
+            "0444",
+        )
+        self._add_file(
+            "/proc/diskstats",
+            "   8       0 sda 184239 12847 7284910 92341 128472 84291 4829103 71234 0 89234 163575\n"
+            "   8       1 sda1 183991 12820 7281234 92101 128401 84272 4828956 71189 0 89102 163290\n",
+            "root",
+            "0444",
+        )
 
         # /proc stubs
         self._add_file(
@@ -427,11 +596,25 @@ class VirtualFilesystem:
         )
         self._add_file("/proc/cpuinfo", self._gen_cpuinfo(), "root", "0444")
         self._add_file("/proc/meminfo", self._gen_meminfo(), "root", "0444")
-        self._add_file("/proc/loadavg", "0.42 0.38 0.31 1/287 12845", "root", "0444")
+        self._add_file("/proc/loadavg", "0.12 0.08 0.03 1/287 28431", "root", "0444")
         self._add_file("/proc/uptime", "845023.41 3245891.22", "root", "0444")
         self._add_file(
             "/proc/filesystems",
-            "nodev\tsysfs\nnodev\ttmpfs\n\text4\n\txfs",
+            "nodev\tsysfs\n"
+            "nodev\ttmpfs\n"
+            "nodev\tbdev\n"
+            "nodev\tproc\n"
+            "nodev\tcgroup2\n"
+            "nodev\tdevtmpfs\n"
+            "nodev\tdevpts\n"
+            "nodev\tmqueue\n"
+            "nodev\thugetlbfs\n"
+            "nodev\tpstore\n"
+            "nodev\tbpf\n"
+            "\text4\n"
+            "\txfs\n"
+            "nodev\toverlay\n"
+            "nodev\tfuse\n",
             "root",
             "0444",
         )
@@ -450,7 +633,7 @@ class VirtualFilesystem:
             "0444",
         )
 
-        # /proc/self stubs — prevent honeypot detection via process introspection
+        # /proc/self stubs - prevent honeypot detection via process introspection
         self._ensure_dir("/proc/self")
         self._add_file(
             "/proc/self/status",
@@ -504,17 +687,44 @@ class VirtualFilesystem:
         self._ensure_dir("/proc/self/attr")
         self._add_file("/proc/self/attr/current", "unconfined\n", "root", "0444")
 
-        # /proc/1 — init process (systemd)
+        # /proc/1 - init process (systemd)
         self._ensure_dir("/proc/1")
         self._add_file("/proc/1/status", "Name:\tsystemd\nState:\tS (sleeping)\nPid:\t1\nPPid:\t0\n", "root", "0444")
         self._add_file("/proc/1/cmdline", "/sbin/init\x00", "root", "0444")
 
+        self._ensure_dir("/sys/class/dmi/id")
+        self._add_file("/sys/class/dmi/id/product_name", "HVM domU", "root", "0444")
+        self._add_file("/sys/class/dmi/id/sys_vendor", "Xen", "root", "0444")
+        self._add_file("/sys/class/dmi/id/bios_vendor", "Xen", "root", "0444")
+        self._ensure_dir("/sys/class/net/eth0")
+        self._add_file("/sys/class/net/eth0/address", "02:42:ac:11:00:02", "root", "0444")
+
+        self._add_file(
+            "/etc/environment",
+            'PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+            "root",
+            "0644",
+        )
+
+        self._ensure_dir("/opt/aws")
+        self._ensure_dir("/opt/aws/bin")
+        self._add_file("/opt/aws/bin/aws", '#!/bin/bash\nexec /usr/local/bin/aws "$@"\n', "root", "0755")
+        self._ensure_dir("/opt/datadog-agent")
+        self._ensure_dir("/opt/datadog-agent/bin")
+        self._add_file("/opt/datadog-agent/bin/agent", "", "dd-agent", "0755")
+
         # /var/log stubs
         self._add_file("/var/log/syslog", self._gen_syslog(), "root", "0640")
         self._add_file("/var/log/auth.log", self._gen_auth_log(), "root", "0640")
-        self._add_file("/var/log/kern.log", "", "root", "0640")
-        self._add_file("/var/log/dpkg.log", "", "root", "0640")
+        self._add_file("/var/log/kern.log", self._gen_kern_log(), "root", "0640")
+        self._add_file("/var/log/dpkg.log", self._gen_dpkg_log(), "root", "0640")
+        self._ensure_dir("/var/log/apt")
         self._add_file("/var/log/apt/history.log", "", "root", "0640")
+        self._add_file("/var/log/apt/term.log", "", "root", "0640")
+        self._add_file("/var/log/fail2ban.log", self._gen_fail2ban_log(), "root", "0640")
+        self._add_file("/var/log/lastlog", "", "root", "0664")
+        self._add_file("/var/log/wtmp", "", "root", "0664")
+        self._add_file("/var/log/btmp", "", "root", "0600")
 
         # Root home
         self._add_file("/root/.bashrc", self._gen_bashrc("root"), "root", "0644")
@@ -543,6 +753,83 @@ class VirtualFilesystem:
             "htop\n",
             "root",
             "0600",
+        )
+        self._add_file(
+            "/root/.ssh/authorized_keys",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyData0123456789abcdef root@localhost\n",
+            "root",
+            "0600",
+        )
+        self._ensure_dir("/root/.aws")
+        self._add_file(
+            "/root/.aws/credentials",
+            (
+                "[default]\n"
+                f"aws_access_key_id = AKIA{''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', k=16))}\n"
+                f"aws_secret_access_key = {''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', k=40))}\n"
+            ),
+            "root",
+            "0600",
+        )
+
+        self._ensure_dir("/home/admin", owner="admin")
+        self._ensure_dir("/home/admin/.ssh", owner="admin")
+        self._ensure_dir("/home/admin/.local", owner="admin")
+        self._ensure_dir("/home/admin/.config", owner="admin")
+        self._add_file("/home/admin/.bashrc", self._gen_bashrc("admin"), "admin", "0644")
+        self._add_file(
+            "/home/admin/.profile",
+            "# ~/.profile\n. ~/.bashrc\n",
+            "admin",
+            "0644",
+        )
+        self._add_file("/home/admin/.bash_history", "", "admin", "0600")
+        self._add_file(
+            "/home/admin/.ssh/authorized_keys",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKb3m9A7x0Z2Tq1pEhGqME9TvGjPwTuZ admin@dev-ws-03\n",
+            "admin",
+            "0600",
+        )
+
+        # deploy user home
+        self._ensure_dir("/home/deploy", owner="deploy")
+        self._ensure_dir("/home/deploy/.ssh", owner="deploy")
+        self._add_file("/home/deploy/.bashrc", self._gen_bashrc("deploy"), "deploy", "0644")
+        self._add_file(
+            "/home/deploy/.profile",
+            "# ~/.profile\n. ~/.bashrc\n",
+            "deploy",
+            "0644",
+        )
+        self._add_file("/home/deploy/.bash_history", "", "deploy", "0600")
+        self._add_file(
+            "/home/deploy/.ssh/authorized_keys",
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyData0123456789abcdef deploy@localhost\n",
+            "deploy",
+            "0600",
+        )
+
+        self._add_file(
+            "/var/mail/admin",
+            "From root@dev-ws-03  Mon Nov  4 06:25:01 2026\n"
+            "Return-Path: <root@dev-ws-03>\n"
+            "Date: Mon,  4 Nov 2026 06:25:01 +0000\n"
+            "From: root@dev-ws-03 (Cron Daemon)\n"
+            "To: admin@dev-ws-03\n"
+            "Subject: Cron <admin@dev-ws-03> /usr/local/bin/backup.sh\n"
+            "\n"
+            "/usr/local/bin/backup.sh: line 12: warning: backup completed with 0 errors\n"
+            "\n"
+            "From root@dev-ws-03  Tue Nov  5 06:25:01 2026\n"
+            "Return-Path: <root@dev-ws-03>\n"
+            "Date: Tue,  5 Nov 2026 06:25:01 +0000\n"
+            "From: root@dev-ws-03 (Cron Daemon)\n"
+            "To: admin@dev-ws-03\n"
+            "Subject: Cron <admin@dev-ws-03> /usr/local/bin/backup.sh\n"
+            "\n"
+            "/usr/local/bin/backup.sh: line 12: warning: backup completed with 0 errors\n",
+            "admin",
+            "0660",
         )
 
     def _load_profile(self, profile_name: str):
@@ -578,7 +865,7 @@ class VirtualFilesystem:
         logger.info(f"Loaded profile: {profile_name}")
 
         # Update hostname
-        hostname = profile.get("system", {}).get("hostname", "localhost")
+        hostname = profile.get("system", {}).get("hostname", "dev-ws-03")
         self._add_file("/etc/hostname", hostname, "root", "0644")
 
         # Update /etc/passwd with profile users
@@ -591,14 +878,31 @@ class VirtualFilesystem:
             passwd_lines += f"{user['name']}:x:{uid}:{uid}:{full_name}:{home}:{shell}\n"
 
             # Create home directory with standard dotfiles
-            self._ensure_dir(home)
-            self._ensure_dir(f"{home}/.ssh")
-            self._ensure_dir(f"{home}/.local")
-            self._ensure_dir(f"{home}/.config")
+            self._ensure_dir(home, owner=user["name"])
+            self._ensure_dir(f"{home}/.ssh", owner=user["name"])
+            self._ensure_dir(f"{home}/.local", owner=user["name"])
+            self._ensure_dir(f"{home}/.config", owner=user["name"])
 
             self._add_file(f"{home}/.bashrc", self._gen_bashrc(user["name"]), user["name"], "0644")
             self._add_file(f"{home}/.profile", "# ~/.profile\n. ~/.bashrc\n", user["name"], "0644")
             self._add_file(f"{home}/.bash_history", "", user["name"], "0600")
+            self._add_file(
+                f"{home}/.ssh/authorized_keys",
+                f"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyData0123456789abcdef {user['name']}@localhost\n",
+                user["name"],
+                "0600",
+            )
+            self._ensure_dir(f"{home}/.aws", owner=user["name"])
+            self._add_file(
+                f"{home}/.aws/credentials",
+                (
+                    "[default]\n"
+                    f"aws_access_key_id = AKIA{''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', k=16))}\n"
+                    f"aws_secret_access_key = {''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', k=40))}\n"
+                ),
+                user["name"],
+                "0600",
+            )
 
         self._add_file("/etc/passwd", passwd_lines, "root", "0644")
 
@@ -692,6 +996,7 @@ class VirtualFilesystem:
                     path=built,
                     is_dir=True,
                     owner=owner,
+                    group=owner,
                     permissions="0755",
                 )
             current = current.children[part]
@@ -711,9 +1016,18 @@ class VirtualFilesystem:
             )
 
     def _format_long(self, node: FSNode) -> str:
-        perm_str = ("d" if node.is_dir else "-") + _perm_bits(node.permissions)
-        links = "2" if node.is_dir else "1"
-        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {node.name}"
+        if node.is_symlink:
+            prefix = "l"
+        elif node.is_dir:
+            prefix = "d"
+        else:
+            prefix = "-"
+        perm_str = prefix + _perm_bits(node.permissions)
+        links = str(node.link_count)
+        name_display = node.name
+        if node.is_symlink and node.symlink_target:
+            name_display = f"{node.name} -> {node.symlink_target}"
+        return f"{perm_str} {links:>3} {node.owner:<8} {node.group:<8} {node.size:>8} {node.modified} {name_display}"
 
     # ── Content generators ───────────────────────────
 
@@ -738,6 +1052,8 @@ class VirtualFilesystem:
             "systemd-resolve:x:101:103:systemd Resolver,,,:/run/systemd:/usr/sbin/nologin\n"
             "messagebus:x:102:105::/nonexistent:/usr/sbin/nologin\n"
             "sshd:x:110:65534::/run/sshd:/usr/sbin/nologin\n"
+            "admin:x:1000:1000:System Administrator:/home/admin:/bin/bash\n"
+            "deploy:x:1001:1001:Deploy User:/home/deploy:/bin/bash\n"
         )
 
     @staticmethod
@@ -748,12 +1064,14 @@ class VirtualFilesystem:
             "bin:x:2:\n"
             "sys:x:3:\n"
             "adm:x:4:\n"
-            "sudo:x:27:\n"
+            "sudo:x:27:admin\n"
             "www-data:x:33:\n"
             "backup:x:34:\n"
             "shadow:x:42:\n"
-            "docker:x:998:\n"
-            "developers:x:1001:\n"
+            "admin:x:1000:\n"
+            "deploy:x:1001:\n"
+            "docker:x:998:admin,deploy\n"
+            "developers:x:1002:admin,deploy\n"
         )
 
     @staticmethod
@@ -781,6 +1099,40 @@ class VirtualFilesystem:
             "alias fgrep='fgrep --color=auto'\n"
             "alias egrep='egrep --color=auto'\n"
         )
+
+    def _generate_motd(self, hostname: str):
+        """Build a realistic Ubuntu 22.04 MOTD and write it to /etc/motd.
+
+        The system stats here intentionally align with what df, free, and
+        uptime would return so the numbers stay consistent across commands.
+        """
+        load = "0.12"
+        processes = random.randint(130, 160)
+        disk_pct = round(random.uniform(35.0, 55.0), 1)
+        disk_total = "80.00GB"
+        mem_pct = random.randint(20, 40)
+        swap_pct = 0
+        users_logged_in = 1
+        ip_addr = f"10.0.{random.randint(1, 254)}.{random.randint(1, 254)}"
+
+        motd = (
+            f"Welcome to Ubuntu 22.04.3 LTS (GNU/Linux 5.15.0-91-generic x86_64)\n"
+            f"\n"
+            f" * Documentation:  https://help.ubuntu.com\n"
+            f" * Management:     https://landscape.canonical.com\n"
+            f" * Support:        https://ubuntu.com/advantage\n"
+            f"\n"
+            f"  System information as of {datetime.now(UTC).strftime('%a %b %d %H:%M:%S UTC %Y')}\n"
+            f"\n"
+            f"  System load:  {load:<18s} Processes:             {processes}\n"
+            f"  Usage of /:   {disk_pct}% of {disk_total:<8s} Users logged in:       {users_logged_in}\n"
+            f"  Memory usage: {mem_pct}%{' ' * 17}IPv4 address for eth0: {ip_addr}\n"
+            f"  Swap usage:   {swap_pct}%\n"
+            f"\n"
+            f" * Strictly Canonical personal packages were not installed.\n"
+            f"\n"
+        )
+        self._add_file("/etc/motd", motd, "root", "0644")
 
     @staticmethod
     def _gen_cpuinfo() -> str:
@@ -883,6 +1235,65 @@ class VirtualFilesystem:
                 suser=random.choice(["root", "admin"]),
             )
             lines.append(f"{ts} {host} {svc}: {msg}")
+        lines.sort()
+        return "\n".join(lines) + "\n"
+
+    @staticmethod
+    def _gen_kern_log() -> str:
+        lines = []
+        now = datetime.now()
+        host = "dev-ws-03"
+        messages = [
+            "kernel: [    0.000000] Linux version 5.15.0-91-generic (buildd@lcy02-amd64-116)",
+            "kernel: [    0.000000] Command line: BOOT_IMAGE=/vmlinuz-5.15.0-91-generic root=UUID=a1b2c3d4-e5f6-7890-abcd-ef1234567890 ro quiet splash",
+            "kernel: [    0.291847] ACPI: Core revision 20210730",
+            "kernel: [    0.498231] smpboot: CPU0: Intel(R) Xeon(R) Platinum 8275CL CPU @ 3.00GHz (family: 0x6, model: 0x55, stepping: 0x7)",
+            "kernel: [    1.247891] EXT4-fs (sda1): mounted filesystem with ordered data mode. Opts: (null)",
+            "kernel: [    2.183472] NET: Registered PF_INET6 protocol family",
+            "kernel: [    3.019283] audit: initializing netlink subsys (disabled)",
+            "kernel: [    3.482910] bridge: filtering via arp/ip/ip6tables is no longer available by default",
+        ]
+        for msg in messages:
+            dt = now - timedelta(days=random.randint(1, 30), hours=random.randint(0, 23))
+            ts = dt.strftime("%b %d %H:%M:%S")
+            lines.append(f"{ts} {host} {msg}")
+        lines.sort()
+        return "\n".join(lines) + "\n"
+
+    @staticmethod
+    def _gen_dpkg_log() -> str:
+        lines = []
+        now = datetime.now()
+        packages = [
+            ("install", "openssh-server:amd64", "1:8.9p1-3ubuntu0.6"),
+            ("install", "libpam-modules:amd64", "1.4.0-11ubuntu2.3"),
+            ("upgrade", "openssl:amd64", "3.0.2-0ubuntu1.12 3.0.2-0ubuntu1.13"),
+            ("install", "ca-certificates", "20230311ubuntu0.22.04.1"),
+            ("upgrade", "libc6:amd64", "2.35-0ubuntu3.5 2.35-0ubuntu3.6"),
+            ("install", "curl:amd64", "7.81.0-1ubuntu1.15"),
+        ]
+        for action, pkg, ver in packages:
+            dt = now - timedelta(days=random.randint(5, 60))
+            ts = dt.strftime("%Y-%m-%d %H:%M:%S")
+            lines.append(f"{ts} {action} {pkg} {ver}")
+        lines.sort()
+        return "\n".join(lines) + "\n"
+
+    @staticmethod
+    def _gen_fail2ban_log() -> str:
+        lines = []
+        now = datetime.now()
+        for _i in range(10):
+            dt = now - timedelta(hours=random.randint(0, 48), minutes=random.randint(0, 59))
+            ts = dt.strftime("%Y-%m-%d %H:%M:%S")
+            ip = f"{random.randint(10, 223)}.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
+            r = random.random()
+            if r < 0.5:
+                lines.append(f"{ts},123 fail2ban.filter         [452]: INFO    [sshd] Found {ip} - {ts}")
+            elif r < 0.8:
+                lines.append(f"{ts},456 fail2ban.actions        [452]: NOTICE  [sshd] Ban {ip}")
+            else:
+                lines.append(f"{ts},789 fail2ban.actions        [452]: NOTICE  [sshd] Unban {ip}")
         lines.sort()
         return "\n".join(lines) + "\n"
 

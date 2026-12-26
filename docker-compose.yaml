@@ -75,6 +75,10 @@ services:
           --subjects "cicdecoy.siem.dlq" \
           --retention limits --max-bytes 67108864 --max-age 720h \
           --storage file --discard old --replicas 1 --defaults 2>/dev/null || true
+        nats -s $$S stream add MESH_CONTROL \
+          --subjects "cicdecoy.mesh.>" \
+          --retention limits --max-bytes 134217728 --max-age 168h \
+          --storage file --discard old --replicas 1 --defaults 2>/dev/null || true
         nats -s $$S consumer add DECOY_EVENTS cti-collector \
           --filter "cicdecoy.decoy.events.>" --deliver all --ack explicit \
           --wait 30s --max-deliver 5 --max-pending 5000 \
@@ -165,6 +169,24 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  # ── Kubernetes API Decoy (Tier 2 HiFi)
+  k8s-decoy:
+    build:
+      context: .
+      dockerfile: k8s-decoy/Dockerfile
+    environment:
+      DECOY_NAME: k8s-api-01
+      NATS_URL: nats://nats:4222
+      K8S_PORT: "6443"
+      DECOY_TIER: "2"
+      LOG_LEVEL: DEBUG
+    ports:
+      - "6443:6443"
+    depends_on:
+      nats:
+        condition: service_healthy
+    restart: unless-stopped
+
   # ── HTTP Decoy (Tier 2 HiFi — no LLM, no API key)
   http-decoy:
     build:
@@ -187,6 +209,29 @@ services:
         condition: service_healthy
       nats-init:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ── DB Decoy (MySQL + PostgreSQL wire protocol) ───
+  db-decoy:
+    build:
+      context: .
+      dockerfile: db-decoy/Dockerfile
+    environment:
+      DECOY_NAME: db-prod-01
+      NATS_URL: nats://nats:4222
+      MYSQL_PORT: "3306"
+      POSTGRES_PORT: "5432"
+      METRICS_PORT: "9093"
+      DECOY_TIER: "2"
+      AUTH_MODE: selective
+      LOG_LEVEL: DEBUG
+    ports:
+      - "3307:3306"
+      - "5433:5432"
+      - "9093:9093"
+    depends_on:
+      nats:
+        condition: service_healthy
     restart: unless-stopped
 
   # ── CTI Collector ─────────────────────────────────

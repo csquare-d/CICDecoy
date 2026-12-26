@@ -1,0 +1,104 @@
+# Production values for paygrid-api Helm chart
+# Deployed via ArgoCD from paygrid/infra-gitops repo
+
+replicaCount: 3
+
+image:
+  repository: 491847283716.dkr.ecr.us-west-2.amazonaws.com/paygrid-api
+  tag: "0.14.2"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: "paygrid-api"
+
+serviceAccount:
+  create: true
+  name: paygrid-api
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::491847283716:role/paygrid-api-prod
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: true
+  className: alb
+  host: api.paygrid.dev
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-west-2:491847283716:certificate/a3f7b2c1-d4e5-6f78-9a0b-c1d2e3f4a5b6
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:us-west-2:491847283716:regional/webacl/paygrid-api-waf/e1f2a3b4-c5d6-7890-abcd-ef1234567890
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 1Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 12
+  targetCPUUtilizationPercentage: 65
+  targetMemoryUtilizationPercentage: 75
+
+env:
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+  WORKERS: "4"
+  PLAID_ENV: production
+  RATE_LIMIT_PER_MINUTE: "600"
+  STRIPE_API_VERSION: "2024-06-20"
+  DD_SERVICE: paygrid-api
+  DD_ENV: production
+
+externalSecrets:
+  enabled: true
+  secretStoreRef: aws-secretsmanager
+  refreshInterval: 1h
+  secrets:
+    - name: paygrid-api-secrets
+      remoteKeys:
+        - key: production/paygrid-api/database
+        - key: production/paygrid-api/redis
+        - key: production/paygrid-api/stripe
+        - key: production/paygrid-api/plaid
+        - key: production/paygrid-api/sentry
+
+probes:
+  readiness:
+    path: /ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  liveness:
+    path: /health
+    initialDelaySeconds: 15
+    periodSeconds: 20
+  startup:
+    path: /health
+    initialDelaySeconds: 10
+    failureThreshold: 12
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+
+nodeSelector:
+  node-role: application
+
+tolerations: []
+
+podAnnotations:
+  ad.datadoghq.com/paygrid-api.logs: '[{"source":"python","service":"paygrid-api"}]'

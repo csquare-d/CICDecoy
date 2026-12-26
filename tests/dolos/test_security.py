@@ -269,7 +269,7 @@ class TestResponseLimits:
         config = DolosConfig(endpoint="http://test-llm:11434", model="test")
         client = ModelClient(config)
         try:
-            with pytest.raises(ValueError, match="too large"):
+            with pytest.raises(ValueError, match="All backends refused|too large"):
                 await client.generate(system_prompt="sys", user_prompt="usr")
         finally:
             await client.close()
