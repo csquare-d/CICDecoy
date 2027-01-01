@@ -1,5 +1,5 @@
 # ── Stage 1: Build React frontend ────────────────────
-FROM cgr.dev/chainguard/node:latest@sha256:7cd060aa046702da869311ee1e03489472f985498a810ccd2bd5d926215ce21c AS frontend
+FROM cgr.dev/chainguard/node:latest@sha256:b3e762686e816478cc19f169a1dbe37af93d06a3665ae4605ba2530d6bad01f3 AS frontend
 
 WORKDIR /app
 COPY package.json package-lock.json ./
